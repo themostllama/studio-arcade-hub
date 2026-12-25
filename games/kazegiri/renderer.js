@@ -1,6 +1,6 @@
 /**
- * KazeGiri (Blade Slip) — Sumi-e Ink Wash & Crimson Moon Canvas Renderer
- * Palette: Parchment #efe7d6, Sumi Ink #111317, Vermilion Blood Moon #c92a2a, Gold Flash #fff5d6
+ * Groove Ninja — Crash-cam sumi-e renderer.
+ * Samurai faces the camera at the upper center; gunmen line the lower foreground and fire upward.
  */
 import { getCurrentBeat, PARRY_MIN_PROGRESS } from "./shared/engine.mjs";
 
@@ -8,25 +8,35 @@ export class KazeRenderer {
   constructor(canvas) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
-    this.petals = Array.from({ length: 28 }, (_, i) => ({
-      x: (i * 37) % 100 / 100,
-      y: (i * 53) % 100 / 100,
-      size: 3.5 + (i % 5) * 1.4,
-      vx: -0.025 - (i % 4) * 0.012,
-      vy: 0.032 + (i % 3) * 0.015,
+    this.petals = Array.from({ length: 26 }, (_, i) => ({
+      x: ((i * 37) % 100) / 100,
+      y: ((i * 53) % 100) / 100,
+      size: 3.5 + (i % 5) * 1.3,
+      vx: -0.02 - (i % 4) * 0.01,
+      vy: 0.03 + (i % 3) * 0.014,
       rot: i * 0.7,
-      vrot: 0.8 + (i % 4) * 0.45
+      vrot: 0.7 + (i % 4) * 0.4
     }));
     this.stanceVisualX = 0;
     this.stanceVisualY = 0;
     this.time = 0;
+    this.selfieVideo = null;
+    this.beatPulse = 0;
+  }
+
+  setSelfieVideo(video) {
+    this.selfieVideo = video || null;
+  }
+
+  setBeatPulse(pulse) {
+    this.beatPulse = Math.max(0, Math.min(1, pulse || 0));
   }
 
   resize() {
     const rect = this.canvas.getBoundingClientRect();
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const w = Math.max(300, Math.round(rect.width * dpr));
-    const h = Math.max(300, Math.round(rect.height * dpr));
+    const w = Math.max(280, Math.round(rect.width * dpr));
+    const h = Math.max(280, Math.round(rect.height * dpr));
     if (this.canvas.width !== w || this.canvas.height !== h) {
       this.canvas.width = w;
       this.canvas.height = h;
@@ -38,13 +48,12 @@ export class KazeRenderer {
     const ctx = this.ctx;
     const w = this.canvas.width;
     const h = this.canvas.height;
-    const slowFactor = state.slowMoMs > 0 ? 0.2 : 1.0;
-    this.time += dtSec * slowFactor;
+    const slow = state.slowMoMs > 0 ? 0.22 : 1;
+    this.time += dtSec * slow;
 
-    // Smooth samurai foreground lean animation
     const targetX = state.stance === "left" ? -1 : state.stance === "right" ? 1 : 0;
     const targetY = state.stance === "duck" ? 1 : 0;
-    const lerp = Math.min(1, dtSec * 16);
+    const lerp = Math.min(1, dtSec * 14);
     this.stanceVisualX += (targetX - this.stanceVisualX) * lerp;
     this.stanceVisualY += (targetY - this.stanceVisualY) * lerp;
 
@@ -55,316 +64,374 @@ export class KazeRenderer {
     }
 
     this._drawBackdrop(ctx, w, h, state);
-    this._drawPetals(ctx, w, h, dtSec * slowFactor);
+    this._drawPetals(ctx, w, h, dtSec * slow);
+    this._drawSamuraiFront(ctx, w, h, state);
 
-    if (state.encounter) {
-      this._drawEnemy(ctx, w, h, state);
-      this._drawBulletAndTelegraph(ctx, w, h, state);
-    } else {
-      this._drawTitleSilhouette(ctx, w, h);
+    if (state.encounter && state.opponents && state.opponents.length) {
+      this._drawGunmen(ctx, w, h, state);
+      this._drawUpwardShot(ctx, w, h, state);
+      this._drawStrikeRing(ctx, w, h, state);
     }
 
-    this._drawPlayerSamurai(ctx, w, h, state);
-
-    if (state.phase === "BULLET_TIME" && state.lastCut) {
-      this._drawCounterCutFX(ctx, w, h, state);
+    if ((state.phase === "CUT_FLASH" || state.phase === "WAVE_CLEAR") && state.lastCut) {
+      this._drawCutFX(ctx, w, h, state);
     }
 
     if (state.phase === "HIT_RECOVERY") {
-      const a = Math.min(0.42, (state.phaseTimerMs / 700) * 0.45);
-      ctx.fillStyle = `rgba(201, 42, 42, ${a.toFixed(3)})`;
+      ctx.fillStyle = "rgba(201, 42, 42, 0.28)";
       ctx.fillRect(0, 0, w, h);
     }
 
+    this._drawPickups(ctx, w, h, state);
+    this._drawStatusCallouts(ctx, w, h, state);
     this._drawTiltMeter(ctx, w, h, state, tiltTracker);
     ctx.restore();
   }
 
   _drawBackdrop(ctx, w, h, state) {
-    // Warm sumi-e parchment wash (NO purple gradients)
-    const isSlowMo = state.phase === "BULLET_TIME";
-    const bg = ctx.createRadialGradient(w * 0.5, h * 0.34, w * 0.05, w * 0.5, h * 0.5, Math.max(w, h) * 0.78);
-    if (isSlowMo) {
-      bg.addColorStop(0, "#f5ead6");
-      bg.addColorStop(0.62, "#e4d2b4");
-      bg.addColorStop(1, "#2a1d1a");
-    } else {
-      bg.addColorStop(0, "#f4ede0");
-      bg.addColorStop(0.68, "#e6dbc6");
-      bg.addColorStop(1, "#cbbca2");
-    }
+    const bg = ctx.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, "#f6efe2");
+    bg.addColorStop(0.55, "#eadfcb");
+    bg.addColorStop(1, "#d2c3a8");
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
 
-    // Subtle rice-paper horizontal brush texture lines
-    ctx.strokeStyle = "rgba(17, 19, 23, 0.035)";
-    ctx.lineWidth = Math.max(1, h * 0.002);
-    for (let i = 0; i < 14; i++) {
-      const y = (i / 14) * h + Math.sin(i * 1.9) * 8;
+    ctx.strokeStyle = "rgba(17, 19, 23, 0.04)";
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 12; i++) {
+      const y = (i / 12) * h;
       ctx.beginPath();
       ctx.moveTo(0, y);
       ctx.lineTo(w, y);
       ctx.stroke();
     }
 
-    // Giant Vermilion Blood Moon
-    const moonR = Math.min(w, h) * (isSlowMo ? 0.27 : 0.23);
+    const pulse = this.beatPulse;
+    const moonR = Math.min(w, h) * (0.22 + pulse * 0.018);
     const moonX = w * 0.5;
-    const moonY = h * 0.33;
-    ctx.save();
-    ctx.fillStyle = isSlowMo ? "#b51f1f" : "#c92a2a";
+    const moonY = h * 0.22;
+    ctx.fillStyle = pulse > 0.55 ? "#b51f1f" : "#c92a2a";
     ctx.beginPath();
     ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
     ctx.fill();
+    if (pulse > 0.2) {
+      ctx.strokeStyle = "rgba(201, 42, 42," + (0.25 + pulse * 0.45).toFixed(3) + ")";
+      ctx.lineWidth = 3 + pulse * 5;
+      ctx.beginPath();
+      ctx.arc(moonX, moonY, moonR + 8 + pulse * 10, 0, Math.PI * 2);
+      ctx.stroke();
+    }
 
-    // Ink-wash mist band crossing the lower moon
-    ctx.fillStyle = "rgba(239, 231, 214, 0.22)";
-    ctx.fillRect(moonX - moonR * 1.2, moonY + moonR * 0.34, moonR * 2.4, moonR * 0.22);
-    ctx.restore();
-
-    // Distant sumi-e mountains & Torii gate horizon
-    const horizonY = h * 0.56;
-    ctx.fillStyle = "rgba(17, 19, 23, 0.16)";
+    // Perspective road rushing toward the viewer / down to the gun line
+    ctx.fillStyle = "rgba(17, 19, 23, 0.10)";
     ctx.beginPath();
-    ctx.moveTo(0, horizonY);
-    ctx.quadraticCurveTo(w * 0.22, horizonY - h * 0.11, w * 0.44, horizonY - h * 0.02);
-    ctx.quadraticCurveTo(w * 0.72, horizonY - h * 0.13, w, horizonY - h * 0.03);
-    ctx.lineTo(w, h);
-    ctx.lineTo(0, h);
+    ctx.moveTo(w * 0.42, h * 0.42);
+    ctx.lineTo(w * 0.58, h * 0.42);
+    ctx.lineTo(w * 0.98, h);
+    ctx.lineTo(w * 0.02, h);
     ctx.closePath();
     ctx.fill();
 
-    // Ground ink wash plane with 3D perspective dojo floor lines
-    const floorGrad = ctx.createLinearGradient(0, horizonY, 0, h);
-    floorGrad.addColorStop(0, "rgba(17, 19, 23, 0.14)");
-    floorGrad.addColorStop(1, "rgba(17, 19, 23, 0.34)");
-    ctx.fillStyle = floorGrad;
-    ctx.fillRect(0, horizonY, w, h - horizonY);
-
-    ctx.strokeStyle = "rgba(17, 19, 23, 0.14)";
+    ctx.strokeStyle = "rgba(17, 19, 23, 0.16)";
     ctx.lineWidth = Math.max(1, w * 0.002);
-    for (const offset of [-0.9, -0.45, 0, 0.45, 0.9]) {
+    for (const o of [-0.7, -0.28, 0.28, 0.7]) {
       ctx.beginPath();
-      ctx.moveTo(w * 0.5 + offset * w * 0.12, horizonY);
-      ctx.lineTo(w * 0.5 + offset * w * 0.68, h);
+      ctx.moveTo(w * 0.5 + o * w * 0.06, h * 0.44);
+      ctx.lineTo(w * 0.5 + o * w * 0.62, h);
       ctx.stroke();
     }
 
-    // Bamboo silhouettes framing left and right edges
-    this._drawBambooCluster(ctx, w * 0.06, h, 1, w);
-    this._drawBambooCluster(ctx, w * 0.94, h, -1, w);
-  }
-
-  _drawBambooCluster(ctx, baseX, h, dir, w) {
-    ctx.save();
-    ctx.strokeStyle = "rgba(17, 19, 23, 0.55)";
-    const sway = Math.sin(this.time * 1.1) * (w * 0.008);
-    for (let s = 0; s < 2; s++) {
-      const bx = baseX + dir * s * (w * 0.03);
-      ctx.lineWidth = Math.max(3, w * (0.011 - s * 0.003));
+    ctx.strokeStyle = "rgba(17, 19, 23, 0.45)";
+    ctx.lineWidth = Math.max(3, w * 0.008);
+    for (const dir of [-1, 1]) {
+      const bx = dir < 0 ? w * 0.05 : w * 0.95;
       ctx.beginPath();
       ctx.moveTo(bx, h);
-      ctx.quadraticCurveTo(bx + sway, h * 0.5, bx + dir * w * 0.015 + sway * 1.6, h * 0.04);
+      ctx.quadraticCurveTo(bx + dir * w * 0.01, h * 0.5, bx + dir * w * 0.02, h * 0.08);
       ctx.stroke();
     }
-    ctx.restore();
   }
 
   _drawPetals(ctx, w, h, dt) {
-    ctx.save();
     for (const p of this.petals) {
       p.x += p.vx * dt;
       p.y += p.vy * dt;
       p.rot += p.vrot * dt;
       if (p.x < -0.05) p.x = 1.05;
-      if (p.y > 1.05) {
-        p.y = -0.05;
-        p.x = Math.random();
-      }
+      if (p.y > 1.05) { p.y = -0.04; p.x = Math.random(); }
       ctx.save();
       ctx.translate(p.x * w, p.y * h);
       ctx.rotate(p.rot);
-      ctx.fillStyle = "rgba(217, 72, 72, 0.72)";
+      ctx.fillStyle = "rgba(201, 72, 72, 0.7)";
       ctx.beginPath();
-      ctx.ellipse(0, 0, p.size * (w / 620), p.size * 0.52 * (w / 620), 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, p.size * (w / 640), p.size * 0.5 * (w / 640), 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
-    ctx.restore();
   }
 
-  _drawTitleSilhouette(ctx, w, h) {
-    const cx = w * 0.5;
-    const cy = h * 0.54;
-    const s = Math.min(w, h) * 0.0022;
+  _samuraiAnchor(w, h) {
+    const stride = Math.sin(this.time * 7.2) * Math.min(w, h) * 0.006;
+    return {
+      x: w * 0.5 + this.stanceVisualX * w * 0.16,
+      y: h * 0.30 + this.stanceVisualY * h * 0.07 + stride,
+      s: Math.min(w, h) * 0.0027
+    };
+  }
+
+  _drawSamuraiFront(ctx, w, h, state) {
+    const a = this._samuraiAnchor(w, h);
+    const s = a.s;
+    const duck = this.stanceVisualY;
     ctx.save();
-    ctx.translate(cx, cy);
+    ctx.translate(a.x, a.y);
+    ctx.rotate(this.stanceVisualX * 0.16);
+    ctx.scale(1, 1 - duck * 0.12);
+
+    // Kimono body facing camera
     ctx.fillStyle = "#111317";
-    // Iconic lone ronin standing before the blood moon
     ctx.beginPath();
-    ctx.ellipse(0, -56 * s, 38 * s, 9 * s, 0, 0, Math.PI * 2); // wide kasa hat
+    ctx.moveTo(-58 * s, 18 * s);
+    ctx.quadraticCurveTo(-70 * s, 78 * s, -46 * s, 118 * s);
+    ctx.lineTo(46 * s, 118 * s);
+    ctx.quadraticCurveTo(70 * s, 78 * s, 58 * s, 18 * s);
+    ctx.quadraticCurveTo(0, 4 * s, -58 * s, 18 * s);
     ctx.fill();
+
+    // Crimson collar V
+    ctx.strokeStyle = "#c92a2a";
+    ctx.lineWidth = Math.max(2, 5 * s);
     ctx.beginPath();
-    ctx.moveTo(-18 * s, -44 * s);
-    ctx.lineTo(18 * s, -44 * s);
-    ctx.lineTo(28 * s, 40 * s);
-    ctx.lineTo(-28 * s, 40 * s);
+    ctx.moveTo(-22 * s, 22 * s);
+    ctx.lineTo(0, 52 * s);
+    ctx.lineTo(22 * s, 22 * s);
+    ctx.stroke();
+
+    // Face plate / selfie
+    const faceR = 28 * s;
+    const faceY = -8 * s;
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(0, faceY, faceR * 0.86, faceR, 0, 0, Math.PI * 2);
+    ctx.clip();
+    const vid = this.selfieVideo;
+    if (vid && vid.readyState >= 2 && vid.videoWidth > 0) {
+      const vw = vid.videoWidth;
+      const vh = vid.videoHeight;
+      const side = Math.min(vw, vh);
+      const sx = (vw - side) / 2;
+      const sy = (vh - side) / 2;
+      ctx.save();
+      ctx.translate(0, faceY);
+      ctx.scale(-1, 1);
+      ctx.drawImage(vid, sx, sy, side, side, -faceR, -faceR, faceR * 2, faceR * 2);
+      ctx.restore();
+    } else {
+      ctx.fillStyle = "#e7d3b0";
+      ctx.fillRect(-faceR, faceY - faceR, faceR * 2, faceR * 2);
+      ctx.fillStyle = "#111317";
+      ctx.beginPath();
+      ctx.arc(-9 * s, faceY - 2 * s, 2.6 * s, 0, Math.PI * 2);
+      ctx.arc(9 * s, faceY - 2 * s, 2.6 * s, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#111317";
+      ctx.lineWidth = Math.max(1.5, 2 * s);
+      ctx.beginPath();
+      ctx.moveTo(-7 * s, faceY + 10 * s);
+      ctx.quadraticCurveTo(0, faceY + 14 * s, 7 * s, faceY + 10 * s);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Ink outline around face
+    ctx.strokeStyle = "#111317";
+    ctx.lineWidth = Math.max(2, 3.2 * s);
+    ctx.beginPath();
+    ctx.ellipse(0, faceY, faceR * 0.86, faceR, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Shinobi hood framing the face, open at the front so the selfie stays visible
+    ctx.fillStyle = "#111317";
+    ctx.beginPath();
+    ctx.moveTo(-40 * s, 16 * s);
+    ctx.quadraticCurveTo(-48 * s, -28 * s, -22 * s, -52 * s);
+    ctx.quadraticCurveTo(0, -70 * s, 22 * s, -52 * s);
+    ctx.quadraticCurveTo(48 * s, -28 * s, 40 * s, 16 * s);
+    ctx.quadraticCurveTo(30 * s, -8 * s, 26 * s, -22 * s);
+    ctx.quadraticCurveTo(0, -40 * s, -26 * s, -22 * s);
+    ctx.quadraticCurveTo(-30 * s, -8 * s, -40 * s, 16 * s);
     ctx.closePath();
     ctx.fill();
-    // Katana across hip
-    ctx.strokeStyle = "#fff5d6";
+
+    // Crimson forehead headband
+    ctx.fillStyle = "#c92a2a";
+    ctx.fillRect(-30 * s, -34 * s, 60 * s, 9 * s);
+    ctx.fillStyle = "#fff5d6";
+    ctx.fillRect(-6 * s, -32.5 * s, 12 * s, 6 * s);
+
+    // Flowing crimson scarf tails
+    const flutter = Math.sin(this.time * 5.5) * 6 * s;
+    ctx.fillStyle = "#c92a2a";
+    ctx.beginPath();
+    ctx.moveTo(28 * s, -28 * s);
+    ctx.quadraticCurveTo(62 * s, -22 * s + flutter, 86 * s, -6 * s + flutter);
+    ctx.quadraticCurveTo(64 * s, -10 * s, 30 * s, -18 * s);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(26 * s, -24 * s);
+    ctx.quadraticCurveTo(58 * s, -4 * s - flutter, 78 * s, 16 * s - flutter);
+    ctx.quadraticCurveTo(52 * s, 2 * s, 28 * s, -14 * s);
+    ctx.closePath();
+    ctx.fill();
+
+    // Katana held forward
+    const slashLit = state.phase === "STRIKE_WINDOW" || state.parryPulseMs > 0;
+    ctx.strokeStyle = slashLit ? "#fff5d6" : "#efe7d6";
+    ctx.lineWidth = Math.max(3, (slashLit ? 6 : 4) * s);
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(34 * s, 46 * s);
+    ctx.lineTo(78 * s, -8 * s);
+    ctx.stroke();
+    ctx.strokeStyle = "#c92a2a";
     ctx.lineWidth = Math.max(2, 3 * s);
     ctx.beginPath();
-    ctx.moveTo(-48 * s, 8 * s);
-    ctx.lineTo(44 * s, -12 * s);
+    ctx.moveTo(30 * s, 52 * s);
+    ctx.lineTo(42 * s, 38 * s);
     ctx.stroke();
+
     ctx.restore();
   }
 
-  _drawEnemy(ctx, w, h, state) {
-    const enc = state.encounter;
-    const cx = w * 0.5;
-    const cy = h * 0.52;
-    const scale = Math.min(w, h) * 0.0025;
-    const isCut = state.phase === "BULLET_TIME";
-    const splitOffset = isCut ? (1 - state.phaseTimerMs / 880) * 26 * scale : 0;
+  _slotX(w, slot, count) {
+    if (count <= 1) return w * 0.5;
+    const span = Math.min(0.78, 0.22 * count);
+    const left = 0.5 - span / 2;
+    return w * (left + (span * slot) / (count - 1));
+  }
 
+  _drawGunmanFigure(ctx, opp, x, y, scale, active, defeatedFlash) {
     ctx.save();
-    ctx.translate(cx, cy);
+    ctx.translate(x, y);
+    const s = scale;
+    ctx.globalAlpha = opp.alive ? 1 : 0.28;
 
-    // Subtle approach slide-in
-    if (state.phase === "APPROACH") {
-      const t = Math.max(0, state.phaseTimerMs / 520);
-      ctx.globalAlpha = 1 - t * 0.85;
-      ctx.scale(0.85 + (1 - t) * 0.15, 0.85 + (1 - t) * 0.15);
+    if (defeatedFlash && !opp.alive) {
+      ctx.translate(10 * s, -6 * s);
     }
 
-    const drawHalf = (clipTop, dx, dy) => {
-      ctx.save();
-      ctx.translate(dx, dy);
-      if (isCut) {
-        ctx.beginPath();
-        if (clipTop) ctx.rect(-140 * scale, -140 * scale, 280 * scale, 138 * scale);
-        else ctx.rect(-140 * scale, -2 * scale, 280 * scale, 145 * scale);
-        ctx.clip();
-      }
+    ctx.fillStyle = "#111317";
+    ctx.beginPath();
+    ctx.moveTo(-26 * s, -8 * s);
+    ctx.lineTo(26 * s, -8 * s);
+    ctx.lineTo(34 * s, 62 * s);
+    ctx.lineTo(-34 * s, 62 * s);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(0, -24 * s, 14 * s, 0, Math.PI * 2);
+    ctx.fill();
 
-      ctx.fillStyle = "#111317";
-      // Torso & cloak
+    if (opp.archetypeId === "ronin-revolver") {
       ctx.beginPath();
-      ctx.moveTo(-22 * scale, -44 * scale);
-      ctx.lineTo(22 * scale, -44 * scale);
-      ctx.lineTo(34 * scale, 48 * scale);
-      ctx.lineTo(-34 * scale, 48 * scale);
+      ctx.moveTo(-40 * s, -28 * s);
+      ctx.quadraticCurveTo(0, -50 * s, 40 * s, -28 * s);
       ctx.closePath();
       ctx.fill();
-
-      // Head
+      ctx.fillRect(-6 * s, -16 * s, 10 * s, 28 * s);
+    } else if (opp.archetypeId === "high-line-rifleman") {
+      ctx.fillStyle = "#c92a2a";
+      ctx.fillRect(-30 * s, -8 * s, 22 * s, 6 * s);
+      ctx.fillStyle = "#111317";
+      ctx.fillRect(-8 * s, -46 * s, 8 * s, 52 * s);
+    } else if (opp.archetypeId === "twin-flintlock") {
+      ctx.fillRect(-28 * s, -18 * s, 12 * s, 26 * s);
+      ctx.fillRect(16 * s, -18 * s, 12 * s, 26 * s);
+    } else if (opp.archetypeId === "heavy-cannon") {
+      ctx.fillRect(-40 * s, -6 * s, 80 * s, 22 * s);
+      ctx.fillStyle = "#d49b27";
       ctx.beginPath();
-      ctx.arc(0, -56 * scale, 13 * scale, 0, Math.PI * 2);
+      ctx.moveTo(-14 * s, -36 * s);
+      ctx.lineTo(0, -54 * s);
+      ctx.lineTo(14 * s, -36 * s);
       ctx.fill();
-
-      // Distinct silhouette headgear & weapon per gunman archetype
-      if (enc.archetypeId === "ronin-revolver") {
-        // Wide straw kasa hat + outstretched revolver
-        ctx.beginPath();
-        ctx.moveTo(-42 * scale, -60 * scale);
-        ctx.quadraticCurveTo(0, -82 * scale, 42 * scale, -60 * scale);
-        ctx.closePath();
-        ctx.fill();
-        ctx.fillRect(14 * scale, -30 * scale, 34 * scale, 8 * scale);
-      } else if (enc.archetypeId === "high-line-rifleman") {
-        // Flowing scarf + long elevated rifle
-        ctx.fillStyle = "#c92a2a";
-        ctx.fillRect(-38 * scale, -42 * scale, 26 * scale, 7 * scale);
-        ctx.fillStyle = "#111317";
-        ctx.fillRect(-46 * scale, -48 * scale, 96 * scale, 7 * scale);
-      } else if (enc.archetypeId === "twin-flintlock") {
-        // Crossed crimson bandolier + twin flintlocks
-        ctx.strokeStyle = "#c92a2a";
-        ctx.lineWidth = Math.max(2, 4 * scale);
-        ctx.beginPath();
-        ctx.moveTo(-20 * scale, -42 * scale);
-        ctx.lineTo(20 * scale, 16 * scale);
-        ctx.stroke();
-        ctx.fillStyle = "#111317";
-        ctx.fillRect(-52 * scale, -28 * scale, 30 * scale, 8 * scale);
-        ctx.fillRect(22 * scale, -28 * scale, 30 * scale, 8 * scale);
-      } else if (enc.archetypeId === "heavy-cannon") {
-        // Broad armored kabuto shoulders + massive siege hand-cannon
-        ctx.fillRect(-44 * scale, -42 * scale, 88 * scale, 24 * scale);
-        ctx.fillStyle = "#d49b27";
-        ctx.beginPath();
-        ctx.moveTo(-18 * scale, -66 * scale);
-        ctx.lineTo(0, -84 * scale);
-        ctx.lineTo(18 * scale, -66 * scale);
-        ctx.fill();
-        ctx.fillStyle = "#111317";
-        ctx.beginPath();
-        ctx.arc(0, -18 * scale, 18 * scale, 0, Math.PI * 2);
-        ctx.fill();
-      } else if (enc.archetypeId === "tri-shot-sniper") {
-        // High collar cloak + hooded sniper silhouette
-        ctx.beginPath();
-        ctx.moveTo(-36 * scale, -56 * scale);
-        ctx.lineTo(0, -82 * scale);
-        ctx.lineTo(36 * scale, -56 * scale);
-        ctx.lineTo(44 * scale, 48 * scale);
-        ctx.lineTo(-44 * scale, 48 * scale);
-        ctx.closePath();
-        ctx.fill();
-      } else {
-        // Shogunate Crimson Captain — horned kabuto crest
-        ctx.strokeStyle = "#c92a2a";
-        ctx.lineWidth = Math.max(2, 4 * scale);
-        ctx.beginPath();
-        ctx.moveTo(-28 * scale, -84 * scale);
-        ctx.quadraticCurveTo(0, -58 * scale, 28 * scale, -84 * scale);
-        ctx.stroke();
-        ctx.fillStyle = "#111317";
-        ctx.fillRect(-44 * scale, -32 * scale, 88 * scale, 10 * scale);
-      }
-
-      ctx.restore();
-    };
-
-    if (isCut) {
-      drawHalf(true, splitOffset, -splitOffset * 0.45);
-      drawHalf(false, -splitOffset * 0.55, splitOffset * 0.2);
+    } else if (opp.archetypeId === "tri-shot-sniper") {
+      ctx.beginPath();
+      ctx.moveTo(-30 * s, -28 * s);
+      ctx.lineTo(0, -52 * s);
+      ctx.lineTo(30 * s, -28 * s);
+      ctx.lineTo(36 * s, 62 * s);
+      ctx.lineTo(-36 * s, 62 * s);
+      ctx.closePath();
+      ctx.fill();
     } else {
-      drawHalf(true, 0, 0);
+      ctx.strokeStyle = "#c92a2a";
+      ctx.lineWidth = Math.max(2, 4 * s);
+      ctx.beginPath();
+      ctx.moveTo(-24 * s, -48 * s);
+      ctx.quadraticCurveTo(0, -28 * s, 24 * s, -48 * s);
+      ctx.stroke();
     }
 
+    if (active && opp.alive) {
+      ctx.strokeStyle = "#c92a2a";
+      ctx.lineWidth = Math.max(2, 3 * s);
+      ctx.beginPath();
+      ctx.ellipse(0, 18 * s, 46 * s, 58 * s, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    if (!opp.alive) {
+      ctx.strokeStyle = "#fff5d6";
+      ctx.lineWidth = Math.max(2, 3 * s);
+      ctx.beginPath();
+      ctx.moveTo(-36 * s, 40 * s);
+      ctx.lineTo(36 * s, -20 * s);
+      ctx.stroke();
+    }
     ctx.restore();
   }
 
-  _drawBulletAndTelegraph(ctx, w, h, state) {
-    if (state.phase !== "TELEGRAPH") return;
-    const beat = getCurrentBeat(state);
-    if (!beat) return;
+  _drawGunmen(ctx, w, h, state) {
+    const opps = state.opponents || [];
+    const count = opps.length;
+    const shot = getCurrentBeat(state);
+    const activeId = shot ? shot.shooterId : state.strikeTargetId;
+    const scale = Math.min(w, h) * (count >= 4 ? 0.00215 : count === 3 ? 0.00245 : 0.0028);
+    for (const opp of opps) {
+      const x = this._slotX(w, opp.slot, count);
+      const y = h * 0.84;
+      this._drawGunmanFigure(ctx, opp, x, y, scale, opp.id === activeId, state.phase === "CUT_FLASH");
+    }
+  }
 
-    const progress = Math.max(0, Math.min(1, state.beatElapsedMs / beat.durationMs));
-    const originX = w * 0.5;
-    const originY = h * 0.46;
+  _drawUpwardShot(ctx, w, h, state) {
+    if (state.phase !== "VOLLEY") return;
+    const shot = getCurrentBeat(state);
+    if (!shot) return;
+    const opps = state.opponents || [];
+    const originX = this._slotX(w, shot.slot, opps.length);
+    const originY = h * 0.78;
+    const sam = this._samuraiAnchor(w, h);
 
-    // Target coordinates in foreground for each lane
-    let targetX = w * 0.5;
-    let targetY = h * 0.78;
-    if (beat.lane === "left") targetX = w * 0.28;
-    else if (beat.lane === "right") targetX = w * 0.72;
-    else if (beat.lane === "high") targetY = h * 0.58;
-    else if (beat.lane === "parry") targetY = h * 0.73;
+    let targetX = sam.x;
+    let targetY = sam.y + 10;
+    if (shot.lane === "left") targetX = sam.x - w * 0.12;
+    else if (shot.lane === "right") targetX = sam.x + w * 0.12;
+    else if (shot.lane === "high") targetY = sam.y - h * 0.04;
+    else if (shot.lane === "parry") targetY = sam.y + h * 0.02;
 
-    // 1. Telegraphed sightline / laser trajectory
+    const progress = Math.max(0, Math.min(1, state.beatElapsedMs / shot.durationMs));
+
     ctx.save();
-    if (beat.isFeint) {
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.78)";
-      ctx.setLineDash([8, 8]);
-    } else if (beat.requiresParry) {
-      ctx.strokeStyle = "rgba(212, 155, 39, 0.85)";
-      ctx.setLineDash([]);
+    if (shot.isFeint) {
+      ctx.strokeStyle = "rgba(255,255,255,0.85)";
+      ctx.setLineDash([8, 7]);
+    } else if (shot.requiresParry) {
+      ctx.strokeStyle = "rgba(212, 155, 39, 0.9)";
     } else {
-      ctx.strokeStyle = "rgba(201, 42, 42, 0.72)";
+      ctx.strokeStyle = "rgba(201, 42, 42, 0.78)";
       ctx.setLineDash([10, 6]);
     }
     ctx.lineWidth = Math.max(2, w * 0.004);
@@ -374,271 +441,316 @@ export class KazeRenderer {
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // 2. Danger lane highlight zone in foreground so player reads the dodge instantaneously
-    const zoneR = Math.min(w, h) * (beat.requiresParry ? 0.13 : 0.095);
-    if (beat.isFeint) {
-      // Silver muzzle glint only (no real bullet!)
-      const glintR = (1 - Math.abs(progress - 0.5) * 2) * Math.min(w, h) * 0.09;
-      ctx.strokeStyle = "#ffffff";
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(originX - glintR, originY);
-      ctx.lineTo(originX + glintR, originY);
-      ctx.moveTo(originX, originY - glintR);
-      ctx.lineTo(originX, originY + glintR);
-      ctx.stroke();
-
+    if (shot.isFeint) {
       ctx.fillStyle = "#111317";
-      ctx.font = `700 ${Math.round(Math.min(w, h) * 0.032)}px system-ui, sans-serif`;
+      ctx.font = "800 " + Math.round(Math.min(w, h) * 0.032) + "px system-ui, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText("SILVER FEINT — HOLD!", w * 0.5, h * 0.2);
+      ctx.fillText("SILVER FEINT — HOLD", w * 0.5, h * 0.48);
       ctx.restore();
       return;
     }
 
-    // Golden shrinking Parry Ring for Heavy Cannon / Bullet-Split
-    if (beat.requiresParry) {
-      const ringRadius = zoneR * (2.2 - progress * 1.25);
-      const inWindow = progress >= PARRY_MIN_PROGRESS;
-      ctx.strokeStyle = inWindow ? "#fff5d6" : "#d49b27";
-      ctx.lineWidth = inWindow ? Math.max(4, w * 0.01) : Math.max(2, w * 0.005);
-      ctx.beginPath();
-      ctx.arc(targetX, targetY, Math.max(12, ringRadius), 0, Math.PI * 2);
-      ctx.stroke();
-
-      ctx.strokeStyle = "rgba(212, 155, 39, 0.5)";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(targetX, targetY, zoneR * 0.95, 0, Math.PI * 2);
-      ctx.stroke();
-    } else {
-      // Crimson target reticle showing where the shot will strike
-      ctx.strokeStyle = "rgba(201, 42, 42, 0.58)";
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.arc(targetX, targetY, zoneR * (1.25 - progress * 0.45), 0, Math.PI * 2);
-      ctx.stroke();
-    }
-
-    // 3. 3D Perspective Rushing Bullet Streak
-    const ease = progress * progress; // Accelerating toward camera
+    const ease = progress * progress;
     const bx = originX + (targetX - originX) * ease;
     const by = originY + (targetY - originY) * ease;
-    const tailEase = Math.max(0, (progress - 0.18) * (progress - 0.18));
-    const tx = originX + (targetX - originX) * tailEase;
-    const ty = originY + (targetY - originY) * tailEase;
-    const bulletR = Math.max(3, Math.min(w, h) * (beat.requiresParry ? 0.042 : 0.025) * (0.2 + ease * 1.1));
+    const bulletR = Math.max(4, Math.min(w, h) * (shot.requiresParry ? 0.028 : 0.018) * (0.45 + ease));
 
-    const streakGrad = ctx.createLinearGradient(tx, ty, bx, by);
-    streakGrad.addColorStop(0, "rgba(255, 245, 214, 0)");
-    streakGrad.addColorStop(0.6, beat.requiresParry ? "rgba(212, 155, 39, 0.9)" : "rgba(201, 42, 42, 0.9)");
-    streakGrad.addColorStop(1, "#fff5d6");
-    ctx.strokeStyle = streakGrad;
-    ctx.lineWidth = bulletR * 1.5;
+    ctx.strokeStyle = shot.requiresParry ? "#d49b27" : "#c92a2a";
+    ctx.lineWidth = bulletR * 1.3;
     ctx.lineCap = "round";
     ctx.beginPath();
-    ctx.moveTo(tx, ty);
+    ctx.moveTo(originX + (targetX - originX) * Math.max(0, ease - 0.16), originY + (targetY - originY) * Math.max(0, ease - 0.16));
     ctx.lineTo(bx, by);
     ctx.stroke();
-
     ctx.fillStyle = "#fff5d6";
     ctx.beginPath();
     ctx.arc(bx, by, bulletR, 0, Math.PI * 2);
     ctx.fill();
 
-    // Crisp action cue banner at top of arena
-    const cueText = beat.requiresParry
-      ? "⚔ CENTER + TAP PARRY!"
-      : beat.lane === "high"
-      ? "↓ DUCK LOW!"
-      : beat.lane === "left"
-      ? "LEAN RIGHT →"
-      : beat.lane === "right"
-      ? "← LEAN LEFT"
-      : "← LEAN LEFT OR RIGHT →";
+    if (shot.requiresParry) {
+      const ringR = Math.min(w, h) * (0.16 - progress * 0.08);
+      ctx.strokeStyle = progress >= PARRY_MIN_PROGRESS ? "#fff5d6" : "#d49b27";
+      ctx.lineWidth = progress >= PARRY_MIN_PROGRESS ? 5 : 3;
+      ctx.beginPath();
+      ctx.arc(sam.x, sam.y, Math.max(16, ringR), 0, Math.PI * 2);
+      ctx.stroke();
+    }
 
-    ctx.fillStyle = beat.requiresParry ? "#8a5a00" : "#9c1c1c";
-    ctx.font = `800 ${Math.round(Math.min(w, h) * 0.036)}px system-ui, sans-serif`;
+    const cue = shot.requiresParry
+      ? "CENTER + SLASH TO SPLIT"
+      : shot.lane === "high"
+      ? "DUCK LOW"
+      : shot.lane === "left"
+      ? "LEAN RIGHT"
+      : shot.lane === "right"
+      ? "LEAN LEFT"
+      : "LEAN LEFT OR RIGHT";
+    ctx.fillStyle = shot.requiresParry ? "#8a5a00" : "#9c1c1c";
+    ctx.font = "800 " + Math.round(Math.min(w, h) * 0.034) + "px system-ui, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText(cueText, w * 0.5, h * 0.16);
+    ctx.fillText(cue, w * 0.5, h * 0.58);
     ctx.restore();
   }
 
-  _drawPlayerSamurai(ctx, w, h, state) {
-    const baseX = w * 0.5 + this.stanceVisualX * (w * 0.22);
-    const baseY = h * 0.95 + this.stanceVisualY * (h * 0.13);
-    const s = Math.min(w, h) * 0.0028;
+  _drawStrikeRing(ctx, w, h, state) {
+    if (state.phase !== "STRIKE_WINDOW") return;
+    const opps = state.opponents || [];
+    const target = opps.find((o) => o.id === state.strikeTargetId);
+    if (!target) return;
+    const x = this._slotX(w, target.slot, opps.length);
+    const y = h * 0.80;
+    const progress = Math.max(0, Math.min(1, state.strikeElapsedMs / Math.max(1, state.strikeDurationMs)));
+    const outer = Math.min(w, h) * (0.20 - progress * 0.11);
+    const sweet = progress >= 0.58 && progress <= 0.80;
+    const good = progress >= 0.40 && progress <= 0.94;
 
     ctx.save();
-    ctx.translate(baseX, baseY);
-    ctx.rotate(this.stanceVisualX * 0.22);
-
-    // Samurai hakama shoulders silhouette (foreground third-person)
-    ctx.fillStyle = "#111317";
+    ctx.strokeStyle = sweet ? "#fff5d6" : good ? "#d49b27" : "rgba(212,155,39,0.7)";
+    ctx.lineWidth = sweet ? Math.max(5, w * 0.012) : Math.max(3, w * 0.007);
     ctx.beginPath();
-    ctx.moveTo(-64 * s, 28 * s);
-    ctx.quadraticCurveTo(-48 * s, -48 * s, 0, -54 * s);
-    ctx.quadraticCurveTo(48 * s, -48 * s, 64 * s, 28 * s);
-    ctx.closePath();
-    ctx.fill();
-
-    // Crimson haori collar trim
-    ctx.strokeStyle = "#c92a2a";
-    ctx.lineWidth = Math.max(2, 5 * s);
-    ctx.beginPath();
-    ctx.moveTo(-22 * s, -46 * s);
-    ctx.lineTo(0, -18 * s);
-    ctx.lineTo(22 * s, -46 * s);
+    ctx.arc(x, y, Math.max(14, outer), 0, Math.PI * 2);
     ctx.stroke();
 
-    // Head & straw kasa rim
-    ctx.fillStyle = "#111317";
-    ctx.beginPath();
-    ctx.arc(0, -76 * s, 20 * s, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.ellipse(0, -86 * s, 46 * s, 10 * s, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Raised katana guard (glows white-gold when Parry Pulse is armed!)
-    const parryLit = state.parryPulseMs > 0;
-    ctx.strokeStyle = parryLit ? "#fff5d6" : "#d8ccb4";
-    ctx.lineWidth = Math.max(3, (parryLit ? 7 : 4.5) * s);
-    ctx.lineCap = "round";
-    ctx.beginPath();
-    if (parryLit) {
-      ctx.moveTo(-54 * s, -42 * s);
-      ctx.lineTo(54 * s, -96 * s);
-    } else {
-      ctx.moveTo(26 * s, -14 * s);
-      ctx.lineTo(68 * s, -68 * s);
-    }
-    ctx.stroke();
-
-    if (parryLit) {
-      ctx.strokeStyle = "rgba(255, 245, 214, 0.7)";
-      ctx.lineWidth = Math.max(2, 3 * s);
-      ctx.beginPath();
-      ctx.arc(0, -68 * s, 54 * s, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-
-    ctx.restore();
-  }
-
-  _drawCounterCutFX(ctx, w, h, state) {
-    const cut = state.lastCut;
-    const t = 1 - Math.max(0, state.phaseTimerMs / 880); // 0 -> 1
-    const alpha = Math.max(0, 1 - Math.pow(t, 1.8));
-    const cx = w * 0.5;
-    const cy = h * 0.49;
-
-    ctx.save();
-    ctx.lineCap = "round";
-
-    const drawSlashArc = (x1, y1, x2, y2, color, width) => {
-      ctx.strokeStyle = color;
-      ctx.lineWidth = width;
-      ctx.beginPath();
-      ctx.moveTo(x1, y1);
-      ctx.lineTo(x2, y2);
-      ctx.stroke();
-    };
-
-    const sw = Math.max(6, Math.min(w, h) * 0.022 * (1 - t * 0.45));
-    const gold = `rgba(255, 245, 214, ${alpha.toFixed(3)})`;
-    const crimson = `rgba(201, 42, 42, ${(alpha * 0.85).toFixed(3)})`;
-
-    if (cut.slashStyle === "horizontal-iai" || cut.slashStyle === "thunder-step") {
-      drawSlashArc(w * 0.08, cy + 8, w * 0.92, cy - 12, crimson, sw * 1.9);
-      drawSlashArc(w * 0.08, cy + 8, w * 0.92, cy - 12, gold, sw * 0.85);
-    } else if (cut.slashStyle === "rising-uppercut") {
-      drawSlashArc(w * 0.24, h * 0.78, w * 0.76, h * 0.16, crimson, sw * 2.0);
-      drawSlashArc(w * 0.24, h * 0.78, w * 0.76, h * 0.16, gold, sw * 0.9);
-    } else if (cut.slashStyle === "crimson-x") {
-      drawSlashArc(w * 0.18, h * 0.24, w * 0.82, h * 0.72, crimson, sw * 1.8);
-      drawSlashArc(w * 0.82, h * 0.24, w * 0.18, h * 0.72, crimson, sw * 1.8);
-      drawSlashArc(w * 0.18, h * 0.24, w * 0.82, h * 0.72, gold, sw * 0.75);
-      drawSlashArc(w * 0.82, h * 0.24, w * 0.18, h * 0.72, gold, sw * 0.75);
-    } else if (cut.slashStyle === "bullet-split") {
-      // Vertical cleave + two glowing split bullet halves flying outward!
-      drawSlashArc(cx, h * 0.12, cx, h * 0.86, crimson, sw * 2.1);
-      drawSlashArc(cx, h * 0.12, cx, h * 0.86, gold, sw * 1.0);
-      const sep = t * w * 0.26;
-      ctx.fillStyle = gold;
-      ctx.beginPath();
-      ctx.arc(cx - sep, cy + sep * 0.25, Math.min(w, h) * 0.024, Math.PI * 0.5, Math.PI * 1.5);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(cx + sep, cy + sep * 0.25, Math.min(w, h) * 0.024, -Math.PI * 0.5, Math.PI * 0.5);
-      ctx.fill();
-    } else {
-      // Eclipse Whirlwind / Moonlight Sever / Blossom Tempest circular moon-ring slash
-      const r = Math.min(w, h) * (0.2 + t * 0.16);
-      ctx.strokeStyle = crimson;
-      ctx.lineWidth = sw * 1.7;
-      ctx.beginPath();
-      ctx.arc(cx, cy, r, -0.4, Math.PI * 1.75);
-      ctx.stroke();
-      ctx.strokeStyle = gold;
-      ctx.lineWidth = sw * 0.75;
-      ctx.beginPath();
-      ctx.arc(cx, cy, r, -0.2, Math.PI * 1.65);
-      ctx.stroke();
-    }
-
-    // Calligraphy Hanko Seal Stamp (right flank, clear of top banner)
-    const stampW = Math.min(w, h) * 0.115;
-    const stampH = stampW * 2.1;
-    const sx = w * 0.88 - stampW * 0.5;
-    const sy = h * 0.30;
-    ctx.fillStyle = `rgba(201, 42, 42, ${Math.min(0.95, alpha * 1.2).toFixed(3)})`;
-    ctx.fillRect(sx, sy, stampW, stampH);
-    ctx.strokeStyle = `rgba(255, 245, 214, ${alpha.toFixed(3)})`;
+    ctx.strokeStyle = "rgba(255, 245, 214, 0.85)";
     ctx.lineWidth = 2;
-    ctx.strokeRect(sx + 4, sy + 4, stampW - 8, stampH - 8);
+    ctx.beginPath();
+    ctx.arc(x, y, Math.min(w, h) * 0.055, 0, Math.PI * 2);
+    ctx.stroke();
 
-    ctx.fillStyle = `rgba(255, 245, 214, ${alpha.toFixed(3)})`;
-    const kSize = Math.round(stampW * 0.55);
-    ctx.font = `800 ${kSize}px "Noto Serif JP", Georgia, serif`;
+    ctx.fillStyle = "#111317";
+    ctx.font = "900 " + Math.round(Math.min(w, h) * 0.034) + "px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(sweet ? "SLASH NOW!" : "GOLDEN STRIKE RING", w * 0.5, h * 0.58);
+    ctx.restore();
+  }
+
+  _drawCutFX(ctx, w, h, state) {
+    const cut = state.lastCut;
+    if (!cut) return;
+    const opps = state.opponents || [];
+    const x = this._slotX(w, cut.slot || 0, Math.max(1, opps.length));
+    const y = h * 0.82;
+    const style = cut.slashStyle;
+    ctx.save();
+    ctx.lineCap = "round";
+
+    if (style === "twin-shuriken") {
+      for (const ox of [-w * 0.05, w * 0.05]) {
+        ctx.save();
+        ctx.translate(x + ox, y - h * 0.02);
+        ctx.rotate(this.time * 8 + ox);
+        ctx.fillStyle = "#111317";
+        ctx.strokeStyle = "#fff5d6";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let i = 0; i < 4; i++) {
+          const ang = (i * Math.PI) / 2;
+          ctx.lineTo(Math.cos(ang) * 22, Math.sin(ang) * 22);
+          ctx.lineTo(Math.cos(ang + 0.45) * 8, Math.sin(ang + 0.45) * 8);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+    } else if (style === "kunai-chain") {
+      ctx.strokeStyle = "#d8ccb4";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(w * 0.5, h * 0.42);
+      ctx.quadraticCurveTo((w * 0.5 + x) / 2, h * 0.62, x, y);
+      ctx.stroke();
+      ctx.fillStyle = "#111317";
+      ctx.beginPath();
+      ctx.moveTo(x, y - 18);
+      ctx.lineTo(x + 8, y + 10);
+      ctx.lineTo(x - 8, y + 10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "#fff5d6";
+      ctx.stroke();
+    } else if (style === "smoke-vanish") {
+      for (let i = 0; i < 7; i++) {
+        ctx.fillStyle = "rgba(17,19,23," + (0.18 + (i % 3) * 0.08) + ")";
+        ctx.beginPath();
+        ctx.arc(x + Math.cos(i) * 28, y - 10 + Math.sin(i * 1.7) * 18, 16 + i * 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.strokeStyle = "#fff5d6";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(x - 30, y + 16);
+      ctx.lineTo(x + 34, y - 28);
+      ctx.stroke();
+    } else if (style === "crimson-crescent") {
+      ctx.strokeStyle = "#c92a2a";
+      ctx.lineWidth = Math.max(7, Math.min(w, h) * 0.018);
+      ctx.beginPath();
+      ctx.arc(x, y, Math.min(w, h) * 0.12, -0.4, Math.PI * 1.45);
+      ctx.stroke();
+      ctx.strokeStyle = "#fff5d6";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(x, y, Math.min(w, h) * 0.12, -0.2, Math.PI * 1.3);
+      ctx.stroke();
+    } else if (style === "bullet-split") {
+      ctx.strokeStyle = "#d49b27";
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(x, y - h * 0.12);
+      ctx.lineTo(x, y + h * 0.08);
+      ctx.stroke();
+      ctx.fillStyle = "#fff5d6";
+      ctx.beginPath();
+      ctx.arc(x - 22, y, 10, Math.PI * 0.5, Math.PI * 1.5);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(x + 22, y, 10, -Math.PI * 0.5, Math.PI * 0.5);
+      ctx.fill();
+    } else {
+      // Shadow-blink cleave: offset afterimage slash
+      ctx.globalAlpha = 0.35;
+      ctx.strokeStyle = "#111317";
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(x - w * 0.16, y + 8);
+      ctx.lineTo(x + w * 0.12, y - h * 0.08);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = "#c92a2a";
+      ctx.lineWidth = Math.max(6, Math.min(w, h) * 0.018);
+      ctx.beginPath();
+      ctx.moveTo(x - w * 0.14, y);
+      ctx.lineTo(x + w * 0.14, y - h * 0.06);
+      ctx.stroke();
+      ctx.strokeStyle = "#fff5d6";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
+
+    const label = (cut.grade === "PERFECT" ? "PERFECT · " : "GOOD · ") + cut.cutName;
+    ctx.fillStyle = "rgba(17,19,23,0.9)";
+    const bw = Math.min(w * 0.86, 460);
+    const bh = Math.min(w, h) * 0.075;
+    ctx.fillRect(w * 0.5 - bw / 2, h * 0.56, bw, bh);
+    ctx.fillStyle = "#fff5d6";
+    ctx.font = "900 " + Math.round(bh * 0.38) + "px system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    const chars = Array.from(cut.cutKanji || "斬");
-    chars.forEach((ch, idx) => {
-      ctx.fillText(ch, sx + stampW * 0.5, sy + stampH * ((idx + 0.6) / chars.length));
-    });
-
-    // Cut Name & Timing Grade Banner (centered high, never overlapping hanko stamp)
-    ctx.fillStyle = `rgba(17, 19, 23, ${Math.min(0.92, alpha * 1.25).toFixed(3)})`;
-    const bw = Math.min(w * 0.66, 320 * (w / 480));
-    const bh = Math.min(w, h) * 0.105;
-    const by = h * 0.15;
-    ctx.fillRect(cx - bw * 0.5, by - bh * 0.5, bw, bh);
-    ctx.fillStyle = "#fff5d6";
-    ctx.font = `900 ${Math.round(bh * 0.44)}px system-ui, sans-serif`;
-    ctx.fillText(cut.cutName, cx, by - bh * 0.1);
-    ctx.fillStyle = cut.grade === "PERFECT" ? "#ffd460" : "#e6dbc6";
-    ctx.font = `700 ${Math.round(bh * 0.28)}px system-ui, sans-serif`;
-    ctx.fillText(`${cut.grade} SLIP · +${cut.points}`, cx, by + bh * 0.28);
-
+    ctx.fillText(label, w * 0.5, h * 0.56 + bh / 2);
     ctx.restore();
   }
 
-  _drawTiltMeter(ctx, w, h, state, tiltTracker) {
-    if (!tiltTracker || tiltTracker.mode === "TOUCH") return;
-    // Live Head-Cam / Gyro balance bar at top-left of arena
-    const mw = Math.min(w * 0.28, 130);
-    const mh = 12;
-    const mx = 16;
-    const my = 16;
+  _drawPickups(ctx, w, h, state) {
+    const p = state.pickup;
+    if (!p) return;
+    const laneX = p.lane === "left" ? w * 0.22 : p.lane === "right" ? w * 0.78 : w * 0.5;
+    const drift = Math.min(1, (p.ageMs || 0) / 900);
+    const y = h * (0.92 - drift * 0.28) + (p.lane === "duck" ? h * 0.02 : 0);
+    const sw = Math.min(w, h) * 0.078;
+    const sh = sw * 1.35;
+    const cursed = p.kind === "hex";
+
     ctx.save();
-    ctx.fillStyle = "rgba(17, 19, 23, 0.72)";
-    ctx.fillRect(mx, my, mw, mh);
-    const dotX = mx + mw * 0.5 + tiltTracker.tiltNormX * (mw * 0.44);
-    ctx.fillStyle = state.stance === "duck" ? "#d49b27" : "#fff5d6";
+    ctx.translate(laneX, y);
+
+    // Shared parchment shinobi-scroll silhouette
+    ctx.fillStyle = "#f3e6cc";
+    ctx.strokeStyle = "#3a3228";
+    ctx.lineWidth = Math.max(1.5, sw * 0.06);
     ctx.beginPath();
-    ctx.arc(dotX, my + mh * 0.5, 5, 0, Math.PI * 2);
+    ctx.moveTo(-sw * 0.42, -sh * 0.46);
+    ctx.lineTo(sw * 0.42, -sh * 0.46);
+    ctx.quadraticCurveTo(sw * 0.52, 0, sw * 0.42, sh * 0.46);
+    ctx.lineTo(-sw * 0.42, sh * 0.46);
+    ctx.quadraticCurveTo(-sw * 0.52, 0, -sw * 0.42, -sh * 0.46);
+    ctx.closePath();
     ctx.fill();
+    ctx.stroke();
+
+    // Rolled ends
+    ctx.fillStyle = "#e7d3ae";
+    ctx.beginPath();
+    ctx.ellipse(0, -sh * 0.46, sw * 0.46, sh * 0.08, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, sh * 0.46, sw * 0.46, sh * 0.08, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    if (cursed) {
+      // Frayed dark-charcoal ink seal
+      ctx.fillStyle = "#2a2c31";
+      ctx.beginPath();
+      ctx.moveTo(-sw * 0.48, -sh * 0.06);
+      ctx.lineTo(sw * 0.46, -sh * 0.02);
+      ctx.lineTo(sw * 0.42, sh * 0.12);
+      ctx.lineTo(-sw * 0.40, sh * 0.08);
+      ctx.closePath();
+      ctx.fill();
+      // Jagged crack / tear
+      ctx.strokeStyle = "#1a1c20";
+      ctx.lineWidth = Math.max(1.5, sw * 0.055);
+      ctx.beginPath();
+      ctx.moveTo(-sw * 0.18, -sh * 0.34);
+      ctx.lineTo(-sw * 0.02, -sh * 0.16);
+      ctx.lineTo(-sw * 0.16, -sh * 0.02);
+      ctx.lineTo(sw * 0.08, sh * 0.16);
+      ctx.lineTo(-sw * 0.04, sh * 0.34);
+      ctx.stroke();
+      // Faint downward ink wisps
+      ctx.strokeStyle = "rgba(28, 30, 36, 0.45)";
+      ctx.lineWidth = Math.max(1, sw * 0.04);
+      for (const ox of [-sw * 0.16, 0, sw * 0.18]) {
+        ctx.beginPath();
+        ctx.moveTo(ox, sh * 0.52);
+        ctx.quadraticCurveTo(ox + sw * 0.08, sh * 0.72, ox - sw * 0.04, sh * 0.92);
+        ctx.stroke();
+      }
+    } else {
+      // Warm gold-vermilion ribbon
+      ctx.fillStyle = "#c92a2a";
+      ctx.fillRect(-sw * 0.48, -sh * 0.05, sw * 0.96, sh * 0.12);
+      ctx.fillStyle = "#d49b27";
+      ctx.fillRect(-sw * 0.12, -sh * 0.08, sw * 0.24, sh * 0.18);
+      // Subtle upward spark flecks
+      ctx.fillStyle = "rgba(212, 155, 39, 0.85)";
+      const sparks = [[-sw * 0.22, -sh * 0.62], [sw * 0.08, -sh * 0.74], [sw * 0.28, -sh * 0.58]];
+      for (const [sx, sy] of sparks) {
+        ctx.beginPath();
+        ctx.arc(sx, sy, Math.max(1.4, sw * 0.045), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
     ctx.restore();
+  }
+
+  _drawStatusCallouts(ctx, w, h, state) {
+    if (state.debuff && state.debuff.kind === "ink-fog") {
+      ctx.fillStyle = "rgba(17, 19, 23, 0.38)";
+      ctx.fillRect(0, h * 0.46, w, h * 0.54);
+    }
+    let msg = "";
+    if (state.armedFinisher) msg = "SCROLL ARMED · " + state.armedFinisher.cutName;
+    else if (state.debuff) msg = (state.debuff.label || "CURSED HEX") + " · " + Math.ceil(state.debuff.remainingMs / 1000) + "s";
+    if (!msg) return;
+    ctx.save();
+    ctx.fillStyle = state.debuff && !state.armedFinisher ? "#1c2030" : "#8a5a00";
+    ctx.font = "800 " + Math.round(Math.min(w, h) * 0.028) + "px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(msg, w * 0.5, h * 0.62);
+    ctx.restore();
+  }
+
+  _drawTiltMeter(ctx, w, h, tiltTracker) {
+    if (!tiltTracker || tiltTracker.mode === "TOUCH") return;
+    const mw = Math.min(w * 0.24, 120);
+    const mx = 14;
+    const my = 12;
+    ctx.fillStyle = "rgba(17,19,23,0.7)";
+    ctx.fillRect(mx, my, mw, 10);
+    const dotX = mx + mw * 0.5 + (tiltTracker.tiltNormX || 0) * mw * 0.42;
+    ctx.fillStyle = "#fff5d6";
+    ctx.beginPath();
+    ctx.arc(dotX, my + 5, 4, 0, Math.PI * 2);
+    ctx.fill();
   }
 }

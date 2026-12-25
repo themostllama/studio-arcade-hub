@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>KazeGiri — Blade Slip Samurai Bullet Dodger</title>
+  <title>Groove Ninja — Blade Slip Samurai Bullet Dodger</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='10' fill='%23efe7d6'/><circle cx='32' cy='30' r='18' fill='%23c92a2a'/><path d='M10 42 L54 22' stroke='%23111317' stroke-width='5' stroke-linecap='round'/></svg>" />
   <link rel="stylesheet" href="./styles.css" />
   <script src="./publishkit-shim.js"></script>
@@ -15,8 +15,8 @@
       <div class="brand-seal">
         <span class="hanko-badge" aria-hidden="true">風斬</span>
         <div>
-          <h1>KAZE<span>GIRI</span></h1>
-          <p class="brand-tag">BLADE SLIP · SUMI-E DUEL</p>
+          <h1>GROOVE<span>NINJA</span></h1>
+          <p class="brand-tag">RHYTHM SAMURAI · SUMI-E DUEL</p>
         </div>
       </div>
 
@@ -64,29 +64,41 @@
         </div>
         <div class="top-actions">
           <button class="top-chip" id="btn-tilt-cycle" type="button" title="Cycle Touch / Head Cam / Gyro">TILT: KEYS</button>
+          <button class="top-chip" id="btn-selfie" type="button" title="Selfie face on the samurai">📷 SELFIE</button>
+          <button class="top-chip" id="btn-rec" type="button" title="Record a local clip">🔴 REC</button>
           <button class="top-chip" id="btn-mute" type="button" title="Toggle Sound">🔊</button>
         </div>
       </header>
 
       <div class="stage-banner" id="stage-banner">
         <span class="stage-num" id="hud-stage">STAGE 1</span>
-        <span class="stage-enemy" id="hud-enemy">Ronin Revolver</span>
+        <span class="stage-enemy" id="hud-enemy">Lone Ronin</span>
         <span class="stage-cut" id="hud-cut">IAI DRAW-CUT</span>
       </div>
 
+      <div class="dj-bar" id="dj-bar" aria-label="Code DJ tracks">
+        <button class="dj-track active" data-track="taiko" type="button">1. Dojo Taiko · 108</button>
+        <button class="dj-track" data-track="neon" type="button">2. Neon Katana · 122</button>
+        <button class="dj-track" data-track="phonk" type="button">3. Crimson Phonk · 134</button>
+        <button class="dj-track" id="btn-load-track" type="button">🎵 LOAD TRACK</button>
+        <input id="track-file" type="file" accept="audio/mpeg,audio/mp4,audio/x-m4a,audio/*" hidden />
+        <label class="bpm-label">BPM <input id="bpm-slider" type="range" min="70" max="180" value="108" /></label>
+        <span class="bpm-readout" id="bpm-readout">108</span>
+      </div>
+
       <div class="arena-wrap" id="arena-wrap">
-        <canvas id="duel-canvas" aria-label="KazeGiri Sumi-e Samurai Duel Arena"></canvas>
+        <canvas id="duel-canvas" aria-label="Groove Ninja Sumi-e Samurai Duel Arena"></canvas>
 
         <!-- Title Overlay -->
         <section class="overlay" id="overlay-title">
           <div class="overlay-card">
             <div class="overlay-hanko">風斬</div>
-            <h2>KAZE<span>GIRI</span></h2>
-            <p class="overlay-sub">Tilt your head, phone, or keys to slip incoming bullets. Every dodge triggers <strong>Bullet-Time</strong> and unleashes a different katana counter-cut.</p>
+            <h2>GROOVE<span>NINJA</span></h2>
+            <p class="overlay-sub">Dodge on the beat, then slash when the golden ring collapses on the gunman who fired. Waves line up more opponents, and every volley tightens to the music.</p>
             <div class="overlay-tips">
               <span><strong>← / →</strong> Lean Side</span>
               <span><strong>↓</strong> Duck High</span>
-              <span><strong>⚔ Space / Tap</strong> Bullet-Split Parry</span>
+              <span><strong>⚔ Space / Tap</strong> Timed Slash</span>
             </div>
             <div class="overlay-btns">
               <button class="btn-crimson" id="btn-start-endless" type="button">⚔ ENTER DUEL</button>
@@ -129,7 +141,7 @@
         </button>
         <button class="stance-btn stance-parry" id="pad-parry" type="button">
           <span class="pad-icon">⚔</span>
-          <span class="pad-txt">PARRY</span>
+          <span class="pad-txt">SLASH</span>
         </button>
         <button class="stance-btn" data-stance="right" id="pad-right" type="button">
           <span class="pad-icon">→</span>
@@ -141,14 +153,14 @@
     <!-- Right Desktop Scroll Panel: Escalating Counter-Cut Scrolls -->
     <aside class="scroll-panel scroll-right" aria-label="Escalating Counter-Cut Techniques">
       <div class="ink-card">
-        <div class="ink-label">ESCALATING COUNTER-CUTS</div>
+        <div class="ink-label">NINJA FINISHERS</div>
         <ol class="cut-list" id="cut-list">
-          <li data-stage="1"><span class="kanji">居合斬</span><div><strong>Iai Draw-Cut</strong><small>1. Ronin Revolver · Lean L/R</small></div></li>
-          <li data-stage="2"><span class="kanji">竹割昇</span><div><strong>Bamboo Uppercut</strong><small>2. High-Line Rifleman · Duck</small></div></li>
-          <li data-stage="3"><span class="kanji">紅十字</span><div><strong>Crimson X-Slash</strong><small>3. Twin-Flintlock · Weave L↔R</small></div></li>
-          <li data-stage="4"><span class="kanji">弾両断</span><div><strong>Bullet-Split Deflect</strong><small>4. Heavy Cannon · Center + Parry</small></div></li>
-          <li data-stage="5"><span class="kanji">月蝕旋</span><div><strong>Eclipse Whirlwind</strong><small>5. Tri-Shot Sniper · 3-Beat Rhythm</small></div></li>
-          <li data-stage="6"><span class="kanji">月光断</span><div><strong>Moonlight Sever</strong><small>6+. Shogunate Feints &amp; Gauntlet</small></div></li>
+          <li data-stage="1"><span class="kanji">居合斬</span><div><strong>Shadow-Blink Cleave</strong><small>Katana blink through the gunman</small></div></li>
+          <li data-stage="2"><span class="kanji">竹割昇</span><div><strong>Twin Shuriken Burst</strong><small>Two spinning stars</small></div></li>
+          <li data-stage="3"><span class="kanji">紅十字</span><div><strong>Kunai Chain-Pull</strong><small>Chain yanks the shooter down</small></div></li>
+          <li data-stage="4"><span class="kanji">弾両断</span><div><strong>Bullet-Split Deflect</strong><small>Center + Slash splits the slug</small></div></li>
+          <li data-stage="5"><span class="kanji">月蝕旋</span><div><strong>Smoke-Bomb Vanish</strong><small>Vanish, then strike</small></div></li>
+          <li data-stage="6"><span class="kanji">月光断</span><div><strong>Crimson Crescent Spin</strong><small>Spinning crescent finisher</small></div></li>
         </ol>
       </div>
     </aside>
