@@ -59,6 +59,7 @@ export function createInitialState() {
     spottedStops: {},
     viewMode: "scene",
     currentSceneCardId: "fool",
+    mapNodeId: "fool",
     onboardingStep: 0,
     forgedCards: [],
     unlockedSpells: ["ace-of-swords", "ace-of-cups", "ace-of-wands"],
@@ -104,6 +105,9 @@ export function hydrateState(raw) {
       currentSceneCardId: parsed.currentSceneCardId === "fool" || Boolean(CARDS_BY_ID[parsed.currentSceneCardId])
         ? parsed.currentSceneCardId
         : "fool",
+      mapNodeId: parsed.mapNodeId === "fool" || Boolean(CARDS_BY_ID[parsed.mapNodeId])
+        ? parsed.mapNodeId
+        : (parsed.currentSceneCardId === "fool" || Boolean(CARDS_BY_ID[parsed.currentSceneCardId]) ? parsed.currentSceneCardId : "fool"),
       onboardingStep: typeof parsed.onboardingStep === "number" ? parsed.onboardingStep : 0,
       spellOrientation: parsed.spellOrientation && typeof parsed.spellOrientation === "object"
         ? Object.fromEntries(
@@ -747,5 +751,121 @@ export function getColumnPerspective(cardId) {
     octave2: triad[1],
     octave3: triad[2],
     others: triad.filter((c) => c.id !== card.id),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Super Mario Bros. 3-style overhead spiral world map (Archimedean spiral road)
+// 0 The Fool sits at the center; cards 1..21 wind outward along one continuous
+// road. Every 7 cards completes one full turn, so each Pollack column stays
+// dead-straight on its radial spoke: Column 1 = I, VIII, XV ... Column 7 = VII, XIV, XXI.
+// ---------------------------------------------------------------------------
+export const SPIRAL = {
+  rStart: 0.25,
+  rStep: 0.0365,
+  spokes: 7,
+};
+
+export function spiralAngle(n) {
+  if (n <= 0) return -Math.PI / 2;
+  return -Math.PI / 2 + ((n - 1) % 7) * (Math.PI * 2 / 7);
+}
+
+export function spiralRadius(n) {
+  if (n <= 0) return 0;
+  return SPIRAL.rStart + (n - 1) * SPIRAL.rStep;
+}
+
+// Continuous position for any fractional road parameter t in [0, 21].
+// t in [0, 1] runs straight out from the center to I The Magician.
+export function spiralPointAt(t) {
+  const tt = Math.max(0, Math.min(21, t));
+  if (tt <= 1) {
+    const angle = -Math.PI / 2;
+    const radius = SPIRAL.rStart * tt;
+    return { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius, angle, radius, t: tt };
+  }
+  const angle = -Math.PI / 2 + (tt - 1) * (Math.PI * 2 / 7);
+  const radius = SPIRAL.rStart + (tt - 1) * SPIRAL.rStep;
+  return { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius, angle, radius, t: tt };
+}
+
+export function cardIndexForId(cardId) {
+  if (cardId === "fool") return 0;
+  const c = CARDS_BY_ID[cardId];
+  return c ? c.cardIndex : 0;
+}
+
+export function cardIdForIndex(n) {
+  if (n <= 0) return "fool";
+  const c = MAJOR_ARCANA.find((x) => x.cardIndex === n);
+  return c ? c.id : "fool";
+}
+
+// Sampled polyline along the spiral road between two card indices (inclusive).
+export function spiralRoadPath(fromIndex, toIndex, samplesPerCard = 12) {
+  const a = Math.max(0, Math.min(21, fromIndex));
+  const b = Math.max(0, Math.min(21, toIndex));
+  const span = Math.abs(b - a);
+  if (span === 0) return [spiralPointAt(a)];
+  const steps = Math.max(2, Math.ceil(span * samplesPerCard));
+  const pts = [];
+  for (let i = 0; i <= steps; i++) {
+    pts.push(spiralPointAt(a + (b - a) * (i / steps)));
+  }
+  return pts;
+}
+
+export const SPIRAL_COORDS = (() => {
+  const map = {
+    fool: { cx: 0.5, cy: 0.5, x: 0, y: 0, ring: 0, col: 0, angle: -Math.PI / 2, radius: 0, index: 0 },
+  };
+  for (const card of MAJOR_ARCANA) {
+    const n = card.cardIndex;
+    const p = spiralPointAt(n);
+    map[card.id] = {
+      cx: 0.5 + p.x * 0.5,
+      cy: 0.5 + p.y * 0.5,
+      x: p.x,
+      y: p.y,
+      ring: card.row,
+      col: card.col,
+      angle: spiralAngle(n),
+      radius: spiralRadius(n),
+      index: n,
+    };
+  }
+  return map;
+})();
+
+// Where The Fool stands on the spiral map.
+export function getMapNodeId(state) {
+  const id = state.mapNodeId;
+  return id === "fool" || CARDS_BY_ID[id] ? id : "fool";
+}
+
+export function setMapNode(state, cardId) {
+  if (cardId === "fool" || CARDS_BY_ID[cardId]) state.mapNodeId = cardId;
+  return getMapNodeId(state);
+}
+
+// Active symbol pilgrimage, drawn right on the spiral map.
+export function getActiveQuestTrail(state) {
+  let sym = SYMBOLS_BY_ID[state.activeSymbolId];
+  if (!sym || state.bindle.includes(sym.id)) {
+    sym = SYMBOLS.find((s) => !state.bindle.includes(s.id)) || null;
+  }
+  if (!sym) return { symbol: null, remaining: [], nextCardId: null, complete: true };
+  const spotted = Array.isArray(state.spottedStops?.[sym.id]) ? state.spottedStops[sym.id] : [];
+  const remaining = sym.stops
+    .filter((st) => !spotted.includes(st.cardIndex))
+    .map((st) => ({ ...st, cardId: cardIdForIndex(st.cardIndex) }));
+  return {
+    symbol: sym,
+    remaining,
+    nextCardId: remaining[0]?.cardId || null,
+    spottedCount: sym.stops.length - remaining.length,
+    totalStops: sym.stops.length,
+    complete: remaining.length === 0,
   };
 }

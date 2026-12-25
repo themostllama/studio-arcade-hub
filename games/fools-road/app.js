@@ -22,8 +22,13 @@ import {
   getJourneySummary,
   getCardMeta,
   collectSceneSymbol,
+  getMapNodeId,
+  setMapNode,
+  cardIndexForId,
 } from "./shared/engine.mjs";
+import { createMiniGame, stepMiniGame, miniGamePointer } from "./shared/minigames.mjs";
 import { WorldRenderer } from "./renderer.js";
+import { isSymbolSpottedOnCard } from "./shared/engine.mjs";
 
 class TarotAudio {
   constructor() { this.ctx = null; }
@@ -69,6 +74,9 @@ function showCallout(text, reversed = false) {
 }
 
 function enterScene(cardId) {
+  renderer.miniGame = null;
+  renderer.mapWalk = null;
+  setMapNode(state, cardId);
   state.currentSceneCardId = cardId;
   state.viewMode = "scene";
   state.activeBoss = null;
@@ -83,7 +91,9 @@ function enterScene(cardId) {
 }
 
 function openRadialWorld() {
+  renderer.miniGame = null;
   state.viewMode = "world";
+  setMapNode(state, state.currentSceneCardId || "fool");
   state.activeBoss = null;
   if (state.onboardingStep === 1) state.onboardingStep = 2;
   audio.play([330, 440, 587.33], state.muted);
@@ -98,12 +108,12 @@ function renderUI() {
   document.getElementById("btn-mute").textContent = state.muted ? "🔇" : "🔊";
 
   const isWorld = state.viewMode === "world";
-  document.getElementById("toggle-view-txt").textContent = isWorld ? "Enter Scene" : "Radial World";
+  document.getElementById("toggle-view-txt").textContent = isWorld ? "Enter Scene" : "Spiral Map";
 
   const meta = getCardMeta(state.currentSceneCardId || "fool");
   document.getElementById("scene-numeral").textContent = isWorld ? "✦" : (meta?.numeral || "0");
   document.getElementById("scene-name").textContent = isWorld
-    ? "3-Octave Mandala"
+    ? "Spiral Road"
     : (meta ? meta.name : "The Fool");
 
   const sightBtn = document.getElementById("btn-sight");
@@ -222,14 +232,21 @@ canvas.addEventListener("click", (ev) => {
 
   if (state.viewMode === "world") {
     if (hit && hit.kind === "landmark" && hit.cardId) {
-      enterScene(hit.cardId);
+      travelOnMap(hit.cardId);
     }
     return;
   }
 
+  if (renderer.miniGame) return;
+
   // Inside a Card Scene:
   if (hit && hit.kind === "object") {
     const cardId = state.currentSceneCardId || "fool";
+    const alreadyDone = state.bindle.includes(hit.symbolId) || isSymbolSpottedOnCard(state, cardId, hit.symbolId);
+    if (!alreadyDone) {
+      startMiniGame(cardId, hit.symbolId, hit);
+      return;
+    }
     const res = collectSceneSymbol(state, cardId, hit.symbolId);
     if (res.ok) {
       const bindleRect = document.getElementById("bindle-strip").getBoundingClientRect();
@@ -405,9 +422,106 @@ let last = performance.now();
 function loop(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
+  if (renderer.miniGame) {
+    stepMiniGame(renderer.miniGame, dt);
+    if (renderer.miniGame.won && renderer.miniGame.t - renderer.miniGame.wonAt > 0.45) finishMiniGame();
+  }
   renderer.render(state, dt);
   requestAnimationFrame(loop);
 }
 
 renderUI();
 requestAnimationFrame(loop);
+
+// ---------- Spiral map travel ----------
+function travelOnMap(cardId) {
+  if (renderer.isMapWalking()) return;
+  const standing = getMapNodeId(state);
+  if (cardId === standing) {
+    enterScene(cardId);
+    return;
+  }
+  const from = cardIndexForId(standing);
+  const to = cardIndexForId(cardId);
+  audio.play([392, 440], state.muted);
+  renderer.startMapWalk(from, to, () => {
+    setMapNode(state, cardId);
+    enterScene(cardId);
+  });
+}
+
+// ---------- Card-energy mini-games ----------
+function passesOnCard(cardId) {
+  const meta = getCardMeta(cardId);
+  if (!meta) return 0;
+  let n = 0;
+  for (const sid of Object.keys(state.spottedStops || {})) {
+    const arr = state.spottedStops[sid];
+    if (Array.isArray(arr) && arr.includes(meta.cardIndex)) n++;
+  }
+  return n;
+}
+
+function startMiniGame(cardId, symbolId, hit) {
+  const g = createMiniGame({ cardId, symbolId, bindle: state.bindle, pass: passesOnCard(cardId) });
+  g.source = { x: hit.x, y: hit.y };
+  renderer.miniGame = g;
+  audio.play([330, 392], state.muted);
+}
+
+function finishMiniGame() {
+  const g = renderer.miniGame;
+  if (!g) return;
+  renderer.miniGame = null;
+  const cardId = g.cardId;
+  const res = collectSceneSymbol(state, cardId, g.symbolId);
+  const rect = canvas.getBoundingClientRect();
+  const bindleRect = document.getElementById("bindle-strip").getBoundingClientRect();
+  const endX = bindleRect.left + Math.min(80, bindleRect.width * 0.35) - rect.left;
+  const endY = bindleRect.top + bindleRect.height * 0.5 - rect.top;
+  const sx = g.source?.x ?? canvas.clientWidth / 2;
+  const sy = g.source?.y ?? canvas.clientHeight / 2;
+  if (res.ok && !res.alreadyEarned && !res.alreadySpottedHere) {
+    renderer.spawnBurst(sx, sy, res.symbol.color, 28);
+    renderer.spawnFlyingRelic(sx, sy, endX, endY, g.symbolId, res.symbol.color);
+    if (res.finished) {
+      renderer.spawnFloatingLabel(sx, sy - 22, `+ Bindle: ${res.symbol.name}!`, "#ffe896");
+      audio.play([523.25, 659.25, 783.99, 1046.5], state.muted);
+    } else {
+      renderer.spawnFloatingLabel(sx, sy - 22, `${res.symbol.name} (${res.progress}/${res.totalStops})`, "#ffe896");
+      audio.play([440, 554.37, 659.25], state.muted);
+    }
+    if (state.onboardingStep === 0) state.onboardingStep = 1;
+  }
+  save();
+  renderUI();
+}
+
+function miniNorm(ev) {
+  const rect = canvas.getBoundingClientRect();
+  const x = ev.clientX - rect.left;
+  const y = ev.clientY - rect.top;
+  const r = renderer.miniGameRect;
+  if (r && r.w > 0) return { x: (x - r.x) / r.w, y: (y - r.y) / r.h };
+  return { x: x / rect.width, y: y / rect.height };
+}
+
+canvas.addEventListener("pointerdown", (ev) => {
+  if (!renderer.miniGame) return;
+  const n = miniNorm(ev);
+  miniGamePointer(renderer.miniGame, "down", n.x, n.y);
+  try { canvas.setPointerCapture(ev.pointerId); } catch {}
+});
+canvas.addEventListener("pointermove", (ev) => {
+  if (!renderer.miniGame) return;
+  const n = miniNorm(ev);
+  miniGamePointer(renderer.miniGame, "move", n.x, n.y);
+});
+canvas.addEventListener("pointerup", (ev) => {
+  if (!renderer.miniGame) return;
+  const n = miniNorm(ev);
+  miniGamePointer(renderer.miniGame, "up", n.x, n.y);
+});
+canvas.addEventListener("pointercancel", () => {
+  if (renderer.miniGame) miniGamePointer(renderer.miniGame, "up");
+});

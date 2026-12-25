@@ -872,7 +872,7 @@ function drawCardSetPiece(ctx, w, h, id, pFg, t, pal, hitLandmarks) {
       ctx.fillStyle = "#1a140c";
       ctx.font = "bold 11px Georgia, serif";
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText("RADIAL WORLD", sx - 4, sy - 24);
+      ctx.fillText("SPIRAL MAP", sx - 4, sy - 24);
       hitLandmarks.push({ action: "open-world", x: sx + 4, y: sy - 24, r: 44 });
       break;
     }
