@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mystic Crossroads — 78-Card Pollack Tarot, Mystic Dice &amp; Blind Crossroads</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c1018'/%3E%3Crect x='4' y='4' width='56' height='56' rx='10' fill='none' stroke='%23d4a853' stroke-width='2.5'/%3E%3Ctext x='32' y='43' font-size='34' text-anchor='middle' fill='%23f0cf85'%3E%E2%9C%A6%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div class="velvet-bg" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-sigil" aria-hidden="true">✦</span>
+      <div>
+        <h1>Mystic Crossroads</h1>
+        <p class="brand-sub">78-Card Pollack Psychological Tarot Engine</p>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <div id="diceHud" class="hud-pill hidden" title="Mystic Dice rolls remaining for this journey">
+        <span class="hud-label">Mystic Dice</span>
+        <span id="dicePips" class="dice-pips">● ● ●</span>
+      </div>
+      <button id="historyBtn" class="ghost-btn" type="button">Journal (<span id="historyCount">0</span>)</button>
+      <button id="soundBtn" class="ghost-btn" type="button" aria-pressed="false" title="Toggle Web Audio chimes & dice">Sound: On</button>
+      <button id="newBtn" class="ghost-btn hidden" type="button">New Walk</button>
+    </div>
+  </header>
+
+  <main id="appRoot" class="app-shell">
+    <!-- SETUP SCREEN (Solo 1-Click Default + Secondary Pass & Play Toggle) -->
+    <section id="setupView" class="panel setup-panel">
+      <div class="ornament-divider" aria-hidden="true"><span>◇</span></div>
+      <h2 class="display-title">Step onto the Midnight Cloth</h2>
+      <p class="lead-copy">
+        Draw from all 78 archetypes through a Rachel Pollack–inspired psychological lens.
+        Roll the <strong>Mystic Dice</strong> to test fate, weigh the unseen <strong>Final Crossroads</strong>,
+        and uncover your 3×7 Octave &amp; Column resonance.
+      </p>
+
+      <div class="solo-primary-box">
+        <div class="input-group">
+          <label for="intentionInput">Journey Intention <span class="muted">(optional — or tap a Fate whisper below)</span></label>
+          <input id="intentionInput" type="text" maxlength="140" placeholder="What threshold or question do you bring to the cloth?" />
+        </div>
+
+        <div id="promptChips" class="prompt-chips" role="list" aria-label="Suggested solo prompts"></div>
+
+        <div class="primary-cta-row">
+          <button id="startSoloBtn" class="gold-btn large-btn" type="button">
+            <span>✦ Begin Solo Journey</span>
+          </button>
+          <button id="toggleGroupBtn" class="silver-btn" type="button" aria-expanded="false">
+            Pass &amp; Play Group (2–5) ▾
+          </button>
+        </div>
+      </div>
+
+      <!-- Secondary Pass-and-Play Group Setup (neatly tucked) -->
+      <div id="groupConfig" class="group-config hidden">
+        <div class="group-header">
+          <h3>Pass &amp; Play Group Mode</h3>
+          <p class="muted">1 Traveler walks the cloth while 1–4 Fates secretly offer cards from private hands via privacy handoff screens.</p>
+        </div>
+
+        <div class="group-grid">
+          <div class="input-group">
+            <label for="travelerNameInput">Traveler Name</label>
+            <input id="travelerNameInput" type="text" maxlength="28" value="Traveler" />
+          </div>
+          <div class="input-group">
+            <label for="fateCountSelect">Number of Fates</label>
+            <select id="fateCountSelect">
+              <option value="1">1 Fate (2 Players)</option>
+              <option value="2" selected>2 Fates (3 Players)</option>
+              <option value="3">3 Fates (4 Players)</option>
+              <option value="4">4 Fates (5 Players)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="fateNamesContainer" class="fate-names-grid"></div>
+
+        <div class="group-cta-row">
+          <button id="startGroupBtn" class="gold-btn" type="button">Begin Group Crossroads</button>
+        </div>
+      </div>
+
+      <div class="feature-strip">
+        <div class="feature-item">
+          <span class="feature-icon">☽</span>
+          <div>
+            <strong>78 Pollack Cards</strong>
+            <p>All 22 Majors &amp; 56 Minors, Upright &amp; Reversed.</p>
+          </div>
+        </div>
+        <div class="feature-item">
+          <span class="feature-icon">⚄</span>
+          <div>
+            <strong>Mystic Dice (3 Rolls)</strong>
+            <p>2d6 ≥ 7 flips orientation + Astro &amp; Rune lenses.</p>
+          </div>
+        </div>
+        <div class="feature-item">
+          <span class="feature-icon">❖</span>
+          <div>
+            <strong>3×7 Octave Matrix</strong>
+            <p>Tracks Outer World, Inward Shadow &amp; Cosmic Awakening.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PLAY VIEW (Tapestry Spread + Active Stage) -->
+    <section id="playView" class="play-layout hidden">
+      <!-- Phase Progress Ribbon -->
+      <nav id="phaseRibbon" class="phase-ribbon" aria-label="Journey phases"></nav>
+
+      <!-- Midnight Velvet Tapestry Cloth -->
+      <section class="tapestry-board" aria-label="Tarot Spread Tapestry">
+        <div class="tapestry-header">
+          <div>
+            <span class="eyebrow" id="boardModeLabel">Solo Journey</span>
+            <h2 id="boardIntention" class="board-intention">Walking the Midnight Cloth</h2>
+          </div>
+          <div class="tapestry-legend">
+            <span class="legend-chip"><span class="dot gold"></span> Major Arcana</span>
+            <span class="legend-chip"><span class="dot silver"></span> Minor Arcana</span>
+          </div>
+        </div>
+
+        <div id="spreadGrid" class="spread-grid"></div>
+      </section>
+
+      <!-- Active Stage Interaction Panel -->
+      <section id="stagePanel" class="panel stage-panel"></section>
+    </section>
+
+    <!-- SYNTHESIS VIEW (Phase 6: Pollack Story Reading) -->
+    <section id="synthesisView" class="synthesis-layout hidden"></section>
+  </main>
+
+  <!-- Saved Readings Drawer / Modal -->
+  <div id="historyModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="historyModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="historyModalTitle">Saved Reading Journal</h2>
+        <button id="closeHistoryBtn" class="ghost-btn" type="button">Close</button>
+      </div>
+      <div id="historyList" class="history-list"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
