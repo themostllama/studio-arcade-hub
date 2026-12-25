@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "hub": "Studio Arcade",
-  "generatedAt": "2026-12-25T06:02:42.295Z",
+  "generatedAt": "2026-12-25T06:16:02.344Z",
   "dailySeedRule": "Each title seeds its Daily challenge from the UTC calendar date (YYYY-MM-DD). The {UTC} placeholder in dailySeedTag is filled in by the hub at runtime.",
   "count": 99,
   "games": [
@@ -3220,6 +3220,33 @@
       },
       "extractedFiles": 8,
       "zipEntries": 8,
+      "bundled": true
+    },
+    {
+      "slug": "feedpulse",
+      "title": "FeedPulse",
+      "tagline": "Viral Gesture Micro-Game — Real TikTok Gestures, Copycat Waves & Eye-Lock",
+      "genre": "arcade-microgame",
+      "theme": "short-form-feed",
+      "hook5s": "Double-tap peaks, bookmark hacks, 2x slow intros & Eye-Lock viral clips!",
+      "differentiator": "A WarioWare-speed 9:16 vertical feed micro-game played strictly with real short-form gestures (Double-Tap Like, Bookmark, Swipe-Skip, Right-Edge 2x Speed, LIVE Heart-Goal, and Pointer/Camera Eye-Lock Watch-Through) with handmade felt-puppet creators across OG Trend, Copycat Remix, and Parody Chaos waves.",
+      "dailyChallenge": true,
+      "marketabilityScore": 100,
+      "marketabilityGrade": "A",
+      "scoreSource": "publishkit-launch-kit",
+      "cover": "covers/feedpulse.png",
+      "coverSource": "store-ready",
+      "launchUrl": "./games/feedpulse/index.html",
+      "dailySeedTag": "DAILY-FEEDPULSE-{UTC}",
+      "controls": "Double-tap to Like, tap Bookmark, Eye-Lock with Pointer/Front-Cam Gaze, Swipe Up to Skip, Hold Right Edge for 2x Speed.",
+      "zip": {
+        "file": "feedpulse-itch-html5.zip",
+        "sha256": "2ae6f5cceef10e0dd74491f2ef3004c17e0ff0ed0050d002431f3e296f1a22af",
+        "bytes": 45096,
+        "shaVerified": true
+      },
+      "extractedFiles": 9,
+      "zipEntries": 9,
       "bundled": true
     }
   ],

@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FeedPulse — Viral Gesture Micro-Game</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%2307090e'/><circle cx='32' cy='32' r='18' fill='%23c8ff2e'/></svg>" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Desktop Studio Panel -->
+    <aside class="side-panel side-left" aria-label="Algorithm Stats">
+      <div class="brand-lockup">
+        <span class="brand-dot"></span>
+        <h1>FEED<span>PULSE</span></h1>
+      </div>
+      <p class="brand-sub">9:16 vertical scroll micro-game built strictly from real short-form gestures.</p>
+
+      <div class="stat-card">
+        <div class="stat-label">ALGORITHM VIEWS</div>
+        <div class="stat-value" id="desk-views">100</div>
+        <div class="stat-row">
+          <span class="chip chip-lime" id="desk-mult">×1 STREAK</span>
+          <span class="chip chip-coral" id="desk-strikes">❤️❤️❤️</span>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">SEAMLESS FEED SUCCESSION</div>
+        <div class="wave-track" id="wave-track">
+          <div class="wave-step active" data-wave="1"><span>1</span> OG TREND</div>
+          <div class="wave-step" data-wave="2"><span>2</span> COPYCATS</div>
+          <div class="wave-step" data-wave="3"><span>3</span> PARODY CHAOS</div>
+        </div>
+        <div class="wave-note">No level-select breaks — copycats &amp; 🔴 LIVE streams drop straight into the same feed.</div>
+      </div>
+
+      <div class="mode-switch">
+        <button class="mode-btn active" id="btn-mode-endless" type="button">ENDLESS FYP</button>
+        <button class="mode-btn" id="btn-mode-daily" type="button">DAILY SPRINT</button>
+      </div>
+      <div class="record-line">
+        <span>BEST: <strong id="desk-best">100</strong></span>
+        <span>DAILY: <strong id="desk-daily-best">—</strong></span>
+      </div>
+    </aside>
+
+    <!-- Center 9:16 OLED Phone Viewport -->
+    <main class="phone-stage">
+      <div class="phone-frame" id="phone-frame">
+        <canvas id="feed-canvas" aria-label="FeedPulse vertical feed canvas"></canvas>
+
+        <!-- Top Feed HUD -->
+        <header class="feed-topbar">
+          <div class="top-left">
+            <span class="wave-pill" id="wave-pill">WAVE 1 · OG TREND</span>
+            <span class="live-pill hidden" id="live-pill"><span class="live-dot"></span>LIVE · <span id="live-viewers">14.2K</span></span>
+          </div>
+          <div class="top-right">
+            <span class="mobile-hud-stats" id="mobile-stats">100 · ❤️❤️❤️</span>
+            <button class="icon-pill" id="btn-gaze" type="button" title="Cycle Gaze Mode: POINTER / CAM / OFF">👁 GAZE: POINTER</button>
+            <button class="icon-pill icon-square" id="btn-mute" type="button" aria-label="Toggle Sound">🔊</button>
+          </div>
+        </header>
+
+        <!-- Kinetic Action Cue Banner -->
+        <div class="action-cue" id="action-cue">DOUBLE-TAP ON THE POUR PEAK!</div>
+
+        <!-- Subtle Non-Blocking Wave Shift Pulse -->
+        <div class="wave-toast hidden" id="wave-toast">WAVE 2 · COPYCATS ENTERING FEED!</div>
+
+        <!-- Feedback Hit/Miss Flash -->
+        <div class="feedback-pop hidden" id="feedback-pop">VIRAL HIT!</div>
+
+        <!-- Right-Edge Hold 2x Touch Zone -->
+        <div class="right-edge-zone" id="right-edge-zone" title="Press & hold right edge for 2× Speed"></div>
+
+        <!-- Right Action Rail (Real TikTok Feed Controls) -->
+        <div class="right-rail" aria-label="Feed Controls">
+          <button class="rail-btn" id="rail-like" type="button" title="Double-tap screen (or press L)">
+            <span class="rail-icon">❤️</span>
+            <span class="rail-label" id="rail-like-count">24.8K</span>
+          </button>
+          <button class="rail-btn" id="rail-bookmark" type="button" title="Bookmark / Favorite (press B)">
+            <span class="rail-icon">🔖</span>
+            <span class="rail-label">SAVE</span>
+          </button>
+          <button class="rail-btn" id="rail-ff" type="button" title="Hold for 2× Speed (hold →)">
+            <span class="rail-icon">⏩</span>
+            <span class="rail-label">2×</span>
+          </button>
+          <button class="rail-btn" id="rail-skip" type="button" title="Swipe Up / Skip (press ↓ or Space)">
+            <span class="rail-icon">⬆️</span>
+            <span class="rail-label">SKIP</span>
+          </button>
+        </div>
+
+        <!-- Bottom Creator Caption & Live Comments -->
+        <section class="creator-overlay">
+          <div class="live-comments" id="live-comments"></div>
+          <div class="creator-meta">
+            <span class="creator-handle" id="creator-handle">@pour_og</span>
+            <span class="copycat-badge hidden" id="copycat-badge">REMIX OF @pour_og</span>
+            <span class="trend-tag" id="trend-tag">#FinishedPour</span>
+          </div>
+          <p class="creator-caption" id="creator-caption">POV: the exact millisecond the cold foam hits the espresso</p>
+          <div class="creator-sound" id="creator-sound">♫ Iced Caramel Drip · Original</div>
+        </section>
+
+        <!-- Bottom Watch-Through / Clip Progress Bar -->
+        <div class="progress-rail">
+          <div class="progress-fill" id="progress-fill"></div>
+          <div class="progress-watch" id="progress-watch"></div>
+        </div>
+
+        <!-- Gaze Status Toast -->
+        <div class="gaze-toast hidden" id="gaze-toast">POINTER GAZE ACTIVE</div>
+
+        <!-- Start Screen Overlay -->
+        <div class="overlay-screen" id="start-overlay">
+          <div class="overlay-card">
+            <div class="overlay-kicker">9:16 VERTICAL GESTURE MICRO-GAME</div>
+            <h2 class="overlay-title">FEED<span>PULSE</span></h2>
+            <p class="overlay-copy">Only real short-form gestures. Scroll through OG trends, copycat remixes, cringe knockoffs &amp; 🔴 LIVE streams without tanking your algorithm.</p>
+            <div class="gesture-pills">
+              <span>❤️ Double-Tap Peak</span>
+              <span>🔖 Bookmark Gems</span>
+              <span>👁 Eye-Lock 100%</span>
+              <span>⬆️ Swipe-Skip Bait</span>
+              <span>⏩ Hold Edge 2×</span>
+            </div>
+            <div class="overlay-actions">
+              <button class="cta-primary" id="btn-start-endless" type="button">PLAY ENDLESS FYP</button>
+              <button class="cta-secondary" id="btn-start-daily" type="button">DAILY FYP SPRINT (12 CLIPS)</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Game Over / Daily Sprint Complete Overlay -->
+        <div class="overlay-screen hidden" id="end-overlay">
+          <div class="overlay-card">
+            <div class="overlay-kicker" id="end-kicker">ALGORITHM REPORT</div>
+            <h2 class="overlay-title" id="end-title">SHADOWBANNED</h2>
+            <div class="end-stats">
+              <div><span class="end-lbl">VIEWS</span><strong id="end-views">12.4K</strong></div>
+              <div><span class="end-lbl">STREAK</span><strong id="end-streak">7</strong></div>
+              <div><span class="end-lbl">WAVE</span><strong id="end-wave">2</strong></div>
+            </div>
+            <pre class="share-preview" id="share-preview"></pre>
+            <div class="overlay-actions">
+              <button class="cta-boost hidden" id="btn-boost-revive" type="button">⚡ SPONSORED BOOST REVIVE (+1 ❤️)</button>
+              <button class="cta-primary" id="btn-retry" type="button">SCROLL AGAIN</button>
+              <button class="cta-secondary" id="btn-copy-share" type="button">COPY SHARE CARD</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Right Desktop Gesture Legend -->
+    <aside class="side-panel side-right" aria-label="Gesture Guide">
+      <div class="stat-card">
+        <div class="stat-label">ONLY REAL FEED GESTURES</div>
+        <ul class="gesture-list">
+          <li><strong>❤️ Double-Tap</strong><span>Hit golden Peak Window (or tap rapidly on 🔴 LIVE Heart Goals). Key: <kbd>L</kbd></span></li>
+          <li><strong>🔖 Bookmark</strong><span>Tap Bookmark Ribbon on rare hacks &amp; 4-step drops. Key: <kbd>B</kbd></span></li>
+          <li><strong>👁 Eye-Lock</strong><span>Hold Gaze Reticle (Pointer or Front Cam) in Focus Ring to 100%, ignore pop-ups!</span></li>
+          <li><strong>⬆️ Swipe Up</strong><span>Instant-skip Part 2 bait, NPC LIVEs &amp; cringe brand knockoffs. Key: <kbd>↓</kbd> / <kbd>Space</kbd></span></li>
+          <li><strong>⏩ Hold Right Edge</strong><span>Trigger 2× Speed to blast past slow intros. Key: Hold <kbd>→</kbd></span></li>
+        </ul>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">EYE-TRACKER / GAZE MODE</div>
+        <p class="gaze-help">Toggle <strong>👁 GAZE</strong> in the top bar to switch between zero-permission <strong>POINTER</strong> gaze and on-device front-camera <strong>CAM</strong> head/eye tracking.</p>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
