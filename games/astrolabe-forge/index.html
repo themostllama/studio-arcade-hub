@@ -1,51 +1,158 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#0b0e14" />
-  <meta name="description" content="Astrolabe Forge: learn astrology from the ground up, energy first, by turning the rings of an engraved brass astrolabe." />
-  <title>Astrolabe Forge</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%230b0e14' stroke='%23d4a853' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='16' fill='none' stroke='%23b86b3a' stroke-width='3'/%3E%3Cpath d='M32 8v48M8 32h48' stroke='%23d4a853' stroke-width='2'/%3E%3C/svg%3E" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Astrolabe Forge — Kinetic Brass Orrery</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%23070a10%27/%3E%3Ccircle cx=%2732%27 cy=%2732%27 r=%2722%27 fill=%27none%27 stroke=%27%23d4a654%27 stroke-width=%273%27/%3E%3Ctext x=%2732%27 y=%2740%27 font-size=%2728%27 text-anchor=%27middle%27 fill=%27%23f2cf7e%27%3E%E2%9C%A6%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./styles.css" />
   <script src="./publishkit-shim.js"></script>
 </head>
 <body>
-  <div class="sky" aria-hidden="true"></div>
-  <div class="app">
-    <header class="topbar">
-      <div class="brand">
-        <span class="brand-mark" aria-hidden="true">&#x263C;</span>
-        <div>
-          <h1>Astrolabe Forge</h1>
-          <p class="brand-sub">Energy-first astrology &middot; no memorizing required</p>
+  <canvas id="orrery-canvas" aria-label="Astrolabe Forge Interactive Brass Orrery"></canvas>
+
+  <!-- Minimalist Arcade HUD -->
+  <header id="hud" class="hud hidden">
+    <div class="hud-left">
+      <button id="btn-menu" class="brass-icon-btn" title="Observatory Menu" aria-label="Menu">☰</button>
+      <div class="world-pill">
+        <span id="hud-world-roman" class="pill-roman">I</span>
+        <span id="hud-world-name" class="pill-name">POLARITY SPLIT</span>
+      </div>
+      <button id="btn-mute" class="brass-icon-btn" title="Toggle Audio" aria-label="Toggle Audio">🔊</button>
+    </div>
+
+    <div class="hud-center">
+      <div class="stat-group">
+        <span class="stat-label">SCORE</span>
+        <span id="hud-score" class="stat-value">0</span>
+      </div>
+      <div class="stat-group combo-group">
+        <span class="stat-label">COMBO</span>
+        <span id="hud-combo" class="stat-value combo-val">×1</span>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-meta">
+          <span id="hud-wave-label">CATCHES</span>
+          <span id="hud-catches">0 / 14</span>
+        </div>
+        <div class="progress-track">
+          <div id="hud-progress-fill" class="progress-fill"></div>
         </div>
       </div>
-      <div class="stats" aria-live="polite">
-        <div class="stat"><span class="stat-k">Level</span><span class="stat-v" id="stat-level">1</span></div>
-        <div class="stat"><span class="stat-k">XP</span><span class="stat-v" id="stat-xp">0</span></div>
-        <div class="stat"><span class="stat-k">Stars</span><span class="stat-v" id="stat-stars">0/18</span></div>
-        <button class="icon-btn" id="btn-mute" type="button" aria-pressed="false" title="Toggle sound">&#x266A; Sound</button>
+    </div>
+
+    <div class="hud-right">
+      <div id="hud-shields" class="shields" aria-label="Core Shields"></div>
+      <div id="hud-effects" class="effects-strip">
+        <div id="eff-ignition" class="eff-pill eff-fire" title="Fire Ignition Overdrive">
+          <span>🔥</span>
+          <div class="mini-bar"><div id="eff-ignition-fill" class="mini-fill"></div></div>
+        </div>
+        <div id="eff-fortify" class="eff-pill eff-earth" title="Earth Core Fortify">
+          <span>🛡</span>
+          <span id="eff-fortify-val">0/3</span>
+        </div>
+        <div id="eff-tidal" class="eff-pill eff-water hidden" title="Water Tidal Calm">
+          <span>🌊</span>
+          <span id="eff-tidal-val">CALM</span>
+        </div>
       </div>
-    </header>
+    </div>
+  </header>
 
-    <main class="stage">
-      <section class="instrument" aria-label="Astrolabe">
-        <div class="astrolabe-wrap">
-          <svg id="astrolabe" viewBox="0 0 640 640" role="img" aria-label="Interactive astrolabe wheel"></svg>
-        </div>
-        <div class="legend" id="legend" aria-hidden="true">
-          <span><i class="sw fire"></i>Fire</span><span><i class="sw earth"></i>Earth</span><span><i class="sw air"></i>Air</span><span><i class="sw water"></i>Water</span>
-        </div>
-      </section>
-
-      <section class="panel" id="panel" aria-live="polite"></section>
-    </main>
-
-    <footer class="foot">
-      <span>Original scenarios &middot; inspired by the ground-up, energy-first way of learning astrology</span>
-    </footer>
+  <!-- Live Aspect Readout (World 6 only) -->
+  <div id="aspect-banner" class="aspect-banner hidden">
+    <span id="aspect-symbol" class="aspect-sym">□</span>
+    <span id="aspect-name" class="aspect-nm">90° SQUARE</span>
+    <span id="aspect-role" class="aspect-rl">Shatters Armor</span>
   </div>
+
+  <!-- Tactile Brass Ratchet Control Dock -->
+  <footer id="controls" class="controls hidden">
+    <div class="ctrl-cluster" id="ctrl-outer-cluster">
+      <span id="ctrl-outer-label" class="ctrl-tag">OUTER RING</span>
+      <div class="ctrl-pair">
+        <button id="btn-outer-ccw" class="ratchet-btn" aria-label="Rotate Outer Counter-Clockwise">⟲</button>
+        <button id="btn-outer-cw" class="ratchet-btn" aria-label="Rotate Outer Clockwise">⟳</button>
+      </div>
+    </div>
+
+    <button id="btn-forge" class="forge-btn" aria-label="Forge Lock">
+      <span class="forge-glyph">✦</span>
+      <span class="forge-txt">FORGE</span>
+    </button>
+
+    <div class="ctrl-cluster hidden" id="ctrl-inner-cluster">
+      <span id="ctrl-inner-label" class="ctrl-tag">INNER RING</span>
+      <div class="ctrl-pair">
+        <button id="btn-inner-ccw" class="ratchet-btn inner-btn" aria-label="Rotate Inner Counter-Clockwise">⟲</button>
+        <button id="btn-inner-cw" class="ratchet-btn inner-btn" aria-label="Rotate Inner Clockwise">⟳</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Observatory Menu Overlay (floats over live animated brass orrery) -->
+  <section id="overlay-menu" class="overlay">
+    <div class="observatory-panel">
+      <div class="brand-head">
+        <div class="brand-crest">✦</div>
+        <h1 class="brand-title">ASTROLABE FORGE</h1>
+        <p class="brand-sub">TURN THE BRASS · FEEL THE SKY</p>
+      </div>
+
+      <div class="primary-actions">
+        <button id="btn-play-now" class="primary-brass-btn">PLAY WORLD <span id="play-world-num">I</span></button>
+        <button id="btn-daily-orbit" class="secondary-brass-btn">∞ DAILY ORBIT</button>
+      </div>
+
+      <div class="tier-group">
+        <div class="tier-label">COMPONENT RINGS</div>
+        <div class="world-row" id="tier-components"></div>
+      </div>
+
+      <div class="tier-group">
+        <div class="tier-header-row">
+          <div class="tier-label">COMBINED FUSION</div>
+          <button id="btn-toggle-matrix" class="matrix-toggle-btn">⊞ 12-SIGN MATRIX</button>
+        </div>
+        <div class="world-row" id="tier-fusion"></div>
+        <div id="fusion-matrix" class="fusion-matrix hidden"></div>
+      </div>
+
+      <div class="tier-group">
+        <div class="tier-label">MASTERY LAYERS</div>
+        <div class="world-row" id="tier-mastery"></div>
+      </div>
+
+      <div class="controls-hint">
+        <span>Drag rings or tap ⟲ ⟳</span>
+        <span>·</span>
+        <span>Keys: A/D · W/S · Space</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- World Clear / Game Over Medallion -->
+  <section id="overlay-result" class="overlay hidden">
+    <div class="result-panel">
+      <div id="result-kicker" class="result-kicker">ORBIT COMPLETE</div>
+      <h2 id="result-title" class="result-title">WORLD I CLEARED</h2>
+      <div id="result-stars" class="result-stars">★★★</div>
+      <div class="result-stats">
+        <div class="r-stat"><span class="r-lbl">SCORE</span><span id="res-score" class="r-val">0</span></div>
+        <div class="r-stat"><span class="r-lbl">MAX COMBO</span><span id="res-combo" class="r-val">×1</span></div>
+        <div class="r-stat"><span class="r-lbl">CATCHES</span><span id="res-catches" class="r-val">0</span></div>
+      </div>
+      <div class="result-actions">
+        <button id="btn-next-world" class="primary-brass-btn">NEXT RING</button>
+        <button id="btn-replay" class="secondary-brass-btn">REPLAY</button>
+        <button id="btn-result-menu" class="secondary-brass-btn">OBSERVATORY</button>
+      </div>
+      <button id="btn-share-daily" class="share-btn hidden">COPY DAILY ORBIT BADGE</button>
+    </div>
+  </section>
+
   <script type="module" src="./app.js"></script>
 </body>
 </html>
