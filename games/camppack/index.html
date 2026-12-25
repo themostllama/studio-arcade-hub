@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#141914">
+  <meta name="description" content="CampPack — rotate and fit ultralight gear polyominoes into your pack under base-weight limits.">
+  <title>CampPack — Ultralight Backpack Packing Puzzle</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23141914'/%3E%3Cpath d='M9 12h14v15H9z' fill='%236b8f71'/%3E%3Cpath d='M12 12V8h8v4' stroke='%23f3efe4' stroke-width='2' fill='none'/%3E%3Crect x='13' y='17' width='6' height='4' fill='%23ff6a00'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app" class="app">
+    <header class="topbar">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+          <path d="M8 14c0-5 5-8 12-8s12 3 12 8v20H8z" fill="#3f543f" stroke="#6b8f71" stroke-width="1.5"/>
+          <path d="M15 14V9c0-3 10-3 10 0v5" fill="none" stroke="#f3efe4" stroke-width="1.6"/>
+          <rect x="8" y="22" width="24" height="5" fill="#2b382b"/>
+          <rect x="17" y="21" width="6" height="7" fill="#ff6a00"/>
+        </svg>
+        <div class="brand-text">
+          <h1>CAMPPACK</h1>
+          <span class="brand-sub mono">ULTRALIGHT LOAD-OUT · TOPO PACKING BENCH</span>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Game modes">
+        <button type="button" class="mode" data-mode="campaign" aria-pressed="true">TRAIL CAMPAIGN</button>
+        <button type="button" class="mode" data-mode="daily" aria-pressed="false">DAILY PACK</button>
+        <button type="button" class="mode" data-mode="endless" aria-pressed="false">ENDLESS EXPEDITION</button>
+      </nav>
+      <div class="top-actions">
+        <span class="streak mono" id="streak-chip" title="Daily Pack streak">STREAK 0d</span>
+        <button type="button" id="btn-mute" class="tool small" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="bench">
+      <aside class="rail rail-left">
+        <div class="rail-label" id="left-label">TRAIL CAMPAIGN · 8 TRIPS</div>
+        <ol class="trip-list" id="trip-list"></ol>
+        <div class="rail-label">FIELD NOTES</div>
+        <ul class="notes">
+          <li><i class="swatch lid"></i>Essentials (<b>LAMP · AID · SHELL</b>) must reach the orange LID zone at the top.</li>
+          <li><i class="swatch heavy"></i>Heavy gear (TENT · POWER) rides low in the BASE half.</li>
+          <li><i class="swatch stay"></i>Frame stays are blocked cells.</li>
+          <li><i class="swatch comfort"></i>Comfort gear is optional — pack it for more stars.</li>
+        </ul>
+      </aside>
+
+      <section class="stage" aria-label="Packing bench">
+        <div class="trip-head">
+          <div>
+            <div class="trip-kicker mono" id="trip-kicker">TRIP 01 · LOST PINES LOOP</div>
+            <h2 id="trip-name">Trailhead Shakedown</h2>
+          </div>
+          <div class="trip-meta mono">
+            <span id="trip-size">6×7</span>
+            <span class="stars" id="trip-stars" aria-label="Stars">☆☆☆</span>
+          </div>
+        </div>
+        <div class="pack-wrap" id="pack-wrap">
+          <canvas id="pack" width="640" height="720" aria-label="Backpack grid"></canvas>
+        </div>
+        <div class="mobile-ledger mono">
+          <span>BASE <b id="m-weight">0.00</b>/<b id="m-limit">0.00</b>kg</span>
+          <span>LID <b id="m-lid">—</b></span>
+          <span>PACKED <b id="m-packed">0/0</b></span>
+          <span id="m-stars">☆☆☆</span>
+        </div>
+        <div class="controls">
+          <button type="button" id="btn-rotate" class="tool primary">ROTATE ⟳</button>
+          <button type="button" id="btn-undo" class="tool">UNDO</button>
+          <button type="button" id="btn-reset" class="tool">UNPACK ALL</button>
+          <button type="button" id="btn-hint" class="tool hint-btn">RANGER HINT</button>
+          <button type="button" id="btn-seal" class="tool seal">SEAL PACK</button>
+        </div>
+      </section>
+
+      <aside class="rail rail-right">
+        <div class="rail-label">GEAR LOCKER <span class="mono" id="locker-count"></span></div>
+        <div class="locker" id="locker" role="listbox" aria-label="Gear to pack"></div>
+        <div class="rail-label">BASE WEIGHT</div>
+        <div class="weight">
+          <div class="weight-read mono"><b id="stat-weight">0.00 kg</b><span>/ <span id="stat-limit">0.00 kg</span> limit</span></div>
+          <div class="weight-bar" id="weight-bar"><i id="weight-fill"></i><em id="weight-req"></em></div>
+        </div>
+        <dl class="stats">
+          <div><dt>PACKED</dt><dd id="stat-packed">0/0</dd></div>
+          <div><dt>LID ACCESS</dt><dd id="stat-lid">—</dd></div>
+          <div><dt>LOAD LOW</dt><dd id="stat-low">—</dd></div>
+          <div><dt>BEST</dt><dd id="stat-best">—</dd></div>
+        </dl>
+        <p class="rules mono small">SOLVER-VERIFIED · ZERO RANDOM DROPS · KEYS: R ROTATE · U UNDO · H HINT</p>
+      </aside>
+    </main>
+
+    <footer class="status-strip">
+      <span class="mono" id="status-line">PICK GEAR FROM THE LOCKER, ROTATE, THEN TAP A CELL IN THE PACK</span>
+      <span class="mono" id="seal-line">PACK OPEN</span>
+    </footer>
+  </div>
+
+  <div class="overlay" id="result" hidden>
+    <div class="result-card" role="dialog" aria-modal="true" aria-labelledby="result-title">
+      <div class="result-main">
+        <div class="trip-kicker mono" id="result-kicker">TRIP COMPLETE</div>
+        <h2 id="result-title">Pack Sealed</h2>
+        <div class="result-stars" id="result-stars">★★★</div>
+        <dl class="result-stats mono">
+          <div><dt>SCORE</dt><dd id="result-score">0</dd></div>
+          <div><dt>BASE WEIGHT</dt><dd id="result-weight">0 kg</dd></div>
+          <div><dt>FILL</dt><dd id="result-fill">0%</dd></div>
+          <div><dt>STREAK</dt><dd id="result-streak">0d</dd></div>
+        </dl>
+        <pre class="share-card mono" id="share-card" hidden></pre>
+        <div class="result-actions">
+          <button type="button" id="btn-share" class="tool" hidden>COPY SHARE CARD</button>
+          <button type="button" id="btn-next" class="tool primary">NEXT TRIP</button>
+          <button type="button" id="btn-close-result" class="tool">KEEP PACKING</button>
+        </div>
+      </div>
+      <aside class="irl-card" id="irl-card" aria-label="Optional real-world gear suggestions">
+        <div class="irl-head">
+          <span class="irl-tag mono">OPTIONAL</span>
+          <h3>Pack This Gear IRL</h3>
+        </div>
+        <p class="irl-copy">Liked dialing in this load-out? These are the kinds of pieces you just packed.</p>
+        <ul class="irl-list" id="irl-list"></ul>
+        <p class="ftc mono" id="ftc-disclosure">Affiliate link placeholder — optional, never required to play.</p>
+        <button type="button" id="btn-hide-irl" class="tool small">HIDE SUGGESTIONS</button>
+      </aside>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

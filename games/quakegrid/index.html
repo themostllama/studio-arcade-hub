@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="QuakeGrid — cancel seismic interference peaks with tuned-mass dampers, base isolators and counter-phase thumpers." />
+  <title>QuakeGrid — Seismic Interference Defense Puzzle</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f2ede4'/%3E%3Cpath d='M0 8h32M0 16h32M0 24h32M8 0v32M16 0v32M24 0v32' stroke='%23d7cfc2' stroke-width='1'/%3E%3Cpath d='M1 17h5l2-3 2 6 2-12 2 16 2-9 2 4 2-2h11' fill='none' stroke='%2316181a' stroke-width='1.8' stroke-linejoin='round'/%3E%3Ccircle cx='14' cy='8' r='2.2' fill='%23d93829'/%3E%3Crect x='22' y='22' width='6' height='6' fill='none' stroke='%231e5f8a' stroke-width='1.8'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="drum-head">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1>QUAKE<span>GRID</span></h1>
+          <p class="brand-sub">SEISMOGRAPH STATION · STRUCTURAL CAD</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="campaign" class="mode active">Seismic Campaign</button>
+        <button type="button" data-mode="daily" class="mode">Daily Tremor</button>
+        <button type="button" data-mode="endless" class="mode">Endless Aftershock</button>
+      </nav>
+      <div class="head-tools">
+        <span id="revision-pill" class="pill">REV 0</span>
+        <button type="button" id="btn-mute" class="tool" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="table">
+      <aside class="rail rail-left">
+        <div id="campaign-panel">
+          <div class="rail-label">FAULT SURVEY · 6 FAULTS</div>
+          <ol id="fault-list" class="fault-list"></ol>
+        </div>
+        <div id="daily-panel" class="side-panel" hidden>
+          <div class="rail-label">DAILY TREMOR · UTC</div>
+          <p id="daily-date" class="mono"></p>
+          <p id="daily-streak" class="mono">STREAK 0</p>
+          <pre id="share-card" class="share-card">Keep every tower standing to stamp today's drum card.</pre>
+          <button type="button" id="btn-share" class="tool wide">COPY DRUM CARD</button>
+        </div>
+        <div id="endless-panel" class="side-panel" hidden>
+          <div class="rail-label">AFTERSHOCK LOG</div>
+          <p id="endless-round" class="mono">ROUND 1</p>
+          <p id="endless-best" class="mono">BEST ROUND 0</p>
+          <p class="hint">Each survived round unlocks a stronger aftershock.</p>
+        </div>
+        <div class="rail-label legend-label">LEGEND</div>
+        <ul class="legend">
+          <li><i class="lg fault"></i>Fault epicenter</li>
+          <li><i class="lg p"></i>P-wave (fast)</li>
+          <li><i class="lg s"></i>S-wave (shear)</li>
+          <li><i class="lg peak"></i>Constructive peak</li>
+          <li><i class="lg soft"></i>Soft fill ×1.35</li>
+          <li><i class="lg tmd"></i>Tuned-mass damper</li>
+          <li><i class="lg iso"></i>Base isolator</li>
+          <li><i class="lg thump"></i>Counter-phase thumper</li>
+        </ul>
+      </aside>
+
+      <section class="stage">
+        <div class="stage-meta">
+          <div>
+            <div id="level-kicker" class="kicker">FAULT 01</div>
+            <h2 id="level-name">First Tremor</h2>
+          </div>
+          <p id="level-brief" class="brief"></p>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="grid" width="880" height="560" aria-label="City foundation grid"></canvas>
+          <div id="banner" class="banner" hidden></div>
+        </div>
+        <div class="controls">
+          <div class="palette" role="toolbar" aria-label="Devices">
+            <button type="button" class="dev active" data-dev="tmd"><i class="lg tmd"></i><span>TMD</span><b id="inv-tmd">0</b></button>
+            <button type="button" class="dev" data-dev="isolator"><i class="lg iso"></i><span>ISO</span><b id="inv-isolator">0</b></button>
+            <button type="button" class="dev" data-dev="thumper"><i class="lg thump"></i><span>THUMP</span><b id="inv-thumper">0</b></button>
+            <button type="button" class="dev" data-dev="erase"><i class="lg erase"></i><span>REMOVE</span></button>
+          </div>
+          <div class="thump-tune" id="thump-tune">
+            <button type="button" id="delay-minus" class="tool tiny" aria-label="Decrease thumper delay">-</button>
+            <span class="mono" id="delay-readout">DELAY 0</span>
+            <button type="button" id="delay-plus" class="tool tiny" aria-label="Increase thumper delay">+</button>
+          </div>
+          <button type="button" id="btn-reset" class="tool">CLEAR</button>
+          <button type="button" id="btn-hint" class="tool">HINT</button>
+          <button type="button" id="btn-release" class="release">RELEASE</button>
+        </div>
+      </section>
+
+      <aside class="rail rail-right">
+        <div class="rail-label">DRUM RECORDER · TOWER TRACES</div>
+        <canvas id="drum" width="300" height="250" aria-label="Seismogram drum traces"></canvas>
+        <div class="rail-label">TOWER STRESS</div>
+        <ul id="tower-list" class="tower-list"></ul>
+        <dl class="stats">
+          <div><dt>SCORE</dt><dd id="stat-score">0</dd></div>
+          <div><dt>STARS</dt><dd id="stat-stars">☆☆☆</dd></div>
+          <div><dt>CANCELLED</dt><dd id="stat-cancel">0%</dd></div>
+          <div><dt>PAR</dt><dd id="stat-par">0</dd></div>
+        </dl>
+      </aside>
+    </main>
+
+    <footer class="strip">
+      <span class="mono" id="status-line">PLACE DAMPERS · RELEASE TREMOR · KEEP THE SKYLINE STANDING</span>
+      <span class="mono" id="time-line">T+00.0</span>
+    </footer>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

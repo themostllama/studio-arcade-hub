@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="SpirePong — hyper-kinetic curved-arena power-paddle arcade. Ride the arc, curve the ball with spin, charge power returns. vs Bot, 2P Local, UTC Daily Rally." />
+  <title>SpirePong — Curved-Arena Power-Paddle Arcade</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%23141210'/%3E%3Cellipse cx='16' cy='16' rx='12' ry='8' fill='none' stroke='%23c9973f' stroke-width='1.6'/%3E%3Cpath d='M5 12v8' stroke='%23e6ebf0' stroke-width='2.6' stroke-linecap='round'/%3E%3Cpath d='M27 12v8' stroke='%23e6ebf0' stroke-width='2.6' stroke-linecap='round'/%3E%3Ccircle cx='17' cy='15' r='2.4' fill='%23fff4dc'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="rail-head">
+      <div class="brand">
+        <span class="arc-mark" aria-hidden="true"></span>
+        <div>
+          <h1>SPIRE<span>PONG</span></h1>
+          <p class="brand-sub">CURVED-ARENA POWER PADDLE · SPIRELOCKER</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="bot" class="mode active">VS BOT</button>
+        <button type="button" data-mode="local" class="mode">2P LOCAL</button>
+        <button type="button" data-mode="daily" class="mode">DAILY RALLY</button>
+      </nav>
+      <div class="head-tools">
+        <button type="button" id="btn-locker" class="tool">LOCKER <b id="shard-count">0</b>◆</button>
+        <button type="button" id="btn-mute" class="tool" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="deck">
+      <section class="scoreboard" aria-label="Scoreboard">
+        <div class="sb-side p1">
+          <span class="badge" id="p1-badge">S</span>
+          <span class="sb-name" id="p1-name">YOU</span>
+          <span class="sb-score" id="p1-score">0</span>
+          <div class="power" id="p1-power-wrap"><i id="p1-power"></i><b id="p1-power-label">POWER 0%</b></div>
+        </div>
+        <div class="sb-center">
+          <span class="sb-mode" id="mode-label">VS BOT · FIRST TO 7</span>
+          <span class="sb-rally" id="rally-label">RALLY 0 · BEST 0</span>
+          <span class="sb-streak" id="streak-label">STREAK 0d</span>
+        </div>
+        <div class="sb-side p2">
+          <span class="sb-score" id="p2-score">0</span>
+          <span class="sb-name" id="p2-name">SPIRE BOT</span>
+          <div class="power" id="p2-power-wrap"><i id="p2-power"></i><b id="p2-power-label">POWER 0%</b></div>
+        </div>
+      </section>
+
+      <section class="stage" id="stage" data-playable="true">
+        <canvas id="arena" aria-label="SpirePong curved arena"></canvas>
+        <div class="overlay" id="overlay">
+          <div class="overlay-card">
+            <p class="overlay-kicker" id="overlay-kicker">VS BOT</p>
+            <h2 id="overlay-title">SPIREPONG</h2>
+            <p id="overlay-text">Drag or use W/S to ride the left arc. Tap POWER when charged to smash a curving power return.</p>
+            <div class="overlay-actions">
+              <button type="button" id="btn-start" class="primary">START RALLY</button>
+              <button type="button" id="btn-share" class="secondary" hidden>COPY SHARE CARD</button>
+            </div>
+            <pre id="share-card" class="share-card" hidden></pre>
+          </div>
+        </div>
+      </section>
+
+      <footer class="controls">
+        <div class="ctl p1-ctl">
+          <span class="ctl-label" id="p1-keys">W / S · F POWER</span>
+          <button type="button" class="power-btn" id="p1-power-btn" data-seat="0">POWER</button>
+        </div>
+        <p class="status" id="status">READY · CHOOSE A MODE</p>
+        <div class="ctl p2-ctl">
+          <button type="button" class="power-btn" id="p2-power-btn" data-seat="1">POWER</button>
+          <span class="ctl-label" id="p2-keys">BOT</span>
+        </div>
+      </footer>
+    </main>
+
+    <aside class="locker" id="locker" hidden aria-label="SpireLocker cosmetic vault">
+      <div class="locker-card">
+        <div class="locker-head">
+          <h2>SPIRELOCKER</h2>
+          <span class="locker-shards"><b id="locker-shards">0</b> ◆ SHARDS</span>
+          <button type="button" id="btn-locker-close" class="tool">CLOSE</button>
+        </div>
+        <p class="locker-note">One vault shared by all Spire games (<code>spire_locker_v1</code>). Every pack is a cosmetic reskin of paddle chassis, ball trail, badge and audio — identical stats, zero pay-to-win.</p>
+        <div class="locker-slots" id="locker-slots"></div>
+        <div class="locker-packs" id="locker-packs"></div>
+        <p class="locker-foot">Purchases are completed on the storefront; packs unlocked anywhere in the Spire suite appear here automatically.</p>
+      </div>
+    </aside>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

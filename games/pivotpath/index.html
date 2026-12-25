@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="PivotPath — slide a puck across frictionless ice, ricochet off crimson bumper posts, and stop on the gold pad in exactly Par slides." />
+  <title>PivotPath — Ice-Sliding Bumper Ricochet Puzzle</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%230e1720'/%3E%3Crect x='3' y='3' width='26' height='26' fill='%23dcebf7'/%3E%3Cpath d='M3 11h26M3 21h26M11 3v26M21 3v26' stroke='%239fbcd4' stroke-width='0.6'/%3E%3Ccircle cx='21' cy='11' r='3' fill='%23ef4444'/%3E%3Ccircle cx='11' cy='21' r='3.2' fill='%23f59e0b'/%3E%3Cpath d='M7 7h9v9' fill='none' stroke='%230e1720' stroke-width='1.6' stroke-dasharray='2 1.5'/%3E%3Ccircle cx='7' cy='7' r='2.4' fill='%231e293b' stroke='%23f8fafc' stroke-width='0.8'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="ice-head">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1>PIVOT<span>PATH</span></h1>
+          <p class="brand-sub">CURLING SHEET · AEROSPACE TEST SLED · RICOCHET PUZZLE</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="campaign" class="mode active">Rink Campaign</button>
+        <button type="button" data-mode="daily" class="mode">Daily Ice</button>
+        <button type="button" data-mode="endless" class="mode">Endless Drift</button>
+      </nav>
+      <div class="head-tools">
+        <span id="revision-pill" class="pill">REV 0</span>
+        <button type="button" id="btn-mute" class="tool" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <aside class="rail rail-left">
+        <div id="campaign-panel">
+          <div class="rail-label">EIGHT RINKS</div>
+          <ol id="level-list" class="level-list"></ol>
+        </div>
+        <div id="daily-panel" class="side-panel" hidden>
+          <div class="rail-label">DAILY ICE</div>
+          <p id="daily-date" class="mono"></p>
+          <p id="daily-streak" class="mono">STREAK 0</p>
+          <pre id="share-card" class="share-card">Land on today's gold pad to cut a share card.</pre>
+          <button type="button" id="btn-share" class="tool wide">COPY ICE CARD</button>
+        </div>
+        <div id="endless-panel" class="side-panel" hidden>
+          <div class="rail-label">ENDLESS DRIFT</div>
+          <p id="endless-round" class="mono">DRIFT 1</p>
+          <p id="endless-best" class="mono">CLEARED 0</p>
+          <p class="hint">Each gold-pad landing sends the sled to a deeper drift. Par climbs to nine.</p>
+          <button type="button" id="btn-next-round" class="tool wide" hidden>NEXT DRIFT</button>
+        </div>
+        <div class="rail-label legend-label">SHEET KEY</div>
+        <ul class="legend">
+          <li><span class="sw sw-puck"></span>Sled puck</li>
+          <li><span class="sw sw-bumper"></span>Crimson bumper</li>
+          <li><span class="sw sw-target"></span>Gold target pad</li>
+          <li><span class="sw sw-ghost"></span>Trajectory ghost</li>
+        </ul>
+      </aside>
+
+      <section class="stage">
+        <div class="stage-meta">
+          <div>
+            <div id="rink-kicker" class="kicker">RINK 01 · 8×8</div>
+            <h2 id="rink-name">Hack Line</h2>
+          </div>
+          <p id="rink-brief" class="brief"></p>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="rink" width="720" height="640" aria-label="Ice rink"></canvas>
+          <div id="banner" class="banner" hidden></div>
+        </div>
+        <div class="controls">
+          <button type="button" id="btn-undo" class="tool">UNDO</button>
+          <button type="button" id="btn-reset" class="tool">RESET</button>
+          <button type="button" id="btn-hint" class="tool hint-btn">GHOST HINT</button>
+          <span class="mono readout" id="move-readout">SLIDES 0 / PAR 0</span>
+          <div class="dpad" aria-label="Slide controls">
+            <button type="button" data-dir="U" class="dbtn up" aria-label="Slide up">▲</button>
+            <button type="button" data-dir="L" class="dbtn left" aria-label="Slide left">◀</button>
+            <button type="button" data-dir="D" class="dbtn down" aria-label="Slide down">▼</button>
+            <button type="button" data-dir="R" class="dbtn right" aria-label="Slide right">▶</button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="rail rail-right">
+        <div class="rail-label">TELEMETRY</div>
+        <dl class="telemetry">
+          <div><dt>SLIDES</dt><dd id="t-moves">0</dd></div>
+          <div><dt>PAR</dt><dd id="t-par">0</dd></div>
+          <div><dt>BEST</dt><dd id="t-best">—</dd></div>
+          <div><dt>STARS</dt><dd id="t-stars">☆☆☆</dd></div>
+        </dl>
+        <div class="rail-label">SLIDE LOG</div>
+        <div id="slide-log" class="slide-log mono">—</div>
+        <div class="rail-label">HOW TO PIVOT</div>
+        <p class="hint">Swipe, tap an arrow, or use WASD / arrow keys. The puck glides until a wall or crimson bumper stops it. Stop exactly on the gold pad. Par is the proven shortest route.</p>
+        <p class="hint keys mono">W A S D · ↑ ← ↓ → · Z UNDO · R RESET · H HINT</p>
+      </aside>
+    </main>
+
+    <footer class="ice-foot mono">
+      <span id="status-line">RULES-BASED GENERATOR · BFS-PROVEN PAR · ZERO AI</span>
+      <span id="pos-line">PUCK —</span>
+    </footer>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

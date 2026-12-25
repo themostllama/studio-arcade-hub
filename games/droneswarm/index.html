@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>DroneSwarm — Mountain SAR Drone Relay Tactics</title>
+  <meta name="description" content="Plot relay waypoints for rescue drones, hold the radio mesh back to Base Camp, and drop med-kits to stranded hikers." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23131713'/%3E%3Cpath d='M2 24 L9 13 L13 18 L19 8 L24 16 L30 11' fill='none' stroke='%23263026' stroke-width='2'/%3E%3Cpath d='M6 26 L14 20 L22 12' fill='none' stroke='%234ef2c8' stroke-width='1.6' stroke-dasharray='2 2'/%3E%3Ccircle cx='24' cy='9' r='3.2' fill='%23ff6a00'/%3E%3Ccircle cx='14' cy='20' r='2.2' fill='%234ef2c8'/%3E%3Crect x='3' y='24' width='5' height='4' fill='%23c9b98a'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app" class="tablet">
+    <header class="tablet-head">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1>DRONE<span>SWARM</span></h1>
+          <p class="brand-sub">SAR TAC-GPS · MESH RELAY</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="campaign" class="mode active">Rescue Campaign</button>
+        <button type="button" data-mode="daily" class="mode">Daily Distress</button>
+        <button type="button" data-mode="endless" class="mode">Endless Storm</button>
+      </nav>
+      <div class="head-tools">
+        <span id="clock-pill" class="pill">T+000s</span>
+        <span id="revision-pill" class="pill">REV 0</span>
+        <button type="button" id="btn-mute" class="tool" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="tablet-body">
+      <aside class="rail rail-left">
+        <div id="campaign-panel" class="side-panel">
+          <div class="rail-label">CANYONS</div>
+          <ol id="canyon-list" class="canyon-list"></ol>
+          <div class="canyon-stepper" id="canyon-stepper">
+            <button type="button" id="btn-prev-canyon" class="tool" aria-label="Previous canyon">‹</button>
+            <div class="stepper-text"><span id="stepper-name" class="mono">01 PINE NOTCH</span><span id="stepper-brief" class="stepper-brief"></span></div>
+            <button type="button" id="btn-next-canyon" class="tool" aria-label="Next canyon">›</button>
+          </div>
+        </div>
+        <div id="daily-panel" class="side-panel" hidden>
+          <div class="rail-label">DAILY DISTRESS</div>
+          <p id="daily-date" class="mono"></p>
+          <p id="daily-streak" class="mono">STREAK 0</p>
+          <pre id="share-card" class="share-card">Reach every beacon today to mint a rescue card.</pre>
+          <button type="button" id="btn-share" class="tool wide">COPY RESCUE CARD</button>
+        </div>
+        <div id="endless-panel" class="side-panel" hidden>
+          <div class="rail-label">ENDLESS STORM</div>
+          <p id="endless-round" class="mono">WAVE 1</p>
+          <p id="endless-best" class="mono">BEST 0</p>
+          <p class="hint">Each cleared wave rolls in a harsher storm.</p>
+        </div>
+        <div class="brief-box">
+          <div class="rail-label" id="canyon-kicker">CANYON 01</div>
+          <h2 id="canyon-name">Pine Notch</h2>
+          <p id="canyon-brief" class="brief"></p>
+        </div>
+        <div class="legend">
+          <span><i class="lg beacon"></i>DISTRESS BEACON</span>
+          <span><i class="lg mesh"></i>LIVE MESH LINK</span>
+          <span><i class="lg pad"></i>RECHARGE PAD</span>
+          <span><i class="lg base"></i>BASE CAMP</span>
+        </div>
+      </aside>
+
+      <section class="stage" id="stage" data-playable="true">
+        <div class="canvas-wrap">
+          <canvas id="map" width="1000" height="640" aria-label="Mountain canyon tactical map"></canvas>
+          <div id="banner" class="banner" hidden></div>
+          <div id="coach" class="coach">TAP A DRONE, THEN TAP THE CANYON TO PLOT RELAY WAYPOINTS</div>
+        </div>
+        <div class="controls">
+          <button type="button" id="btn-pause" class="tool">PAUSE</button>
+          <button type="button" id="btn-speed" class="tool">1×</button>
+          <button type="button" id="btn-clear" class="tool">CLEAR ROUTE</button>
+          <button type="button" id="btn-recall" class="tool">RECALL PAD</button>
+          <button type="button" id="btn-handoff" class="tool">HANDOFF</button>
+          <button type="button" id="btn-hint" class="tool">RELAY PLAN</button>
+          <button type="button" id="btn-restart" class="tool accent">RESTART</button>
+        </div>
+      </section>
+
+      <aside class="rail rail-right">
+        <div class="rail-label">FLEET TELEMETRY</div>
+        <div id="fleet" class="fleet"></div>
+        <div class="rail-label">BEACONS</div>
+        <div id="beacons" class="beacons"></div>
+        <dl class="stats">
+          <div><dt>RESCUED</dt><dd id="stat-rescued">0/0</dd></div>
+          <div><dt>MESH</dt><dd id="stat-mesh">0/0</dd></div>
+          <div><dt>SCORE</dt><dd id="stat-score">0</dd></div>
+          <div><dt>STARS</dt><dd id="stat-stars">☆☆☆</dd></div>
+          <div><dt>HANDOFFS</dt><dd id="stat-handoffs">0</dd></div>
+          <div><dt>WIND</dt><dd id="stat-wind">—</dd></div>
+        </dl>
+      </aside>
+    </main>
+
+    <footer class="status-strip">
+      <span class="mono" id="status-line">MESH STANDBY · SELECT A DRONE</span>
+      <span class="mono" id="storm-line">STORM 0%</span>
+    </footer>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

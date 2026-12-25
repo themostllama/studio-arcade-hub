@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="DropSum — drop numbered keys into a 6x11 calculator LCD and flash-clear every run that adds up to the target sum." />
+  <title>DropSum — Target-Sum Calculator Arcade</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23171917'/%3E%3Crect x='5' y='4' width='22' height='12' rx='1.5' fill='%23a3c962'/%3E%3Ctext x='16' y='13.5' font-family='monospace' font-size='9' font-weight='700' text-anchor='middle' fill='%231d2a14'%3E10%3C/text%3E%3Crect x='5' y='19' width='6' height='4' rx='1' fill='%23262a26'/%3E%3Crect x='13' y='19' width='6' height='4' rx='1' fill='%23262a26'/%3E%3Crect x='21' y='19' width='6' height='9' rx='1' fill='%23ff6a00'/%3E%3Crect x='5' y='25' width='6' height='3' rx='1' fill='%23262a26'/%3E%3Crect x='13' y='25' width='6' height='3' rx='1' fill='%23262a26'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div class="calc" id="app">
+    <header class="calc-head">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">Σ</span>
+        <div>
+          <h1>DROP<span>SUM</span></h1>
+          <p class="brand-sub">DS-611 · LEDGER CALCULATOR</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="challenge" class="mode active"><span class="full">Challenges</span><span class="short">Chal.</span></button>
+        <button type="button" data-mode="daily" class="mode"><span class="full">Daily Ledger</span><span class="short">Daily</span></button>
+        <button type="button" data-mode="endless" class="mode"><span class="full">Endless</span><span class="short">Endless</span></button>
+      </nav>
+      <button type="button" id="btn-mute" class="key mute" aria-pressed="false">SOUND ON</button>
+    </header>
+
+    <main class="calc-body">
+      <aside class="panel panel-left">
+        <div class="panel-label" id="left-label">TARGET CHALLENGES</div>
+        <ol id="challenge-list" class="challenge-list"></ol>
+        <div id="daily-panel" class="subpanel" hidden>
+          <p class="mono big" id="daily-date">----</p>
+          <p class="mono" id="daily-target">TARGET —</p>
+          <p class="mono" id="daily-streak">STREAK 0</p>
+          <pre id="share-card" class="share-card">Finish today's 30-tile ledger to mint a share card.</pre>
+          <button type="button" id="btn-share" class="key wide">COPY SHARE CARD</button>
+        </div>
+        <div id="endless-panel" class="subpanel" hidden>
+          <p class="mono big">ENDLESS TALLY</p>
+          <p class="hint">The target rotates 10 → 12 → 15 every 15 tiles. The register speeds up as the tally grows.</p>
+          <p class="mono" id="endless-best">BEST 0</p>
+        </div>
+        <div class="legend">
+          <div class="panel-label">RULE</div>
+          <p class="hint">Any straight run of 2+ keys that adds up to the <b>target</b> flash-clears. Cleared keys drop the ones above, and those can chain a cascade.</p>
+        </div>
+      </aside>
+
+      <section class="stage">
+        <div class="stage-meta">
+          <div>
+            <div class="kicker" id="mode-kicker">CHALLENGE 01</div>
+            <h2 id="mode-title">Opening Balance</h2>
+          </div>
+          <p class="brief" id="mode-brief"></p>
+        </div>
+        <div class="lcd-bezel">
+          <div class="lcd" id="lcd">
+            <div class="lcd-top mono">
+              <span id="lcd-mode">CH 01</span>
+              <span class="lcd-target">TARGET <b id="lcd-target">10</b></span>
+              <span id="lcd-left">TILES 14</span>
+            </div>
+            <canvas id="well" width="360" height="660" aria-label="DropSum 6 by 11 LCD well"></canvas>
+            <div class="lcd-bottom mono">
+              <span>SCORE <b id="lcd-score">0</b></span>
+              <span id="lcd-combo">COMBO ×0</span>
+            </div>
+          </div>
+          <div id="banner" class="banner" hidden></div>
+        </div>
+        <div class="transport" role="group" aria-label="Calculator keys">
+          <button type="button" id="btn-left" class="key pad" aria-label="Move left">◀</button>
+          <button type="button" id="btn-down" class="key pad" aria-label="Soft drop">▼</button>
+          <button type="button" id="btn-right" class="key pad" aria-label="Move right">▶</button>
+          <button type="button" id="btn-drop" class="key pad drop" aria-label="Hard drop">=</button>
+          <button type="button" id="btn-restart" class="key pad restart">AC</button>
+        </div>
+      </section>
+
+      <aside class="panel panel-right">
+        <div class="panel-label">NEXT KEYS</div>
+        <canvas id="queue" width="220" height="96" aria-label="Next tiles"></canvas>
+        <dl class="stats">
+          <div><dt>SCORE</dt><dd id="stat-score">0</dd></div>
+          <div><dt>CLEARED</dt><dd id="stat-cleared">0</dd></div>
+          <div><dt>COMBO</dt><dd id="stat-combo">×0</dd></div>
+          <div><dt>DROPPED</dt><dd id="stat-placed">0</dd></div>
+        </dl>
+        <div class="panel-label" id="goal-label">GOAL</div>
+        <div class="goal-bar"><i id="goal-fill"></i></div>
+        <p class="mono" id="goal-text">0 / 10</p>
+        <div class="panel-label">COMPLEMENTS</div>
+        <p class="mono pairs" id="pairs">1+9 · 2+8 · 3+7 · 4+6 · 5+5</p>
+        <p class="hint keys-hint">← → move · ↓ soft drop · Space / = drop · M mute</p>
+      </aside>
+    </main>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

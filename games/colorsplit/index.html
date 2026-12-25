@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="ColorSplit — rotate CMYK ink channels, splitters and mixers on a risograph proof sheet until every swatch prints its exact color." />
+  <title>ColorSplit — CMYK Ink Routing Puzzle</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f6f1e7'/%3E%3Cpath d='M2 7V2h5M25 2h5v5M30 25v5h-5M7 30H2v-5' stroke='%23141414' stroke-width='1.6' fill='none'/%3E%3Ccircle cx='12' cy='13' r='6.5' fill='%2300a8e8' fill-opacity='.85'/%3E%3Ccircle cx='20' cy='13' r='6.5' fill='%23e6007e' fill-opacity='.8'/%3E%3Ccircle cx='16' cy='20' r='6.5' fill='%23ffd100' fill-opacity='.8'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div class="crop crop-tl" aria-hidden="true"></div>
+  <div class="crop crop-tr" aria-hidden="true"></div>
+  <div class="crop crop-bl" aria-hidden="true"></div>
+  <div class="crop crop-br" aria-hidden="true"></div>
+  <div id="app">
+    <header class="proof-head">
+      <div class="brand">
+        <span class="reg-mark" aria-hidden="true"></span>
+        <div>
+          <h1>COLOR<span>SPLIT</span></h1>
+          <p class="brand-sub">RISOGRAPH PROOF SHEET · CMYK INK ROUTING</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="campaign" class="mode active">8-Press Campaign</button>
+        <button type="button" data-mode="daily" class="mode">Daily Proof</button>
+        <button type="button" data-mode="endless" class="mode">Endless Print</button>
+      </nav>
+      <div class="head-tools">
+        <span class="cbar" aria-hidden="true"><i class="c"></i><i class="m"></i><i class="y"></i><i class="k"></i></span>
+        <button type="button" id="btn-mute" class="tool" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <aside class="rail rail-left">
+        <div id="campaign-panel">
+          <div class="rail-label">PRESS SHEETS</div>
+          <ol id="level-list" class="level-list"></ol>
+        </div>
+        <div id="daily-panel" class="side-panel" hidden>
+          <div class="rail-label">DAILY PROOF</div>
+          <p id="daily-date" class="mono"></p>
+          <p id="daily-streak" class="mono">STREAK 0</p>
+          <pre id="share-card" class="share-card">Match today's proof swatches to print a share card.</pre>
+          <button type="button" id="btn-share" class="tool wide">COPY PROOF CARD</button>
+        </div>
+        <div id="endless-panel" class="side-panel" hidden>
+          <div class="rail-label">ENDLESS PRINT</div>
+          <p id="endless-round" class="mono">PRINT RUN 1</p>
+          <p class="hint">Every approved sheet sends the next run to a bigger press.</p>
+          <button type="button" id="btn-next-round" class="tool wide" hidden>NEXT PRINT RUN</button>
+        </div>
+        <div class="rail-label legend-label">INK MIXING</div>
+        <ul class="mix-legend">
+          <li><i class="sw" style="--s:#00a8e8"></i><i class="sw" style="--s:#ffd100"></i><b>=</b><i class="sw" style="--s:#1f9a55"></i> G</li>
+          <li><i class="sw" style="--s:#00a8e8"></i><i class="sw" style="--s:#e6007e"></i><b>=</b><i class="sw" style="--s:#2b3f9e"></i> B</li>
+          <li><i class="sw" style="--s:#e6007e"></i><i class="sw" style="--s:#ffd100"></i><b>=</b><i class="sw" style="--s:#ef4b2a"></i> R</li>
+          <li><i class="sw" style="--s:#00a8e8"></i><i class="sw" style="--s:#e6007e"></i><i class="sw" style="--s:#ffd100"></i><b>=</b><i class="sw" style="--s:#141414"></i> K</li>
+        </ul>
+      </aside>
+
+      <section class="stage">
+        <div class="stage-meta">
+          <div>
+            <div id="sheet-kicker" class="kicker">PRESS 01</div>
+            <h2 id="sheet-name">First Pull</h2>
+          </div>
+          <p id="sheet-brief" class="brief"></p>
+        </div>
+        <div class="sheet-wrap">
+          <canvas id="sheet" width="720" height="600" aria-label="Risograph proof sheet ink network"></canvas>
+          <div id="banner" class="banner" hidden></div>
+        </div>
+        <div class="controls">
+          <button type="button" id="btn-undo" class="tool">UNDO</button>
+          <button type="button" id="btn-reset" class="tool">RESET</button>
+          <button type="button" id="btn-hint" class="tool hint-btn">PROOF HINT</button>
+          <span class="mono readout" id="turn-readout">TURNS 0 / PAR 0</span>
+        </div>
+      </section>
+
+      <aside class="rail rail-right">
+        <div class="rail-label">PROOF SWATCHES</div>
+        <div id="swatch-list" class="swatch-list"></div>
+        <dl class="stats">
+          <div><dt>TURNS</dt><dd id="stat-turns">0</dd></div>
+          <div><dt>PAR</dt><dd id="stat-par">0</dd></div>
+          <div><dt>MATCHED</dt><dd id="stat-matched">0/1</dd></div>
+          <div><dt>STARS</dt><dd id="stat-stars">☆☆☆</dd></div>
+          <div><dt>BEST</dt><dd id="stat-best">—</dd></div>
+        </dl>
+        <p class="legend"><i class="ln"></i>SPLITTER <i class="mx"></i>MIXER</p>
+      </aside>
+    </main>
+
+    <footer class="status-strip">
+      <span class="mono" id="status-line">TAP A CHANNEL, SPLITTER OR MIXER TO ROTATE IT 90°</span>
+      <span class="mono" id="proof-line">PROOF PENDING</span>
+    </footer>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

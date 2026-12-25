@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CipherDuel — Cold War Code-Breaking Race</title>
+<meta name="description" content="CipherDuel: a 2-player spy-console code-breaking race. Crack the rival cipher first.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23141518'/%3E%3Crect x='2.5' y='2.5' width='27' height='27' rx='3' fill='none' stroke='%238d9299' stroke-width='1.5'/%3E%3Crect x='6' y='7' width='5' height='5' rx='1' fill='%23ede8dc'/%3E%3Crect x='13.5' y='7' width='5' height='5' rx='1' fill='%23ede8dc'/%3E%3Crect x='21' y='7' width='5' height='5' rx='1' fill='%23ede8dc'/%3E%3Ccircle cx='8.5' cy='21' r='2.6' fill='%2322e58a'/%3E%3Ccircle cx='16' cy='21' r='2.6' fill='%23f59e0b'/%3E%3Ccircle cx='23.5' cy='21' r='2.6' fill='%23363a40'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./styles.css">
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+<div class="console" id="console">
+  <header class="mast">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <div>
+        <h1>CIPHER<span>DUEL</span></h1>
+        <p class="brand-sub">SIGINT FIELD CONSOLE · MK-IV</p>
+      </div>
+    </div>
+    <div class="mast-status">
+      <span class="lamp" id="link-lamp"></span><span id="mode-label">STANDBY</span>
+      <span class="mast-sep"></span>
+      <span id="clock-label">UTC --:--</span>
+    </div>
+    <div class="mast-tools">
+      <button class="key small" id="btn-help" title="Briefing">BRIEFING</button>
+      <button class="key small" id="btn-mute" aria-pressed="false" title="Mute (M)">SOUND ON</button>
+      <button class="key small" id="btn-menu" title="Return to mode select">MODES</button>
+    </div>
+  </header>
+
+  <main class="deck" id="deck">
+    <!-- MODE SELECT -->
+    <section class="screen screen-menu" id="screen-menu">
+      <div class="menu-hero">
+        <p class="eyebrow">OPERATION TWELVE KEYS</p>
+        <h2>Crack the rival cipher<br>before they crack yours.</h2>
+        <p class="lede">Probe 4-slot codes built from six machined glyphs. Emerald LEDs mark exact slots, amber LEDs mark misplaced glyphs. One Static Jammer blacks out a rival LED for a single probe.</p>
+      </div>
+      <div class="mode-grid" id="mode-grid">
+        <button class="mode-plate" data-mode="bot">
+          <span class="plate-art" aria-hidden="true"><span class="pa-keys"><i>&#9889;</i><i>&#9733;</i><i>&#11041;</i><i>&#10010;</i></span><span class="pa-leds"><b class="e"></b><b class="e"></b><b class="a"></b><b></b></span></span>
+          <span class="plate-index">01</span>
+          <span class="plate-title">VS. DEDUCTION BOT</span>
+          <span class="plate-desc">Race a minimax codebreaker. Seal your own secret for it to crack.</span>
+          <span class="plate-tag">SOLO · RACE</span>
+        </button>
+        <button class="mode-plate" data-mode="daily">
+          <span class="plate-art" aria-hidden="true"><span class="pa-grid"><b class="e"></b><b class="a"></b><b></b><b></b><b class="e"></b><b class="e"></b><b class="a"></b><b></b><b class="e"></b><b class="e"></b><b class="e"></b><b class="e"></b></span><span class="pa-cap">PEG-GRID CARD</span></span>
+          <span class="plate-index">02</span>
+          <span class="plate-title">DAILY CIPHER</span>
+          <span class="plate-desc">One UTC-seeded code per day. Crack it in 10 probes and copy your peg-grid card.</span>
+          <span class="plate-tag" id="daily-tag">TODAY · UTC</span>
+        </button>
+        <button class="mode-plate" data-mode="local">
+          <span class="plate-art" aria-hidden="true"><span class="pa-agent">A</span><span class="pa-vs">VS</span><span class="pa-agent">B</span></span>
+          <span class="plate-index">03</span>
+          <span class="plate-title">2P PASS-AND-PLAY</span>
+          <span class="plate-desc">Same screen, two agents. Each seals a secret code, then alternate probes behind the curtain.</span>
+          <span class="plate-tag">LOCAL · NO SERVER</span>
+        </button>
+        <button class="mode-plate" data-mode="online">
+          <span class="plate-art" aria-hidden="true"><span class="pa-room"><i>K</i><i>Q</i><i>R</i><i>D</i></span><span class="pa-cap">ROOM CODE</span></span>
+          <span class="plate-index">04</span>
+          <span class="plate-title">ONLINE ROOM CODE</span>
+          <span class="plate-desc">Create or join a 4-letter room. The server holds both secrets and syncs the race.</span>
+          <span class="plate-tag">2 DEVICES · LIVE</span>
+        </button>
+      </div>
+      <div class="menu-foot">
+        <div class="legend">
+          <span><i class="led exact"></i> EXACT SLOT</span>
+          <span><i class="led near"></i> MISPLACED GLYPH</span>
+          <span><i class="led miss"></i> NO MATCH</span>
+          <span><i class="led hidden"></i> JAMMED</span>
+        </div>
+        <div class="records" id="records">STREAK 0 · DAILY BEST —</div>
+      </div>
+    </section>
+
+    <!-- SETUP / LOBBY -->
+    <section class="screen screen-setup" id="screen-setup" hidden></section>
+
+    <!-- PLAY -->
+    <section class="screen screen-play" id="screen-play" hidden>
+      <aside class="panel panel-left" id="panel-left">
+        <div class="panel-head"><span id="left-title">YOUR INTERCEPT</span><span class="panel-code" id="left-sub">TARGET: RIVAL CODE</span></div>
+        <div class="target-strip" id="target-strip"></div>
+        <div class="probe-board" id="board"></div>
+      </aside>
+
+      <section class="panel panel-mid">
+        <div class="panel-head"><span>TRANSMIT PROBE</span><span class="panel-code" id="turn-label">PROBE 1 / 10</span></div>
+        <div class="composer" id="composer" aria-label="Probe composer"></div>
+        <div class="glyph-rack" id="glyph-rack"></div>
+        <div class="action-row">
+          <button class="key" id="btn-clear">CLEAR</button>
+          <button class="key" id="btn-back" aria-label="Delete last glyph">⌫</button>
+          <button class="key transmit" id="btn-transmit">TRANSMIT ▸</button>
+        </div>
+        <button class="key jammer" id="btn-jam" aria-pressed="false">
+          <span class="jam-coil" aria-hidden="true"></span>
+          <span><b>STATIC JAMMER</b><small id="jam-state">1 CHARGE · ARMS RIVAL'S NEXT READOUT</small></span>
+        </button>
+        <p class="hint" id="hint">Keys 1–6 set glyphs · Enter transmits · J arms jammer</p>
+      </section>
+
+      <aside class="panel panel-right" id="panel-right">
+        <div class="panel-head"><span id="right-title">RIVAL TRAFFIC</span><span class="panel-code" id="right-sub">CLASSIFIED</span></div>
+        <div class="rival-stats" id="rival-stats"></div>
+        <div class="rival-board" id="rival-board"></div>
+        <div class="teletype" id="teletype" aria-live="polite"></div>
+      </aside>
+    </section>
+  </main>
+
+  <footer class="base">
+    <span>1–6 GLYPHS · ENTER TRANSMIT · ⌫ DELETE · J JAMMER · M MUTE</span>
+    <span id="rev-label">REV 0</span>
+  </footer>
+
+  <div class="curtain" id="curtain" hidden>
+    <div class="curtain-card">
+      <div class="curtain-stamp">CLASSIFIED</div>
+      <h3 id="curtain-title">PASS THE CONSOLE</h3>
+      <p id="curtain-text"></p>
+      <button class="key transmit" id="curtain-go">I'M READY ▸</button>
+    </div>
+  </div>
+
+  <div class="curtain" id="result" hidden>
+    <div class="curtain-card result-card">
+      <div class="curtain-stamp" id="result-stamp">MATCH CLOSED</div>
+      <h3 id="result-title">CODE CRACKED</h3>
+      <div class="result-reveal" id="result-reveal"></div>
+      <p id="result-text"></p>
+      <div class="share-grid share-card" id="share-card" hidden></div>
+      <div class="lock-actions">
+        <button class="key" id="btn-copy" hidden>COPY SHARE CARD</button>
+        <button class="key" id="btn-again">NEW MATCH</button>
+        <button class="key transmit" id="btn-home">MODES</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="curtain" id="briefing" hidden>
+    <div class="curtain-card brief-card">
+      <div class="curtain-stamp">FIELD BRIEFING</div>
+      <h3>HOW TO BREAK A CIPHER</h3>
+      <ol>
+        <li>Build a 4-glyph probe from the six machined glyphs and transmit it.</li>
+        <li><i class="led exact"></i> Emerald LED: right glyph, right slot. <i class="led near"></i> Amber LED: right glyph, wrong slot. LEDs are never tied to slot positions.</li>
+        <li>Duplicate glyphs count once each, so read the LED totals, not the colors of your keys.</li>
+        <li>In a race, the first agent to crack the rival code wins. If both crack on the same probe number, it's a draw. A rival who trails still gets to match your probe count.</li>
+        <li>Static Jammer (once per match): the rival's next readout has one LED blacked out.</li>
+      </ol>
+      <button class="key transmit" id="brief-close">CLOSE BRIEFING</button>
+    </div>
+  </div>
+</div>
+<script type="module" src="./app.js"></script>
+</body>
+</html>

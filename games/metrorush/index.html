@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>MetroRush — Live Commuter Subway-Line Builder</title>
+  <meta name="description" content="Draw and redraw colored metro lines between spawning circle, triangle and square stations, deploy trains and interchanges each week, and keep every platform from overcrowding." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f5f2eb'/%3E%3Cpath d='M3 25 L13 25 L13 9 L29 9' fill='none' stroke='%23d7263d' stroke-width='3.6'/%3E%3Cpath d='M3 7 L21 7 L21 27' fill='none' stroke='%231d4e89' stroke-width='3.6'/%3E%3Ccircle cx='13' cy='17' r='3.4' fill='%23f5f2eb' stroke='%23111' stroke-width='1.8'/%3E%3Crect x='18' y='24' width='6' height='6' fill='%23f5f2eb' stroke='%23111' stroke-width='1.8'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="mr-head">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="34" height="34"><path d="M3 25 L13 25 L13 9 L29 9" fill="none" stroke="#d7263d" stroke-width="3.6"/><path d="M3 7 L21 7 L21 27" fill="none" stroke="#1d4e89" stroke-width="3.6"/><circle cx="13" cy="17" r="3.4" fill="#f5f2eb" stroke="#111" stroke-width="1.8"/><rect x="18" y="24" width="6" height="6" fill="#f5f2eb" stroke="#111" stroke-width="1.8"/></svg>
+        </span>
+        <div>
+          <h1>METRO<span>RUSH</span></h1>
+          <p class="brand-sub">COMMUTER LINE BUILDER · LINIENNETZ</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="campaign" class="mode active">6-City Campaign</button>
+        <button type="button" data-mode="daily" class="mode">Daily Commute</button>
+        <button type="button" data-mode="endless" class="mode">Endless Rush</button>
+      </nav>
+      <div class="head-tools">
+        <span id="revision-pill" class="pill">REV 0</span>
+        <button type="button" id="btn-mute" class="tool" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="mr-main">
+      <aside class="rail rail-left">
+        <div id="campaign-panel">
+          <div class="rail-label">CITIES</div>
+          <ol id="city-list" class="city-list"></ol>
+        </div>
+        <div id="daily-panel" class="side-panel" hidden>
+          <div class="rail-label">DAILY COMMUTE</div>
+          <p id="daily-date" class="mono"></p>
+          <p id="daily-streak" class="mono">STREAK 0</p>
+          <p id="daily-best" class="mono">BEST 0</p>
+          <pre id="share-card" class="share-card">Run today's commute to print a ticket.</pre>
+          <button type="button" id="btn-share" class="tool wide">COPY TICKET</button>
+        </div>
+        <div id="endless-panel" class="side-panel" hidden>
+          <div class="rail-label">ENDLESS RUSH</div>
+          <p id="endless-best" class="mono">BEST 0</p>
+          <ol id="leaderboard" class="leaderboard"></ol>
+          <p class="hint">Demand keeps climbing. Survive as many weeks as the network allows.</p>
+        </div>
+        <div class="legend">
+          <div class="rail-label">KEY</div>
+          <div class="legend-row"><svg viewBox="0 0 20 20" width="16" height="16"><circle cx="10" cy="10" r="6" fill="#f5f2eb" stroke="#111" stroke-width="2.4"/></svg> Circle station</div>
+          <div class="legend-row"><svg viewBox="0 0 20 20" width="16" height="16"><path d="M10 3 L17 16 L3 16 Z" fill="#f5f2eb" stroke="#111" stroke-width="2.2"/></svg> Triangle station</div>
+          <div class="legend-row"><svg viewBox="0 0 20 20" width="16" height="16"><rect x="4" y="4" width="12" height="12" fill="#f5f2eb" stroke="#111" stroke-width="2.4"/></svg> Square station</div>
+          <div class="legend-row"><svg viewBox="0 0 20 20" width="16" height="16"><circle cx="10" cy="10" r="8" fill="none" stroke="#111" stroke-width="1.6"/><circle cx="10" cy="10" r="4.5" fill="#f5f2eb" stroke="#111" stroke-width="2"/></svg> Interchange: transfers</div>
+          <div class="legend-row"><span class="lg-river"></span> River: crossing costs a tunnel</div>
+        </div>
+      </aside>
+
+      <section class="stage" id="stage">
+        <div class="stage-meta">
+          <div>
+            <div id="city-kicker" class="kicker">CITY 01 · RIVER CITY</div>
+            <h2 id="city-name">Riverton</h2>
+          </div>
+          <p id="city-brief" class="brief"></p>
+        </div>
+        <div class="map-wrap">
+          <canvas id="map" width="1000" height="700" aria-label="Metro map"></canvas>
+          <div id="banner" class="banner" hidden></div>
+          <div id="upgrade-modal" class="modal" hidden>
+            <div class="modal-card">
+              <div class="rail-label" id="upgrade-title">WEEK 1 COMPLETE · CHOOSE ONE</div>
+              <div id="upgrade-choices" class="choices"></div>
+            </div>
+          </div>
+          <div id="end-modal" class="modal" hidden>
+            <div class="modal-card">
+              <div class="rail-label" id="end-kicker">NETWORK CLOSED</div>
+              <h3 id="end-title">Overcrowded</h3>
+              <p id="end-stats" class="mono"></p>
+              <div class="modal-actions">
+                <button type="button" id="btn-retry" class="tool">RETRY</button>
+                <button type="button" id="btn-next-city" class="next" hidden>NEXT CITY</button>
+              </div>
+            </div>
+          </div>
+          <div id="start-hint" class="start-hint">Drag between stations to lay your first line</div>
+        </div>
+        <div class="controls">
+          <button type="button" id="btn-pause" class="tool">PAUSE</button>
+          <button type="button" id="btn-speed" class="tool">1×</button>
+          <button type="button" id="btn-undo" class="tool">UNDO</button>
+          <button type="button" id="btn-interchange" class="tool">INTERCHANGE <span id="ic-count">0</span></button>
+          <button type="button" id="btn-restart" class="tool">RESTART</button>
+        </div>
+      </section>
+
+      <aside class="rail rail-right">
+        <div class="rail-label">LINES</div>
+        <ul id="line-list" class="line-list"></ul>
+        <div class="inventory">
+          <div class="rail-label">DEPOT</div>
+          <dl class="stats depot">
+            <div><dt>SPARE TRAINS</dt><dd id="inv-trains">0</dd></div>
+            <div><dt>TUNNELS</dt><dd id="inv-tunnels">0</dd></div>
+            <div><dt>INTERCHANGES</dt><dd id="inv-ic">0</dd></div>
+          </dl>
+        </div>
+        <dl class="stats">
+          <div><dt>WEEK</dt><dd id="stat-week">1</dd></div>
+          <div><dt>DAY</dt><dd id="stat-day">MON</dd></div>
+          <div><dt>DELIVERED</dt><dd id="stat-delivered">0</dd></div>
+          <div><dt>TARGET</dt><dd id="stat-target">45</dd></div>
+        </dl>
+        <div class="week-bar"><span id="week-fill"></span></div>
+        <p id="status-line" class="status-line">Drag from a station to another station.</p>
+      </aside>
+    </main>
+
+    <footer class="mr-foot mono">
+      <span class="foot-long">METRORUSH · SWISS TRANSIT CARTOGRAPHY · DETERMINISTIC SIMULATION, SERVER-VERIFIED RUNS</span><span class="foot-short">METRORUSH · SWISS TRANSIT</span>
+      <span id="foot-state">NETWORK OPEN</span>
+    </footer>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

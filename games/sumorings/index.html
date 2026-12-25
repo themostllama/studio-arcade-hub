@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="description" content="SumoRings — 2 to 4 player elastic bumper-pod knockout arena on a shrinking machined-aluminum dojo ring. Local, online room codes, arena bots, and a UTC Daily Ring." />
+  <title>SumoRings — Elastic Bumper-Pod Knockout Arena</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%2314161a'/%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%23c9d2dc' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='9.5' fill='none' stroke='%23dc143c' stroke-width='1' opacity='.8'/%3E%3Ccircle cx='11.5' cy='18' r='4.2' fill='%23e63946'/%3E%3Ccircle cx='20.5' cy='13.5' r='4.2' fill='%233b82f6'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="dojo-head">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1>SUMO<span>RINGS</span></h1>
+          <p class="brand-sub">MACHINED-ALUMINUM DOJO · BUMPER-POD KNOCKOUT</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="local" class="mode active">Local 2–4P</button>
+        <button type="button" data-mode="online" class="mode">Online Room</button>
+        <button type="button" data-mode="bots" class="mode">vs Arena Bots</button>
+        <button type="button" data-mode="daily" class="mode">Daily Ring</button>
+      </nav>
+      <div class="head-tools">
+        <span id="revision-pill" class="pill">OFFLINE READY</span>
+        <button type="button" id="btn-mute" class="tool" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="dojo">
+      <aside class="rail rail-left">
+        <section id="setup" class="panel">
+          <div class="rail-label" id="setup-label">LOCAL ARENA SETUP</div>
+          <div id="setup-local">
+            <div class="seg" role="group" aria-label="Players">
+              <button type="button" data-pods="2" class="seg-btn active">2 PODS</button>
+              <button type="button" data-pods="3" class="seg-btn">3 PODS</button>
+              <button type="button" data-pods="4" class="seg-btn">4 PODS</button>
+            </div>
+            <label class="check"><input type="checkbox" id="fill-bots" checked /> Fill empty pods with bots</label>
+            <div class="seg" role="group" aria-label="Arena">
+              <button type="button" data-arena="classic" class="seg-btn active">CLASSIC</button>
+              <button type="button" data-arena="hazard" class="seg-btn">HAZARD</button>
+            </div>
+          </div>
+          <div id="setup-bots" hidden>
+            <div class="seg" role="group" aria-label="Bot match">
+              <button type="button" data-bots="2" class="seg-btn active">1v1 BOT</button>
+              <button type="button" data-bots="4" class="seg-btn">4-POD RUMBLE</button>
+            </div>
+            <div class="seg" role="group" aria-label="Arena">
+              <button type="button" data-arena="classic" class="seg-btn active">CLASSIC</button>
+              <button type="button" data-arena="hazard" class="seg-btn">HAZARD</button>
+            </div>
+          </div>
+          <div id="setup-daily" hidden>
+            <p class="mono" id="daily-date">UTC DAILY</p>
+            <p class="hint">Seeded hazard layout: magnetic pylons, oil slicks, core anchors. Beat three arena bots.</p>
+          </div>
+          <div id="setup-online" hidden>
+            <div class="seg" role="group" aria-label="Room size">
+              <button type="button" data-room-pods="2" class="seg-btn active">2</button>
+              <button type="button" data-room-pods="3" class="seg-btn">3</button>
+              <button type="button" data-room-pods="4" class="seg-btn">4</button>
+            </div>
+            <button type="button" id="btn-create" class="primary wide">CREATE ROOM</button>
+            <div class="join-row">
+              <input id="join-code" maxlength="4" placeholder="CODE" aria-label="Room code" autocomplete="off" spellcheck="false" />
+              <button type="button" id="btn-join" class="tool">JOIN</button>
+            </div>
+            <p class="hint" id="online-status">Create a 4-letter room or join one. Empty seats fill with bots when the host starts.</p>
+            <button type="button" id="btn-start-room" class="primary wide" hidden>START MATCH</button>
+          </div>
+          <button type="button" id="btn-new" class="primary wide">START BOUT</button>
+        </section>
+
+        <section class="panel controls-panel">
+          <div class="rail-label">CONTROLS</div>
+          <ul class="controls">
+            <li><i class="swatch p1"></i><b>P1</b> WASD aim · hold SPACE to charge, release to launch</li>
+            <li><i class="swatch p2"></i><b>P2</b> Arrows aim · hold ENTER</li>
+            <li><i class="swatch p3"></i><b>P3</b> IJKL aim · hold U</li>
+            <li><i class="swatch p4"></i><b>P4</b> TFGH aim · hold Y</li>
+            <li><i class="swatch touch"></i><b>Touch</b> drag back from your pod to slingshot</li>
+          </ul>
+        </section>
+      </aside>
+
+      <section class="stage-wrap">
+        <div class="scoreboard" id="scoreboard" aria-live="polite"></div>
+        <div class="stage" id="stage">
+          <canvas id="arena" width="800" height="800" aria-label="SumoRings arena"></canvas>
+          <div id="banner" class="banner" hidden></div>
+        </div>
+        <div class="stage-foot">
+          <span id="phase-label" class="mono">AIM · BURST 1</span>
+          <span id="ring-label" class="mono">RING 320</span>
+          <button type="button" id="btn-next" class="tool" hidden>NEXT ROUND</button>
+        </div>
+      </section>
+
+      <aside class="rail rail-right">
+        <section class="panel">
+          <div class="rail-label">BOUT</div>
+          <div id="bout-info" class="mono">BEST OF 5 · FIRST TO 3</div>
+          <ol id="pod-list" class="pod-list"></ol>
+        </section>
+        <section class="panel">
+          <div class="rail-label">CORES</div>
+          <ul class="legend">
+            <li><i class="core heavy"></i><b>Heavy-Mass</b> 2.4× mass — shove rivals, resist shoves</li>
+            <li><i class="core turbo"></i><b>Turbo-Dash</b> 1.5× launch for two bursts</li>
+          </ul>
+        </section>
+        <section class="panel" id="share-panel">
+          <div class="rail-label">DAILY SHARE CARD</div>
+          <pre id="share-card" class="share-card">Finish the Daily Ring to mint a share card.</pre>
+          <button type="button" id="btn-copy" class="tool wide">COPY CARD</button>
+        </section>
+      </aside>
+    </main>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

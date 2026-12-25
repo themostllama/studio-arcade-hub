@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>LaserGrid — Gallery Lighting Plan</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23141518'/%3E%3Crect x='3' y='3' width='11' height='11' fill='%23f4efe6'/%3E%3Crect x='18' y='3' width='11' height='11' fill='%232b303a'/%3E%3Crect x='3' y='18' width='11' height='11' fill='%232b303a'/%3E%3Crect x='18' y='18' width='11' height='11' fill='%23f5b841'/%3E%3Ccircle cx='23.5' cy='23.5' r='3.2' fill='%23fff6d8'/%3E%3Cpath d='M8.5 3v11M3 8.5h11' stroke='%23f5b841' stroke-width='1.2'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="top">
+      <div class="brand">
+        <span class="mark" aria-hidden="true"></span>
+        <div>
+          <h1>LASER<span>GRID</span></h1>
+          <p class="sub">GALLERY LIGHTING PLAN · CORRIDORS TO THE WALL</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="campaign" class="mode active">Gallery Campaign</button>
+        <button type="button" data-mode="daily" class="mode">Daily Exhibition</button>
+        <button type="button" data-mode="endless" class="mode">Endless Wing</button>
+      </nav>
+      <div class="tools">
+        <span id="revision-pill" class="pill">REV 0</span>
+        <button type="button" id="btn-mute" class="tool" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <aside class="rail rail-left">
+        <div id="campaign-panel">
+          <div class="label">GALLERIES</div>
+          <ol id="level-list" class="levels"></ol>
+        </div>
+        <div id="daily-panel" hidden>
+          <div class="label">DAILY EXHIBITION</div>
+          <p id="daily-date" class="mono"></p>
+          <p id="daily-streak" class="mono">STREAK 0</p>
+          <pre id="share-card" class="share">Light today's exhibition to print a share card.</pre>
+          <button type="button" id="btn-share" class="tool wide">COPY EXHIBITION CARD</button>
+        </div>
+        <div id="endless-panel" hidden>
+          <div class="label">ENDLESS WING</div>
+          <p id="endless-round" class="mono">WING 01</p>
+          <p class="note">Each lit wing opens the next gallery. Size climbs from 6×6 to 8×8.</p>
+          <button type="button" id="btn-next" class="tool wide" hidden>NEXT WING</button>
+        </div>
+        <div class="label">PLAN KEY</div>
+        <ul class="key">
+          <li><i class="sw lit"></i>Lit floor</li>
+          <li><i class="sw dark"></i>Dark floor</li>
+          <li><i class="sw wall"></i>Slate wall</li>
+          <li><i class="sw lamp"></i>Tungsten lamp</li>
+          <li><i class="sw glare"></i>Glare conflict</li>
+        </ul>
+      </aside>
+
+      <section class="stage">
+        <div class="meta">
+          <div>
+            <div id="kicker" class="kicker">GALLERY 01</div>
+            <h2 id="gallery-name">Vestibule</h2>
+          </div>
+          <p id="brief" class="brief"></p>
+        </div>
+        <div class="board-wrap">
+          <canvas id="board" width="640" height="640" aria-label="Gallery lighting plan"></canvas>
+          <div id="banner" class="banner" hidden></div>
+        </div>
+        <div class="controls">
+          <button type="button" id="btn-undo" class="tool">UNDO</button>
+          <button type="button" id="btn-reset" class="tool">RESET</button>
+          <button type="button" id="btn-hint" class="tool hint">CURATOR HINT</button>
+          <span class="mono readout" id="lamp-readout">LAMPS 0 / PAR 0</span>
+        </div>
+      </section>
+
+      <aside class="rail rail-right">
+        <div class="label">LIGHTING NOTES</div>
+        <dl class="stats">
+          <div><dt>LIT</dt><dd id="stat-lit">0/0</dd></div>
+          <div><dt>LAMPS</dt><dd id="stat-lamps">0</dd></div>
+          <div><dt>PAR</dt><dd id="stat-par">0</dd></div>
+          <div><dt>GLARE</dt><dd id="stat-glare">0</dd></div>
+          <div><dt>CLUES</dt><dd id="stat-clues">0/0</dd></div>
+          <div><dt>STARS</dt><dd id="stat-stars">☆☆☆</dd></div>
+        </dl>
+        <p class="rules">Tap a floor to set a lamp, tap again for a pencil mark, tap again to clear. Lamps shine along the row and column until slate. A wall number is exactly how many lamps touch it.</p>
+      </aside>
+    </main>
+
+    <footer class="status">
+      <span class="mono" id="status-line">TAP A FLOOR TO HANG A LAMP</span>
+      <span class="mono" id="solve-line">PLAN OPEN</span>
+    </footer>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

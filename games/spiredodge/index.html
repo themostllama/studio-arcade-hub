@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="SpireDodge — electric bullet-hell micro-arena. Weave close to geometric projectile patterns to charge your Graze Multiplier and screen-clearing EMP." />
+  <title>SpireDodge — Graze-Multiplier Bullet-Hell Micro-Arena</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2305070c'/%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%2326f0ff' stroke-width='1.5' stroke-dasharray='3 2'/%3E%3Cpath d='M16 7 L21 17 L16 15 L11 17 Z' fill='%23e8f6ff' stroke='%2326f0ff'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%23ffd23f'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="rig-head">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1>SPIRE<span>DODGE</span></h1>
+          <p class="brand-sub">MICRO-ARENA · GRAZE MULTIPLIER</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="campaign" class="mode active">Campaign</button>
+        <button type="button" data-mode="daily" class="mode">Daily Storm</button>
+        <button type="button" data-mode="endless" class="mode">Endless Graze</button>
+      </nav>
+      <div class="head-tools">
+        <button type="button" id="btn-locker" class="tool locker-btn"><span id="shard-pill">◆ 0</span> SPIRELOCKER</button>
+        <button type="button" id="btn-mute" class="tool" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="rig">
+      <aside class="rail rail-left">
+        <div class="rail-label" id="left-label">STORM CAMPAIGN · 6 PATTERNS</div>
+        <ol id="pattern-list" class="pattern-list"></ol>
+        <div id="daily-panel" class="side-panel" hidden>
+          <div class="rail-label">UTC DAILY STORM</div>
+          <p id="daily-date" class="mono"></p>
+          <p id="daily-streak" class="mono">STREAK 0</p>
+          <pre id="share-card" class="share-card">Survive today's storm to print a spoiler-free share card.</pre>
+          <button type="button" id="btn-share" class="tool wide">COPY SHARE CARD</button>
+        </div>
+        <div id="endless-panel" class="side-panel" hidden>
+          <div class="rail-label">ENDLESS GRAZE</div>
+          <p id="endless-best" class="mono">BEST 0</p>
+          <p class="hint">The storm never breaks. Patterns rotate and intensify until your hull is gone.</p>
+        </div>
+        <div class="legend-block">
+          <div class="rail-label">GRAZE KEY</div>
+          <p class="legend"><i class="sw aura"></i>GRAZE AURA · SKIM BOLTS</p>
+          <p class="legend"><i class="sw bolt"></i>STORM BOLT · LETHAL CORE</p>
+          <p class="legend"><i class="sw emp"></i>EMP · FULL CHARGE CLEARS</p>
+          <p class="legend small">WASD / ARROWS / DRAG TO WEAVE</p>
+          <p class="legend small">SHIFT FOCUS · SPACE / E = EMP</p>
+        </div>
+      </aside>
+
+      <section class="stage">
+        <div class="stage-meta">
+          <div>
+            <div id="pattern-kicker" class="kicker">PATTERN 01 · SPOKE BLOOM</div>
+            <h2 id="pattern-name">Spoke Bloom</h2>
+          </div>
+          <p id="pattern-brief" class="brief">Rotating radial spokes bloom from the core. Slip between the arms and graze the tips.</p>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="arena" width="600" height="600" aria-label="SpireDodge micro-arena"></canvas>
+          <div id="banner" class="banner">
+            <div class="banner-card">
+              <p class="banner-kicker" id="banner-kicker">STORM CAMPAIGN</p>
+              <h3 id="banner-title">Weave close. Charge the storm.</h3>
+              <p id="banner-text">Skim past bolts inside your graze aura to raise the Graze Multiplier and charge the EMP. Touch a bolt's core and you lose hull.</p>
+              <button type="button" id="btn-start" class="start">START STORM</button>
+            </div>
+          </div>
+        </div>
+        <div class="controls">
+          <button type="button" id="btn-restart" class="tool">RESTART</button>
+          <div class="hull-readout mono" id="hull-readout">HULL ◆◆◆</div>
+          <div class="mult-readout mono" id="mult-readout">GRAZE ×1.00</div>
+          <button type="button" id="btn-emp" class="emp" disabled>EMP<span>SPACE</span></button>
+        </div>
+      </section>
+
+      <aside class="rail rail-right">
+        <div class="rail-label">STORM TELEMETRY</div>
+        <div class="meters">
+          <div class="meter"><span>EMP CHARGE</span><div class="bar"><i id="emp-bar"></i></div><b id="emp-pct" class="mono">0%</b></div>
+          <div class="meter"><span>MULTIPLIER</span><div class="bar mult"><i id="mult-bar"></i></div><b id="mult-val" class="mono">×1.00</b></div>
+          <div class="meter"><span>PATTERN</span><div class="bar time"><i id="time-bar"></i></div><b id="time-val" class="mono">0s</b></div>
+        </div>
+        <dl class="stats">
+          <div><dt>SCORE</dt><dd id="stat-score">0</dd></div>
+          <div><dt>GRAZES</dt><dd id="stat-grazes">0</dd></div>
+          <div><dt>CHAIN</dt><dd id="stat-chain">0</dd></div>
+          <div><dt>BEST CHAIN</dt><dd id="stat-best-chain">0</dd></div>
+          <div><dt>EMP USED</dt><dd id="stat-emps">0</dd></div>
+          <div><dt>PATTERN</dt><dd id="stat-wave">1/6</dd></div>
+          <div><dt>STARS</dt><dd id="stat-stars">☆☆☆</dd></div>
+          <div><dt>BEST</dt><dd id="stat-best">—</dd></div>
+        </dl>
+        <div class="locker-mini">
+          <div class="rail-label">EQUIPPED · SPIRELOCKER</div>
+          <p class="mono" id="equipped-line">STANDARD STEEL</p>
+          <p class="fineprint">Cosmetics are pure reskins shared across all Spire games. Zero stat changes.</p>
+        </div>
+      </aside>
+    </main>
+
+    <footer class="rig-strip">
+      <span class="mono" id="status-line"><span class="long-status">STORM READY · WEAVE CLOSE TO CHARGE GRAZE · SPIRELOCKER COSMETICS ONLY</span><span class="short-status">WEAVE CLOSE · GRAZE CHARGES EMP</span></span>
+      <span class="mono" id="rev-line">REV 0</span>
+    </footer>
+  </div>
+
+  <div id="locker-modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="locker-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="locker-title">SPIRELOCKER · CROSS-GAME VAULT</h3>
+        <button type="button" id="btn-locker-close" class="tool">CLOSE</button>
+      </div>
+      <p class="modal-sub">One vault for every Spire game (<code>spire_locker_v1</code>). Anything unlocked in any Spire game equips here. Every cosmetic is a stat-identical reskin of your hull, trail and graze aura.</p>
+      <p class="mono" id="locker-shards">◆ 0 SPIRE SHARDS</p>
+      <div id="pack-grid" class="pack-grid"></div>
+      <p class="fineprint">Purchases are not processed in this build. Packs unlock through the SpireLocker store flow; shards are earned by grazing.</p>
+    </div>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

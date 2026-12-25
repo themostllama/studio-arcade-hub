@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="PulseDrop — drop 2x2 polarity tiles and let the tempo-synced timeline scanline vaporize matching rectangles on the beat." />
+  <title>PulseDrop — Timeline Scanline Rhythm Puzzle</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23ecece7'/%3E%3Crect x='4' y='6' width='24' height='20' rx='2' fill='%2315171a'/%3E%3Crect x='7' y='16' width='6' height='6' fill='%23ff521b'/%3E%3Crect x='13' y='16' width='6' height='6' fill='%23ff521b'/%3E%3Crect x='7' y='10' width='6' height='6' fill='%2300d4ff'/%3E%3Crect x='19' y='16' width='6' height='6' fill='%2300d4ff'/%3E%3Crect x='22' y='7' width='1.5' height='18' fill='%23ffffff'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div class="device" id="app">
+    <header class="deck-head">
+      <div class="brand">
+        <span class="brand-led" aria-hidden="true"></span>
+        <div>
+          <h1>PULSE<span>DROP</span></h1>
+          <p class="brand-sub">OP-SERIES TIMELINE · 14×10 OLED</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="pattern" class="mode active">Patterns</button>
+        <button type="button" data-mode="daily" class="mode">Daily</button>
+        <button type="button" data-mode="endless" class="mode">Endless</button>
+      </nav>
+      <div class="head-tools">
+        <span class="tempo mono" id="tempo-readout">120 BPM · 4/4</span>
+        <button type="button" id="btn-mute" class="key" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="deck">
+      <aside class="panel panel-left">
+        <div class="panel-label" id="left-label">PATTERN CHALLENGES</div>
+        <ol id="pattern-list" class="pattern-list"></ol>
+        <div id="daily-panel" class="subpanel" hidden>
+          <p class="mono big" id="daily-date">----</p>
+          <p class="mono" id="daily-target">TARGET —</p>
+          <p class="mono" id="daily-streak">STREAK 0</p>
+          <pre id="share-card" class="share-card">Finish today's 30-tile sequence to mint a share card.</pre>
+          <button type="button" id="btn-share" class="key wide">COPY SHARE CARD</button>
+        </div>
+        <div id="endless-panel" class="subpanel" hidden>
+          <p class="mono big">ENDLESS GROOVE</p>
+          <p class="hint">Seeded tile bag. Gravity speeds up every 20 tiles. Survive as long as the well allows.</p>
+          <p class="mono" id="endless-best">BEST 0</p>
+        </div>
+        <div class="knob-row" aria-hidden="true">
+          <div class="knob"><i style="--rot:-40deg"></i><span>TEMPO</span></div>
+          <div class="knob"><i style="--rot:25deg"></i><span>SWING</span></div>
+          <div class="knob knob-orange"><i style="--rot:70deg"></i><span>DRIVE</span></div>
+        </div>
+      </aside>
+
+      <section class="stage">
+        <div class="stage-meta">
+          <div>
+            <div class="kicker" id="mode-kicker">PATTERN 01</div>
+            <h2 id="mode-title">First Contact</h2>
+          </div>
+          <p class="brief" id="mode-brief"></p>
+        </div>
+        <div class="screen-bezel">
+          <div class="screen-top mono"><span>TIMELINE</span><span id="bar-readout">BAR 1.1</span><span id="sweep-readout">SWEEP 0</span></div>
+          <canvas id="well" width="840" height="600" aria-label="PulseDrop OLED well"></canvas>
+          <div id="banner" class="banner" hidden></div>
+        </div>
+        <div class="transport">
+          <button type="button" id="btn-left" class="key pad" aria-label="Move left">◀</button>
+          <button type="button" id="btn-rot" class="key pad" aria-label="Rotate">⟳</button>
+          <button type="button" id="btn-right" class="key pad" aria-label="Move right">▶</button>
+          <button type="button" id="btn-drop" class="key pad drop" aria-label="Hard drop">DROP</button>
+          <button type="button" id="btn-restart" class="key">RESTART</button>
+        </div>
+      </section>
+
+      <aside class="panel panel-right">
+        <div class="panel-label">NEXT TILES</div>
+        <canvas id="queue" width="260" height="110" aria-label="Next tiles"></canvas>
+        <div class="panel-label">READOUT</div>
+        <dl class="stats">
+          <div><dt>SCORE</dt><dd id="stat-score">0</dd></div>
+          <div><dt>COMBO</dt><dd id="stat-combo">×0</dd></div>
+          <div><dt>RECTS</dt><dd id="stat-rects">0</dd></div>
+          <div><dt>TILES</dt><dd id="stat-tiles">0</dd></div>
+          <div><dt>CELLS</dt><dd id="stat-cells">0</dd></div>
+          <div><dt>LEVEL</dt><dd id="stat-level">1</dd></div>
+        </dl>
+        <div class="goal">
+          <div class="panel-label" id="goal-label">GOAL</div>
+          <div class="goal-bar"><i id="goal-fill"></i></div>
+          <p class="mono" id="goal-text">0 / 1</p>
+        </div>
+        <div class="legend">
+          <span><i class="sw sw-o"></i>SIGNAL ORANGE</span>
+          <span><i class="sw sw-c"></i>PULSE CYAN</span>
+          <span><i class="sw sw-w"></i>ARMED · TIMELINE</span>
+        </div>
+        <p class="keys-hint mono">ARROWS MOVE · UP ROTATE · SPACE DROP</p>
+      </aside>
+    </main>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>DiceTactics — Bone Dice Dungeon Skirmish</title>
+  <meta name="description" content="Roll carved bone-ivory dice and slot them into brass Strike, Shield, Crit-Double, Heal and Reroll sockets against telegraphed crypt enemies." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23191410'/%3E%3Crect x='5' y='5' width='22' height='22' rx='5' fill='%23f4efe4' stroke='%23d4a24c' stroke-width='2'/%3E%3Ccircle cx='11' cy='11' r='2.2' fill='%23191410'/%3E%3Ccircle cx='21' cy='21' r='2.2' fill='%23191410'/%3E%3Ccircle cx='21' cy='11' r='2.2' fill='%23d93829'/%3E%3Ccircle cx='11' cy='21' r='2.2' fill='%23d93829'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="top">
+      <div class="brand">
+        <span class="brand-die" aria-hidden="true"><i></i><i></i><i class="r"></i><i class="r"></i></span>
+        <div>
+          <h1>DICE<span>TACTICS</span></h1>
+          <p class="sub">WALNUT &amp; BONE-IVORY CRYPT TABLE · READ THE INTENT, SLOT THE BONES</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="campaign" class="mode active"><span class="long">Crypt Campaign</span><span class="short">Crypt</span></button>
+        <button type="button" data-mode="daily" class="mode"><span class="long">UTC Daily Run</span><span class="short">Daily</span></button>
+        <button type="button" data-mode="endless" class="mode"><span class="long">Endless Descent</span><span class="short">Endless</span></button>
+      </nav>
+      <div class="tools">
+        <span id="streak-pill" class="pill" title="Daily streak">STREAK 0</span>
+        <button type="button" id="btn-mute" class="btn" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <aside class="rail rail-left">
+        <section class="panel">
+          <div class="label" id="run-label">CRYPT CAMPAIGN</div>
+          <ol id="floor-track" class="floor-track"></ol>
+          <p id="run-note" class="note"></p>
+        </section>
+        <section class="panel">
+          <div class="label">DELVER</div>
+          <div class="hp-row"><span id="hp-text" class="mono">32 / 32</span><span id="block-text" class="mono brass">BLOCK 0</span></div>
+          <div class="hp-bar" aria-hidden="true"><div id="hp-fill"></div></div>
+          <div class="label sub-label">RELICS</div>
+          <ul id="relic-list" class="relic-list"><li class="empty">No relics yet — clear a floor to draft one.</li></ul>
+        </section>
+        <section class="panel records">
+          <div class="label">RECORDS</div>
+          <p id="record-text" class="note">No finished runs yet.</p>
+          <div class="label sub-label">ENDLESS LEDGER</div>
+          <ol id="ledger" class="ledger"></ol>
+        </section>
+      </aside>
+
+      <section id="stage" class="stage" data-playable="true" aria-label="Dice table">
+        <div class="stage-head">
+          <div>
+            <div class="label" id="floor-label">FLOOR 1</div>
+            <h2 id="floor-name">The Bone Gate</h2>
+          </div>
+          <div class="turn-chip mono" id="turn-chip">TURN 1</div>
+        </div>
+
+        <div id="enemies" class="enemies" aria-label="Enemies and telegraphed intents"></div>
+
+        <div class="forecast" id="forecast" aria-live="polite"></div>
+
+        <div class="sockets" id="sockets" aria-label="Action sockets"></div>
+
+        <div class="tray-row">
+          <div class="tray" id="tray" aria-label="Rolled dice"></div>
+          <div class="tray-actions">
+            <button type="button" id="btn-end" class="btn primary">END TURN</button>
+            <button type="button" id="btn-hint" class="btn">TACTIC HINT</button>
+            <button type="button" id="btn-new" class="btn">NEW RUN</button>
+          </div>
+        </div>
+        <p class="howto" id="howto">Tap a die, then tap a brass socket. Tap an enemy to target it. Tap a filled socket to take its die back.</p>
+      </section>
+
+      <aside class="rail rail-right">
+        <section class="panel">
+          <div class="label">SOCKET RULES</div>
+          <ul class="rules">
+            <li><b class="k-strike">STRIKE</b> Deal the die to your target.</li>
+            <li><b class="k-shield">SHIELD</b> Gain Block equal to the die.</li>
+            <li><b class="k-crit">CRIT ×2</b> 5–6 doubles Strike; lower adds half.</li>
+            <li><b class="k-heal">HEAL</b> Restore half the die, rounded up.</li>
+            <li><b class="k-reroll">REROLL</b> Spend the die to recast the rest.</li>
+          </ul>
+        </section>
+        <section class="panel log-panel">
+          <div class="label">CRYPT LOG</div>
+          <ol id="log" class="log"></ol>
+        </section>
+        <section class="panel share-panel">
+          <div class="label">SHARE CARD</div>
+          <pre id="share-card" class="share-card">Finish a run to mint a spoiler-free card.</pre>
+          <button type="button" id="btn-share" class="btn shareBtn">COPY SHARE CARD</button>
+        </section>
+      </aside>
+    </main>
+
+    <div id="overlay" class="overlay" hidden>
+      <div class="overlay-card" role="dialog" aria-modal="true" aria-labelledby="overlay-title">
+        <div class="label" id="overlay-kicker">RELIC DRAFT</div>
+        <h2 id="overlay-title">Choose a relic</h2>
+        <div id="overlay-body"></div>
+        <div id="overlay-actions" class="overlay-actions"></div>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

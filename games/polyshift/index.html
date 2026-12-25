@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PolyShift — Gravity Drafting Well</title>
+<meta name="description" content="PolyShift: drop polyominoes and turn the whole well's gravity 90 degrees to slam clusters and clear rows and columns.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23121316'/%3E%3Ccircle cx='32' cy='32' r='25' fill='none' stroke='%23f4f1ea' stroke-width='1.5'/%3E%3Cpath d='M32 7 L37 17 L27 17 Z' fill='%23e63946'/%3E%3Crect x='20' y='24' width='12' height='12' fill='%23f2b705'/%3E%3Crect x='32' y='24' width='12' height='12' fill='%232a6fdb'/%3E%3Crect x='32' y='36' width='12' height='12' fill='%23e63946'/%3E%3Cpath d='M14 50 H50' stroke='%23f4f1ea' stroke-width='1'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./styles.css">
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+<div class="sheet" id="sheet">
+  <header class="titleblock">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" stroke-width="1"/><path d="M24 4 L28 12 L20 12 Z" fill="#e63946"/><rect x="15" y="17" width="9" height="9" fill="#f2b705"/><rect x="24" y="17" width="9" height="9" fill="#2a6fdb"/><rect x="24" y="26" width="9" height="9" fill="#e63946"/></svg>
+      <div>
+        <h1>POLYSHIFT</h1>
+        <p class="sub">GRAVITY DRAFTING WELL · 4-WAY SLAM</p>
+      </div>
+    </div>
+    <nav class="modes" aria-label="Game modes">
+      <button class="mode" data-mode="puzzle" id="mode-puzzle" aria-pressed="true"><span class="k">01</span>PUZZLE CHALLENGES</button>
+      <button class="mode" data-mode="daily" id="mode-daily" aria-pressed="false"><span class="k">02</span>DAILY WELL</button>
+      <button class="mode" data-mode="endless" id="mode-endless" aria-pressed="false"><span class="k">03</span>ENDLESS SHIFT</button>
+    </nav>
+    <div class="tools">
+      <button class="tool" id="btn-mute" aria-pressed="false" title="Mute sound">SOUND ON</button>
+      <button class="tool" id="btn-help" title="How to play">?</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="panel left" id="left-panel">
+      <div class="panel-head"><span id="left-title">CHALLENGE PLATES</span><span class="rule"></span></div>
+      <div id="puzzle-list" class="plates" role="list"></div>
+      <div id="daily-panel" class="daily" hidden>
+        <div class="daily-date" id="daily-date">—</div>
+        <div class="daily-seed" id="daily-seed">UTC SEED</div>
+        <dl class="spec">
+          <div><dt>STREAK</dt><dd id="daily-streak">0</dd></div>
+          <div><dt>TODAY</dt><dd id="daily-status">OPEN</dd></div>
+          <div><dt>PAR</dt><dd id="daily-par">—</dd></div>
+        </dl>
+        <pre class="share" id="share-card" hidden></pre>
+        <button class="btn" id="btn-share" hidden>COPY SHARE CARD</button>
+      </div>
+      <div id="endless-panel" class="daily" hidden>
+        <dl class="spec">
+          <div><dt>BEST</dt><dd id="endless-best">0</dd></div>
+          <div><dt>LEVEL</dt><dd id="endless-level">1</dd></div>
+          <div><dt>LINES</dt><dd id="endless-lines">0</dd></div>
+        </dl>
+        <ol class="leaders" id="leaders"></ol>
+      </div>
+      <div class="legend">
+        <div class="panel-head small"><span>GRAVITY KEY</span><span class="rule"></span></div>
+        <p>Turn the compass to slam every locked cluster toward the new wall. Full rows <em>and</em> full columns clear; cleared gaps let clusters fall again for chain multipliers.</p>
+      </div>
+    </aside>
+
+    <section class="stage" id="stage">
+      <div class="stage-head">
+        <div class="plate-label"><span id="plate-no">PLATE 01</span><strong id="plate-name">First Drop</strong></div>
+        <div class="stage-meta"><span id="goal-label">CLEAR THE WELL</span><span id="par-label">PAR 1</span></div>
+      </div>
+      <div class="board-wrap" id="board-wrap">
+        <canvas id="board" width="640" height="640" aria-label="PolyShift well"></canvas>
+        <div class="banner" id="banner" hidden>
+          <div class="banner-card">
+            <div class="banner-kicker" id="banner-kicker">WELL CLEARED</div>
+            <div class="banner-title" id="banner-title">◆◆◆</div>
+            <div class="banner-detail" id="banner-detail"></div>
+            <div class="banner-actions">
+              <button class="btn primary" id="btn-next">NEXT PLATE</button>
+              <button class="btn" id="btn-retry">REDRAW</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="compass-row" role="group" aria-label="Gravity direction">
+        <button class="gbtn" data-g="1" id="g-left" title="Gravity left (A)"><span class="arrow">←</span><span>LEFT</span></button>
+        <button class="gbtn" data-g="2" id="g-up" title="Gravity up (W)"><span class="arrow">↑</span><span>UP</span></button>
+        <button class="gbtn active" data-g="0" id="g-down" title="Gravity down (S)"><span class="arrow">↓</span><span>DOWN</span></button>
+        <button class="gbtn" data-g="3" id="g-right" title="Gravity right (D)"><span class="arrow">→</span><span>RIGHT</span></button>
+      </div>
+    </section>
+
+    <aside class="panel right">
+      <div class="readouts">
+        <div class="readout"><span>SCORE</span><strong id="r-score">0</strong></div>
+        <div class="readout"><span>LINES</span><strong id="r-lines">0</strong></div>
+        <div class="readout"><span>CHAIN</span><strong id="r-chain">×1</strong></div>
+        <div class="readout"><span>MOVES</span><strong id="r-moves">0</strong></div>
+      </div>
+      <div class="queue-block">
+        <div class="panel-head small"><span>PIECE QUEUE · 7-BAG</span><span class="rule"></span></div>
+        <div class="queue-row">
+          <canvas id="hold-now" width="120" height="90" aria-label="Current piece"></canvas>
+          <canvas id="queue" width="220" height="90" aria-label="Next pieces"></canvas>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn" id="btn-reset">REDRAW PLATE</button>
+        <button class="btn" id="btn-hint">HINT</button>
+        <button class="btn" id="btn-undo">UNDO</button>
+      </div>
+      <div class="status" id="status" role="status">Drop the piece to fill the ochre course.</div>
+      <div class="controls-help">
+        <div class="panel-head small"><span>CONTROLS</span><span class="rule"></span></div>
+        <ul>
+          <li><kbd>←</kbd><kbd>→</kbd> slide across gravity</li>
+          <li><kbd>↑</kbd> / <kbd>X</kbd> rotate · <kbd>Z</kbd> counter</li>
+          <li><kbd>SPACE</kbd> drop &amp; lock</li>
+          <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> turn gravity</li>
+          <li><kbd>Q</kbd><kbd>E</kbd> rotate gravity ∓90°</li>
+        </ul>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="pad" aria-label="Touch controls">
+    <button class="pad-btn" data-act="left" aria-label="Move left">◀</button>
+    <button class="pad-btn" data-act="rot" aria-label="Rotate piece">⟳</button>
+    <button class="pad-btn" data-act="right" aria-label="Move right">▶</button>
+    <button class="pad-btn drop" data-act="drop" aria-label="Drop piece">DROP</button>
+    <button class="pad-btn grav" data-act="shiftccw" aria-label="Rotate gravity counter-clockwise">⟲ G</button>
+    <button class="pad-btn grav" data-act="shiftcw" aria-label="Rotate gravity clockwise">G ⟳</button>
+  </footer>
+
+  <div class="ticker">
+    <span>DWG PS-8×8</span><span id="tick-gravity">GRAVITY ↓ DOWN</span><span id="tick-rev">REV 0</span><span>RULES-BASED GENERATOR · NO AI</span><span id="tick-fps">SOLVER-VERIFIED</span>
+  </div>
+</div>
+
+<div class="modal" id="help" hidden>
+  <div class="modal-card">
+    <h2>HOW THE WELL WORKS</h2>
+    <ol>
+      <li>Polyominoes arrive from a deterministic 7-bag and fall along the current gravity.</li>
+      <li>Press <b>W A S D</b> or the compass to turn gravity 90°. Every locked cluster slams toward that wall.</li>
+      <li>Any full horizontal row or vertical column clears. Remaining clusters then fall again, chaining multipliers.</li>
+      <li><b>Puzzle Challenges</b> and the <b>Daily Well</b> are reverse-built from solved wells and solver-verified before shipping. Clear every cell.</li>
+      <li><b>Endless Shift</b> speeds up as you clear lines. Survive as long as the spawn stays open.</li>
+    </ol>
+    <button class="btn primary" id="btn-close-help">BACK TO THE BOARD</button>
+  </div>
+</div>
+<script type="module" src="./app.js"></script>
+</body>
+</html>

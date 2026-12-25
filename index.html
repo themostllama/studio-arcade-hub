@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0e1013">
+  <meta name="description" content="Studio Arcade — an offline cabinet of hand-built HTML5 browser games with a shared UTC Daily Seed.">
+  <title>Studio Arcade · Offline Cabinet</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%230e1013'/%3E%3Crect x='3' y='3' width='26' height='26' rx='2' fill='none' stroke='%23b08d57' stroke-width='2'/%3E%3Crect x='8' y='7' width='16' height='11' rx='1' fill='%23f5a623'/%3E%3Ccircle cx='12' cy='24' r='2.5' fill='%2324e08a'/%3E%3Ccircle cx='20' cy='24' r='2.5' fill='%23f1ede4'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./catalog.js"></script>
+</head>
+<body>
+  <div class="cabinet" id="hub">
+    <header class="marquee">
+      <div class="marquee-brand">
+        <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true">
+          <rect x="4" y="3" width="40" height="42" rx="3" fill="#16191d" stroke="#b08d57" stroke-width="2"/>
+          <rect x="10" y="8" width="28" height="18" rx="1.5" fill="#0a0c0e" stroke="#3a3f45"/>
+          <path d="M14 22 L20 14 L25 19 L30 12 L35 22 Z" fill="#f5a623"/>
+          <circle cx="16" cy="35" r="3.2" fill="#24e08a"/>
+          <circle cx="27" cy="35" r="2.4" fill="#f1ede4"/>
+          <circle cx="34" cy="35" r="2.4" fill="#b08d57"/>
+        </svg>
+        <div>
+          <p class="eyebrow">Thomas Nali · Indie Cabinet No. 01</p>
+          <h1>Studio Arcade</h1>
+        </div>
+      </div>
+      <dl class="marquee-readouts" aria-label="Cabinet status">
+        <div><dt>UTC Daily Seed</dt><dd id="utc-seed">—</dd></div>
+        <div><dt>Cabinets</dt><dd id="game-count">—</dd></div>
+        <div><dt>Cross-Game Streak</dt><dd><span id="streak-count">0</span><small> days</small></dd></div>
+      </dl>
+    </header>
+
+    <section class="featured" id="featured" aria-labelledby="featured-title">
+      <div class="featured-screen">
+        <img id="featured-cover" alt="" width="1280" height="800">
+        <span class="screen-tag" id="featured-seed-tag">DAILY</span>
+      </div>
+      <div class="featured-panel">
+        <p class="eyebrow amber">Today's Daily Seed Rotation</p>
+        <h2 id="featured-title">Loading cabinet…</h2>
+        <p class="featured-hook" id="featured-hook"></p>
+        <div class="featured-meta" id="featured-meta"></div>
+        <div class="featured-actions">
+          <button class="btn btn-amber" id="play-daily" type="button">▶ Play Today's Daily Seed</button>
+          <a class="btn btn-ghost" id="featured-direct" href="#" target="_blank" rel="noopener">Open full tab ↗</a>
+        </div>
+        <div class="streak-strip" aria-label="Daily streak across every cabinet">
+          <div class="streak-days" id="streak-days"></div>
+          <p class="streak-note" id="streak-note">Play any cabinet's Daily to light today's lamp. Streaks carry across every game.</p>
+          <button class="link-btn" id="mark-played" type="button">Mark today's Daily as played</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="directory" aria-labelledby="dir-title">
+      <div class="dir-head">
+        <h2 id="dir-title">Cabinet Directory</h2>
+        <label class="search">
+          <span class="sr-only">Search games</span>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M13 13 L18 18" stroke="currentColor" stroke-width="1.8"/></svg>
+          <input id="search" type="search" placeholder="Search title, hook, theme…" autocomplete="off">
+        </label>
+      </div>
+      <div class="filters" id="genre-filters" role="group" aria-label="Filter by genre"></div>
+      <div class="filters filters-modes" id="mode-filters" role="group" aria-label="Filter by mode"></div>
+      <p class="result-line" id="result-line" aria-live="polite"></p>
+      <ol class="slots" id="slots"></ol>
+      <p class="empty" id="empty" hidden>No cabinets match that filter. <button class="link-btn" id="clear-filters" type="button">Reset filters</button></p>
+    </section>
+
+    <footer class="footer">
+      <p>Every cabinet runs offline in your browser. No accounts, no installs. Daily Seeds roll over at 00:00 UTC.</p>
+      <p class="footer-mono" id="footer-build"></p>
+    </footer>
+  </div>
+
+  <div class="player" id="player" hidden>
+    <div class="player-bar" role="toolbar" aria-label="Arcade navigation">
+      <button class="back-btn" id="back-hub" type="button">← Back to Arcade Hub</button>
+      <span class="player-title" id="player-title"></span>
+      <span class="player-seed" id="player-seed"></span>
+      <span class="player-nav">
+        <button class="nav-btn" id="prev-game" type="button" aria-label="Previous cabinet">‹ Prev</button>
+        <button class="nav-btn" id="next-game" type="button" aria-label="Next cabinet">Next ›</button>
+        <a class="nav-btn" id="player-direct" href="#" target="_blank" rel="noopener" aria-label="Open game in its own tab">↗</a>
+      </span>
+    </div>
+    <iframe class="player-frame" id="player-frame" title="Game" allow="autoplay; fullscreen; clipboard-write"></iframe>
+  </div>
+
+  <noscript><p style="padding:20px">Studio Arcade needs JavaScript to list and launch its cabinets.</p></noscript>
+  <script src="./app.js"></script>
+</body>
+</html>

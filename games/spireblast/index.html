@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>SpireBlast — Crystal Arena Wave Shooter</title>
+  <meta name="description" content="Dash through crystal swarms in a faceted geode arena while your rider auto-aims shard bolts. 6-wave Campaign, UTC Daily Arena and Endless Swarm, with SpireLocker cosmetics shared across every Spire game." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2315130f'/%3E%3Cpath d='M16 2 L28 12 L16 30 L4 12 Z' fill='%23d9a441'/%3E%3Cpath d='M16 2 L16 30 L4 12 Z' fill='%233fb7a0'/%3E%3Cpath d='M4 12 L28 12' stroke='%23f4ead6' stroke-width='1.5'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header id="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-name">SPIRE<span>BLAST</span></span>
+        <span class="brand-sub">CRYSTAL ARENA · SPIRELOCKER</span>
+      </div>
+      <nav class="modes" aria-label="Game modes">
+        <button class="mode active" data-mode="campaign" type="button">CAMPAIGN</button>
+        <button class="mode" data-mode="daily" type="button">DAILY</button>
+        <button class="mode" data-mode="endless" type="button">ENDLESS</button>
+      </nav>
+      <div class="tools">
+        <span class="pill" id="streakPill" title="Daily streak">STREAK 0</span>
+        <button class="tool" id="lockerBtn" type="button" aria-label="Open SpireLocker">LOCKER <b id="shardCount">0</b></button>
+        <button class="tool" id="soundBtn" type="button" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main id="stage">
+      <canvas id="arena" data-playable="true" aria-label="SpireBlast crystal arena"></canvas>
+
+      <div id="hud" aria-live="polite">
+        <div class="hud-left">
+          <div class="hp"><span id="hpFill"></span><b id="hpText">100</b></div>
+          <div class="dashmeter"><span id="dashFill"></span><em>DASH</em></div>
+        </div>
+        <div class="hud-mid">
+          <div id="waveText">WAVE 1 / 6</div>
+          <div id="waveLabel">SHARD RAIN</div>
+        </div>
+        <div class="hud-right">
+          <div id="scoreText">0</div>
+          <div class="sub"><span id="comboText">COMBO x0</span> · <span id="runShards">◆ 0</span></div>
+        </div>
+      </div>
+
+      <section id="menu" class="overlay">
+        <div class="panel menu-panel">
+          <p class="kicker" id="menuKicker">6-WAVE CAMPAIGN</p>
+          <h1 id="menuTitle">Crystal Spire Ascent</h1>
+          <p class="brief" id="menuBrief">Hold the faceted arena through six escalating waves and shatter the Spire Warden.</p>
+          <ol class="waves" id="waveList"></ol>
+          <div class="menu-actions">
+            <button class="primary" id="startBtn" type="button">ENTER ARENA</button>
+            <button class="ghost" id="demoBtn" type="button">WATCH PILOT</button>
+          </div>
+          <p class="controls-hint"><b>Move</b> WASD / left stick · <b>Aim</b> auto, or mouse · <b>Dash</b> Space / Shift / DASH</p>
+          <p class="best" id="bestText"></p>
+        </div>
+      </section>
+
+      <section id="result" class="overlay hidden">
+        <div class="panel result-panel">
+          <p class="kicker" id="resultKicker">CAMPAIGN</p>
+          <h2 id="resultTitle">SPIRE CLEARED</h2>
+          <div class="stars" id="resultStars">◆◆◆</div>
+          <dl class="stats">
+            <div><dt>SCORE</dt><dd id="rScore">0</dd></div>
+            <div><dt>WAVES</dt><dd id="rWaves">0</dd></div>
+            <div><dt>KILLS</dt><dd id="rKills">0</dd></div>
+            <div><dt>SHARDS</dt><dd id="rShards">0</dd></div>
+          </dl>
+          <pre class="share-card" id="shareCard"></pre>
+          <div class="menu-actions">
+            <button class="primary" id="againBtn" type="button">RUN AGAIN</button>
+            <button class="ghost" id="shareBtn" type="button">COPY SHARE CARD</button>
+            <button class="ghost" id="menuBtn" type="button">MENU</button>
+          </div>
+          <p class="best" id="bankText"></p>
+        </div>
+      </section>
+
+      <section id="locker" class="overlay hidden" aria-label="SpireLocker vault">
+        <div class="panel locker-panel">
+          <div class="locker-head">
+            <div>
+              <p class="kicker">UNIFIED CROSS-GAME VAULT · spire_locker_v1</p>
+              <h2>SpireLocker</h2>
+            </div>
+            <button class="ghost small" id="lockerClose" type="button">CLOSE</button>
+          </div>
+          <p class="brief">Anything unlocked in any Spire game appears here. Cosmetics reskin your rider, bolts, trail and badge only — every pack plays with identical stats.</p>
+          <div class="locker-balance">VAULT SHARDS <b id="lockerShards">0</b> <span id="lockerOwned"></span></div>
+          <div class="packs" id="packGrid"></div>
+          <div class="slots" id="slotRow"></div>
+          <p class="fineprint">Preview unlocks are stored locally for this demo build; no payment is processed.</p>
+        </div>
+      </section>
+
+      <div id="banner" class="banner hidden"></div>
+    </main>
+
+    <div id="touchdeck" aria-hidden="false">
+      <div class="stick" id="stick"><span class="knob" id="knob"></span><em>MOVE</em></div>
+      <div class="touch-mid">
+        <span id="touchHint">AUTO-AIM · DRAG RIGHT SIDE TO AIM</span>
+      </div>
+      <button class="dashbtn" id="dashBtn" type="button">DASH</button>
+    </div>
+
+    <footer id="footer">
+      <span>SPIREBLAST · FORGEKIT</span>
+      <span id="footerMode">CAMPAIGN · 6 WAVES</span>
+      <span id="revPill">REV 0</span>
+    </footer>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

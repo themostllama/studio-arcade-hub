@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>VortexBreak — Curved Magnetic Paddle &amp; Vortex Brick-Breaker</title>
+  <meta name="description" content="Bend the ball around cyan vortex gravity-well bricks with curve-ball spin off a curved magnetic paddle, then crack the wall with multiball." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230d1014'/%3E%3Ccircle cx='16' cy='13' r='8' fill='none' stroke='%2322e5ff' stroke-width='2'/%3E%3Ccircle cx='16' cy='13' r='3' fill='%2322e5ff'/%3E%3Cpath d='M6 26 Q16 20 26 26' fill='none' stroke='%23f5b841' stroke-width='3'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app" class="cabinet">
+    <div class="cab-screw tl" aria-hidden="true"></div>
+    <div class="cab-screw tr" aria-hidden="true"></div>
+    <div class="cab-screw bl" aria-hidden="true"></div>
+    <div class="cab-screw br" aria-hidden="true"></div>
+    <header class="marquee">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1>VORTEX<span>BREAK</span></h1>
+          <p class="brand-sub">VB-88 MAGNETIC ARCADE · CABINET 04</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="campaign" class="mode active">Campaign</button>
+        <button type="button" data-mode="daily" class="mode">Daily Wall</button>
+        <button type="button" data-mode="endless" class="mode">Endless Arcade</button>
+      </nav>
+      <div class="head-tools">
+        <span id="streak-pill" class="pill">STREAK 0</span>
+        <span id="revision-pill" class="pill">REV 0</span>
+        <button type="button" id="btn-mute" class="tool" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="cab-body">
+      <aside class="rail rail-left">
+        <div id="campaign-panel" class="plate">
+          <div class="plate-label">8-CHAMBER CAMPAIGN</div>
+          <ol id="chamber-list" class="chamber-list"></ol>
+        </div>
+        <div id="daily-panel" class="plate hidden">
+          <div class="plate-label">DAILY WALL · UTC</div>
+          <div id="daily-date" class="big-mono">----</div>
+          <p class="brief">One seeded vortex wall per UTC day, identical for every player. Clear it and copy your share card.</p>
+          <button type="button" id="btn-share" class="tool accent wide">COPY SHARE CARD</button>
+          <pre id="share-card" class="share-card">Share card appears after the run.</pre>
+        </div>
+        <div id="endless-panel" class="plate hidden">
+          <div class="plate-label">ENDLESS ARCADE</div>
+          <p class="brief">Escalating vortex walls. Each cleared wave feeds the next, faster and denser.</p>
+          <div class="plate-label">BEST RUNS</div>
+          <ol id="board" class="board"></ol>
+        </div>
+        <div class="plate controls-help">
+          <div class="plate-label">CONTROLS</div>
+          <ul class="keys">
+            <li><kbd>MOUSE</kbd> / <kbd>DRAG</kbd> move paddle</li>
+            <li><kbd>←</kbd><kbd>→</kbd> / <kbd>A</kbd><kbd>D</kbd> nudge</li>
+            <li><kbd>CLICK</kbd> / <kbd>SPACE</kbd> launch</li>
+            <li><kbd>HOLD</kbd> magnet catch (when charged)</li>
+          </ul>
+        </div>
+      </aside>
+
+      <section class="stage-col">
+        <div class="crt-head mono">
+          <span id="level-name">01 IGNITION BAY</span>
+          <span id="level-brief" class="crt-brief"></span>
+        </div>
+        <div class="crt" id="stage">
+          <canvas id="field" aria-label="VortexBreak playfield"></canvas>
+          <div id="overlay" class="overlay">
+            <div class="overlay-card">
+              <div class="overlay-kicker mono" id="ov-kicker">VB-88 · INSERT COIN</div>
+              <h2 id="ov-title">VORTEXBREAK</h2>
+              <p id="ov-text">Curve the ball off the magnetic cup. Cyan vortex bricks bend every shot.</p>
+              <div id="ov-stars" class="ov-stars"></div>
+              <div class="overlay-actions">
+                <button type="button" id="btn-start" class="tool accent big">START</button>
+                <button type="button" id="btn-next" class="tool big hidden">NEXT CHAMBER</button>
+              </div>
+            </div>
+          </div>
+          <div id="banner" class="banner mono hidden"></div>
+        </div>
+        <div class="deck">
+          <button type="button" id="btn-restart" class="tool">RESTART</button>
+          <button type="button" id="btn-pause" class="tool">PAUSE</button>
+          <button type="button" id="btn-demo" class="tool" aria-pressed="false">DEMO PILOT</button>
+          <button type="button" id="btn-launch" class="tool accent">LAUNCH</button>
+        </div>
+        <div class="mobile-modes" id="mobile-chambers"></div>
+      </section>
+
+      <aside class="rail rail-right">
+        <div class="plate-label">CABINET TELEMETRY</div>
+        <div class="score-block">
+          <span class="plate-label">SCORE</span>
+          <div id="stat-score" class="score-digits">000000</div>
+        </div>
+        <div class="lives-row mono"><span>BALLS</span><span id="stat-lives" class="lives">●●●</span></div>
+        <dl class="stats">
+          <div><dt>COMBO</dt><dd id="stat-combo">x0</dd></div>
+          <div><dt>BEST COMBO</dt><dd id="stat-maxcombo">x0</dd></div>
+          <div><dt>BRICKS</dt><dd id="stat-bricks">0</dd></div>
+          <div><dt>SPIN</dt><dd id="stat-spin">0.0</dd></div>
+          <div><dt>MULTIBALL</dt><dd id="stat-multi">x0</dd></div>
+          <div><dt>VORTEX HITS</dt><dd id="stat-vortex">0</dd></div>
+          <div><dt>MAGNET</dt><dd id="stat-magnet">—</dd></div>
+          <div><dt>TIME</dt><dd id="stat-time">0.0s</dd></div>
+          <div><dt>STARS</dt><dd id="stat-stars">☆☆☆</dd></div>
+        </dl>
+        <div class="plate-label">BRICK LEGEND</div>
+        <ul class="legend mono">
+          <li><i class="lg brass"></i>BRASS PLATE · 1 HIT</li>
+          <li><i class="lg gunmetal"></i>GUNMETAL · 2 HITS</li>
+          <li><i class="lg armor"></i>CRIMSON ARMOR · 3 HITS</li>
+          <li><i class="lg vortex"></i>VORTEX WELL · BENDS BALL</li>
+          <li><i class="lg multi"></i>MULTIBALL CAPSULE</li>
+          <li><i class="lg spin"></i>SPIN BRICK · CURVE SHOT</li>
+          <li><i class="lg anchor"></i>RIVETED ANCHOR</li>
+        </ul>
+      </aside>
+    </main>
+
+    <footer class="status-strip mono">
+      <span id="status-line">CABINET STANDBY · PRESS START</span>
+      <span id="rating-line">PAR —</span>
+    </footer>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

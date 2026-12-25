@@ -1,0 +1,99 @@
+:root {
+  --fk-bg: #071e16;
+  --fk-surface: #0a2a1e;
+  --fk-panel: #0c3123;
+  --fk-border: #1d5a40;
+  --fk-text: #f4fff8;
+  --fk-muted: #9ecbb4;
+  --fk-accent: #f5c542;
+  --fk-accent-2: #5effb0;
+  --fk-radius: 2px;
+  --fk-font-mono: "IBM Plex Mono", "SFMono-Regular", ui-monospace, Menlo, monospace;
+  --silk: #f7f7f2;
+  --copper: #d4894a;
+  --mask: #071e16;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--mask); color: var(--fk-text); font-family: var(--fk-font-mono); }
+body {
+  background-color: #071e16;
+  background-image:
+    linear-gradient(rgba(94, 255, 176, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(94, 255, 176, 0.035) 1px, transparent 1px);
+  background-size: 28px 28px;
+  overflow: hidden;
+}
+button { font-family: inherit; cursor: pointer; }
+.shell { height: 100vh; display: flex; flex-direction: column; padding: 10px 14px 12px; gap: 8px; }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid #1d5a40; padding-bottom: 8px; }
+.brand { display: flex; gap: 10px; align-items: center; }
+.brand-mark { width: 28px; height: 28px; border: 2px solid #f5c542; background: #0a2a1e; position: relative; }
+.brand-mark::after { content: ""; position: absolute; left: 4px; right: 4px; top: 12px; height: 3px; background: #5effb0; box-shadow: 0 0 8px #5effb0; }
+h1 { margin: 0; font-size: 20px; letter-spacing: 0.16em; color: #f5c542; font-weight: 700; }
+.sub { margin: 0; font-size: 10px; letter-spacing: 0.22em; color: var(--silk); }
+.modes { display: flex; gap: 6px; }
+.mode, .btn, .pill { background: #0a2a1e; color: var(--silk); border: 1px solid #2a6b4c; padding: 6px 10px; letter-spacing: 0.06em; font-size: 12px; }
+.mode.active { border-color: #f5c542; color: #f5c542; box-shadow: inset 0 -2px 0 #f5c542; }
+.top-actions { display: flex; gap: 6px; }
+.pill { font-size: 11px; }
+.layout { flex: 1; min-height: 0; display: grid; grid-template-columns: 230px minmax(0, 1fr) 240px; gap: 10px; }
+.panel { background: #0a261c; border: 1px solid #1d5a40; padding: 8px; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 8px; }
+.panel-head { display: flex; justify-content: space-between; font-size: 11px; letter-spacing: 0.14em; color: #f5c542; border-bottom: 1px dashed #2a6b4c; padding-bottom: 4px; }
+.challenge-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.challenge-list button { width: 100%; text-align: left; background: #071e16; color: var(--silk); border: 1px solid #1d5a40; padding: 6px 8px; font-size: 12px; display: flex; justify-content: space-between; gap: 6px; }
+.challenge-list button.active { border-color: #5effb0; color: #5effb0; }
+.challenge-list .stars { color: #f5c542; letter-spacing: 1px; }
+.silk { font-size: 10px; letter-spacing: 0.16em; color: var(--silk); }
+.legend ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; font-size: 12px; color: #d7efe3; }
+.legend li { display: flex; align-items: center; gap: 8px; }
+.sw { width: 18px; height: 18px; border: 1px solid #f5c542; background: #0c3123; display: inline-block; position: relative; }
+.sw::before, .sw::after { content: ""; position: absolute; background: #d4894a; }
+.sw.straight::before { left: 1px; right: 1px; top: 7px; height: 3px; }
+.sw.elbow::before { left: 7px; top: 1px; width: 3px; height: 9px; }
+.sw.elbow::after { left: 7px; top: 7px; width: 9px; height: 3px; }
+.sw.tee::before { left: 1px; right: 1px; top: 7px; height: 3px; }
+.sw.tee::after { left: 7px; top: 1px; width: 3px; height: 8px; }
+.sw.cross::before { left: 1px; right: 1px; top: 7px; height: 3px; }
+.sw.cross::after { left: 7px; top: 1px; bottom: 1px; width: 3px; background: #f5c542; }
+.sw.block { background: #1a1a1a; border-color: #c9c2a6; }
+.daily-date { font-size: 18px; color: #5effb0; margin: 4px 0; }
+.share-card-preview { white-space: pre-wrap; font-size: 11px; color: #d7efe3; background: #071e16; border: 1px dashed #2a6b4c; padding: 6px; margin: 6px 0 0; min-height: 64px; }
+.stage-wrap { min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.stage-meta { width: 100%; display: flex; justify-content: space-between; font-size: 12px; letter-spacing: 0.08em; color: #f5c542; }
+#status-line { color: #5effb0; }
+.canvas-wrap { flex: 1; min-height: 0; width: 100%; display: flex; justify-content: center; align-items: center; }
+#board { height: 100%; width: 100%; max-width: 100%; background: #071e16; border: 1px solid #1d5a40; display: block; }
+.stats { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.stats div { background: #071e16; border: 1px solid #1d5a40; padding: 6px; }
+.stats dt { font-size: 10px; letter-spacing: 0.14em; color: #9ecbb4; }
+.stats dd { margin: 2px 0 0; font-size: 20px; color: #f5c542; }
+.next-box canvas { width: 100%; height: auto; background: #071e16; border: 1px solid #1d5a40; margin-top: 4px; }
+.help p { margin: 4px 0 0; font-size: 11px; line-height: 1.4; color: #d7efe3; }
+.right-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
+.touch { display: none; gap: 6px; width: 100%; justify-content: center; }
+.touch button { flex: 1; min-height: 44px; background: #0c3123; color: #f5c542; border: 1px solid #f5c542; font-size: 16px; }
+@media (max-width: 860px) {
+  body { overflow: hidden; }
+  .shell { padding: 6px 8px 8px; gap: 6px; height: 100dvh; }
+  .topbar { flex-wrap: wrap; gap: 6px; }
+  h1 { font-size: 16px; }
+  .sub { display: none; }
+  .modes { order: 3; width: 100%; }
+  .mode { flex: 1; padding: 6px 4px; font-size: 11px; }
+  .layout { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr) auto; gap: 6px; }
+  .panel.left { order: 0; padding: 6px; }
+  .challenge-list { flex-direction: row; flex-wrap: wrap; }
+  .challenge-list li { flex: 1 1 22%; }
+  .challenge-list button { font-size: 10px; padding: 4px; }
+  .legend { display: none; }
+  .panel.right { order: 3; }
+  .stats { grid-template-columns: repeat(6, 1fr); }
+  .stats dd { font-size: 14px; }
+  .next-box, .help { display: none; }
+  .right-actions { margin-top: 0; }
+  .touch { display: flex; }
+  .stage-wrap { min-height: 0; }
+  .daily-box { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .share-card-preview { display: none; }
+  .stage-meta { font-size: 10px; }
+}

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>ChromaShift — Environmental Color Puzzle Platformer</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23f4f0e8'/%3E%3Cpath d='M4 24 L16 6 L28 24 Z' fill='%23ffb703'/%3E%3Ccircle cx='10' cy='22' r='5' fill='%23ff4f5e'/%3E%3Ccircle cx='22' cy='22' r='5' fill='%232589ff'/%3E%3Ccircle cx='16' cy='15' r='4.5' fill='%2310d97d'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="top">
+      <div class="brand">
+        <span class="prism" aria-hidden="true"></span>
+        <div>
+          <h1>CHROMA<span>SHIFT</span></h1>
+          <p class="sub">SUNLIT COLOR GALLERY · PAINT THE ROOM, SHIFT THE WORLD</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="campaign" class="mode active">Color Campaign</button>
+        <button type="button" data-mode="daily" class="mode">Daily Palette</button>
+        <button type="button" data-mode="speedrun" class="mode">Speedrun Prism</button>
+      </nav>
+      <div class="tools">
+        <span id="revision-pill" class="pill">REV 0</span>
+        <button type="button" id="btn-mute" class="tool" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <aside class="rail rail-left">
+        <div class="rail-label">GALLERY ROOMS</div>
+        <ol id="room-list" class="rooms"></ol>
+        <div class="rail-label">COLOR RULES</div>
+        <ul class="rules">
+          <li><i class="sw coral"></i><b>Coral</b> super-bounce spring</li>
+          <li><i class="sw cobalt"></i><b>Cobalt</b> ice slide · phase bridges</li>
+          <li><i class="sw marigold"></i><b>Marigold</b> gates &amp; lifts powered</li>
+          <li><i class="sw emerald"></i><b>Emerald</b> vines · absorbs spikes</li>
+        </ul>
+      </aside>
+
+      <section class="stage">
+        <div class="stage-meta">
+          <div>
+            <div id="room-kicker" class="kicker">ROOM 01</div>
+            <h2 id="room-name">First Wash</h2>
+          </div>
+          <p id="room-brief" class="brief"></p>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="gallery" width="1280" height="720" aria-label="ChromaShift gallery"></canvas>
+          <div id="banner" class="banner" hidden></div>
+        </div>
+        <div class="controls">
+          <button type="button" id="btn-reset" class="tool">RESET ROOM</button>
+          <button type="button" id="btn-hint" class="tool hint-btn">PALETTE HINT</button>
+          <span class="mono readout" id="shift-readout">SHIFTS 0 / PAR 0</span>
+        </div>
+      </section>
+
+      <aside class="rail rail-right">
+        <div class="rail-label">CHROMA SPLASH</div>
+        <div class="palette" id="palette">
+          <button type="button" class="swatch coral active" data-color="coral"><span>1</span>CORAL</button>
+          <button type="button" class="swatch cobalt" data-color="cobalt"><span>2</span>COBALT</button>
+          <button type="button" class="swatch marigold" data-color="marigold"><span>3</span>MARIGOLD</button>
+          <button type="button" class="swatch emerald" data-color="emerald"><span>4</span>EMERALD</button>
+        </div>
+        <dl class="stats">
+          <div><dt>SHIFTS</dt><dd id="stat-shifts">0</dd></div>
+          <div><dt>PAR</dt><dd id="stat-par">0</dd></div>
+          <div><dt>TIME</dt><dd id="stat-time">0.0</dd></div>
+          <div><dt>AMBIENT</dt><dd id="stat-ambient">CHALK</dd></div>
+          <div><dt>STARS</dt><dd id="stat-stars">☆☆☆</dd></div>
+          <div><dt>BEST</dt><dd id="stat-best">—</dd></div>
+        </dl>
+        <pre id="share-card" class="share" hidden></pre>
+      </aside>
+    </main>
+
+    <div class="touch" id="touch" aria-label="Touch controls">
+      <div class="touch-move">
+        <button type="button" data-hold="left" aria-label="Move left">◀</button>
+        <button type="button" data-hold="right" aria-label="Move right">▶</button>
+        <button type="button" data-hold="up" aria-label="Climb">▲</button>
+      </div>
+      <div class="touch-colors">
+        <button type="button" data-splash="coral" class="coral">1</button>
+        <button type="button" data-splash="cobalt" class="cobalt">2</button>
+        <button type="button" data-splash="marigold" class="marigold">3</button>
+        <button type="button" data-splash="emerald" class="emerald">4</button>
+      </div>
+      <button type="button" class="touch-jump" data-hold="jump">JUMP</button>
+    </div>
+
+    <footer class="status-strip">
+      <span class="mono" id="status-line">A/D OR ARROWS MOVE · SPACE JUMP · 1–4 OR TAP A SURFACE TO SPLASH COLOR · W CLIMBS VINES</span>
+      <span class="mono" id="portal-line">PORTAL AWAITS</span>
+    </footer>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

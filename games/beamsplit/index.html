@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>BeamSplit — Polarized Laser Collider Puzzle</title>
+  <meta name="description" content="Rotate deflectors, splitters and filters to route teal and amber polarized laser beams into every receiver crystal." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b0f14'/%3E%3Cpath d='M2 22h12V8' stroke='%2314f1d9' stroke-width='2.4' fill='none'/%3E%3Cpath d='M14 22h16' stroke='%23ffb703' stroke-width='2.4'/%3E%3Cpath d='M9 27L19 17' stroke='%23d7e3ea' stroke-width='2'/%3E%3Cpath d='M14 8l4-4 4 4-4 4z' fill='none' stroke='%2314f1d9' stroke-width='1.6'/%3E%3Ccircle cx='27' cy='22' r='2.4' fill='%23ffb703'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1>BEAM<span>SPLIT</span></h1>
+          <p class="brand-sub">COLLIDER OPTICS · POLARIZED H/V ROUTING</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="campaign" class="mode active">8-Beamline Campaign</button>
+        <button type="button" data-mode="daily" class="mode">Daily Collider</button>
+        <button type="button" data-mode="endless" class="mode">Endless Optics</button>
+      </nav>
+      <div class="head-tools">
+        <span id="revision-pill" class="pill">REV 0</span>
+        <button type="button" id="btn-mute" class="tool" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <aside class="rail rail-left">
+        <div id="campaign-panel">
+          <div class="rail-label">BEAMLINES</div>
+          <ol id="level-list" class="level-list"></ol>
+        </div>
+        <div id="daily-panel" class="side-panel" hidden>
+          <div class="rail-label">DAILY COLLIDER · UTC</div>
+          <p id="daily-date" class="mono"></p>
+          <p id="daily-streak" class="mono">STREAK 0</p>
+          <pre id="share-card" class="share-card">Lock every crystal in today's collider to print a share card.</pre>
+          <button type="button" id="btn-share" class="tool wide">COPY SHARE CARD</button>
+        </div>
+        <div id="endless-panel" class="side-panel" hidden>
+          <div class="rail-label">ENDLESS OPTICS</div>
+          <p id="endless-round" class="mono">COLLIDER 01</p>
+          <p id="endless-best" class="mono">LOCKED 0</p>
+          <p class="hint">Each lock-in deepens the next collider, up to 9×9.</p>
+          <button type="button" id="btn-next-round" class="tool wide" hidden>NEXT COLLIDER</button>
+        </div>
+        <div class="rail-label legend-label">OPTICS KEY</div>
+        <ul class="legend">
+          <li><i class="lg lg-emit-h"></i>Teal emitter · H-pol</li>
+          <li><i class="lg lg-emit-v"></i>Amber emitter · V-pol</li>
+          <li><i class="lg lg-mirror"></i>90° deflector · tap to flip</li>
+          <li><i class="lg lg-split"></i>Splitter · straight + side</li>
+          <li><i class="lg lg-filter"></i>Filter · passes one pol</li>
+          <li><i class="lg lg-recv"></i>Receiver crystal</li>
+        </ul>
+      </aside>
+
+      <section class="stage">
+        <div class="stage-meta">
+          <div>
+            <div id="board-kicker" class="kicker">BEAMLINE 01 · 7×7</div>
+            <h2 id="board-name">Injection Line</h2>
+          </div>
+          <p id="board-brief" class="brief"></p>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="collider" width="720" height="720" aria-label="Collider optics grid"></canvas>
+          <div id="banner" class="banner" hidden></div>
+        </div>
+        <div class="controls">
+          <button type="button" id="btn-undo" class="tool">UNDO</button>
+          <button type="button" id="btn-reset" class="tool">RESET</button>
+          <button type="button" id="btn-hint" class="tool hint-btn">BEAM HINT</button>
+          <span class="mono readout" id="move-readout">ROT 0 / PAR 0</span>
+        </div>
+      </section>
+
+      <aside class="rail rail-right">
+        <div class="rail-label">TELEMETRY</div>
+        <div class="stats">
+          <div><span>CRYSTALS LOCKED</span><b id="stat-locked">0 / 0</b></div>
+          <div><span>CONFLICTS</span><b id="stat-conflicts">0</b></div>
+          <div><span>ROTATIONS</span><b id="stat-moves">0</b></div>
+          <div><span>PAR</span><b id="stat-par">0</b></div>
+        </div>
+        <div class="rail-label">RECEIVERS</div>
+        <ul id="receiver-list" class="receivers"></ul>
+        <div class="rail-label">RUN LOG</div>
+        <ol id="run-log" class="run-log mono"><li>Collider armed. Tap an optic mount to rotate it.</li></ol>
+      </aside>
+    </main>
+
+    <footer class="status-strip mono">
+      <span id="status-mode">MODE CAMPAIGN</span>
+      <span id="status-grid">GRID 7×7</span>
+      <span id="status-seed">SEED —</span>
+      <span id="status-lock">BEAM STATUS: ROUTING</span>
+      <span>RULES-BASED GENERATOR · VERIFIED SOLVABLE</span>
+    </footer>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

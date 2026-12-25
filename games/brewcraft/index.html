@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>BrewCraft — Specialty Espresso &amp; Pour-Over Barista Sim</title>
+  <meta name="description" content="Dial grind, tamp and 90–96 °C water, then stop the espresso inside the 27–32 second sweet spot on a walnut and copper cafe bar." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23181310'/%3E%3Cpath d='M8 12h13v7a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6z' fill='%23f4efe4'/%3E%3Cpath d='M21 14h2a3 3 0 0 1 0 6h-2' fill='none' stroke='%23d4743b' stroke-width='2'/%3E%3Cpath d='M12 9c0-2 2-2 2-4M17 9c0-2 2-2 2-4' stroke='%23eab308' stroke-width='1.5' fill='none'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app" class="cafe">
+    <header class="bar-top">
+      <div class="brand">
+        <span class="brand-cup" aria-hidden="true"></span>
+        <div>
+          <h1>Brew<span>Craft</span></h1>
+          <p class="brand-sub">WALNUT &amp; COPPER ESPRESSO BAR · EST. SHIFT 01</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="campaign" class="mode active">Cafe Campaign</button>
+        <button type="button" data-mode="daily" class="mode">Daily Roast</button>
+        <button type="button" data-mode="endless" class="mode">Endless Rush</button>
+      </nav>
+      <div class="head-tools">
+        <span id="streak-pill" class="pill">STREAK 0</span>
+        <span id="revision-pill" class="pill">REV 0</span>
+        <button type="button" id="btn-mute" class="tool" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="bar-body">
+      <aside class="rail rail-left">
+        <section id="campaign-panel" class="board-card">
+          <div class="card-label">6-SHIFT CAFE CAMPAIGN</div>
+          <ol id="shift-list" class="shift-list"></ol>
+        </section>
+        <section id="daily-panel" class="board-card hidden">
+          <div class="card-label">DAILY ROAST · UTC</div>
+          <div id="daily-date" class="big-mono">----</div>
+          <p class="brief">Six seeded tickets, the same for every barista today.</p>
+          <button type="button" id="btn-share" class="tool accent wide">COPY SHARE CARD</button>
+          <pre id="share-card" class="share-card">Share card appears after the roast.</pre>
+        </section>
+        <section id="endless-panel" class="board-card hidden">
+          <div class="card-label">ENDLESS RUSH</div>
+          <p class="brief">Tickets keep coming and patience shrinks. Three walked guests closes the bar.</p>
+          <div class="card-label">BEST RUSHES</div>
+          <ol id="board" class="board"></ol>
+        </section>
+        <section class="board-card ticket-card">
+          <div class="card-label">ORDER TICKET</div>
+          <div class="ticket" id="ticket">
+            <div class="ticket-guest" id="tk-guest">—</div>
+            <div class="ticket-drink" id="tk-drink">Espresso</div>
+            <dl class="ticket-specs">
+              <div><dt>BEAN</dt><dd id="tk-bean">—</dd></div>
+              <div><dt>DOSE</dt><dd id="tk-dose">18 g</dd></div>
+              <div><dt>RATIO</dt><dd id="tk-ratio">1:2</dd></div>
+              <div><dt>TARGET</dt><dd id="tk-target">36 g</dd></div>
+            </dl>
+            <p class="ticket-note" id="tk-note"></p>
+          </div>
+          <div class="queue" id="queue" aria-label="Upcoming tickets"></div>
+        </section>
+      </aside>
+
+      <section class="stage-col">
+        <div class="stage-head">
+          <span id="shift-name">SHIFT 01 · DAWN OPEN</span>
+          <span id="shift-brief" class="stage-brief"></span>
+        </div>
+        <div class="stage" id="stage">
+          <canvas id="field" aria-label="BrewCraft cafe bar"></canvas>
+          <div id="overlay" class="overlay">
+            <div class="overlay-card">
+              <div class="overlay-kicker" id="ov-kicker">OPENING THE BAR</div>
+              <h2 id="ov-title">BrewCraft</h2>
+              <p id="ov-text">Dial the grind, tamp the puck, set the kettle, and stop the shot in the sweet spot.</p>
+              <div id="ov-stars" class="ov-stars"></div>
+              <div id="ov-cups" class="ov-cups"></div>
+              <div class="overlay-actions">
+                <button type="button" id="btn-start" class="tool accent big">OPEN BAR</button>
+                <button type="button" id="btn-next" class="tool big hidden">NEXT SHIFT</button>
+                <button type="button" id="btn-gear" class="tool big hidden">GEAR FEATURED IN THIS CAFE</button>
+              </div>
+            </div>
+          </div>
+          <div id="banner" class="banner hidden"></div>
+        </div>
+
+        <div class="controls" id="controls">
+          <div class="dial-block">
+            <div class="dial-head"><span>GRIND</span><output id="out-grind">12.0</output></div>
+            <div class="dial-row">
+              <button type="button" class="step" data-step="grind" data-dir="-1" aria-label="Finer grind">−</button>
+              <input type="range" id="rng-grind" min="1" max="40" step="0.1" value="12" aria-label="Grind size" />
+              <button type="button" class="step" data-step="grind" data-dir="1" aria-label="Coarser grind">+</button>
+            </div>
+            <div class="dial-scale"><span>FINE</span><span>COARSE</span></div>
+          </div>
+          <div class="dial-block" id="tamp-block">
+            <div class="dial-head"><span>TAMP</span><output id="out-tamp">15 lb</output></div>
+            <button type="button" id="btn-tamp" class="tamp-btn">HOLD TO TAMP</button>
+            <div class="meter"><i id="tamp-fill"></i><b class="meter-mark" style="left:75%"></b></div>
+            <div class="dial-scale"><span>0 lb</span><span>30 lb</span><span>40 lb</span></div>
+          </div>
+          <div class="dial-block">
+            <div class="dial-head"><span>WATER</span><output id="out-temp">90.0 °C</output></div>
+            <div class="dial-row">
+              <button type="button" class="step" data-step="temp" data-dir="-1" aria-label="Cooler water">−</button>
+              <input type="range" id="rng-temp" min="86" max="99" step="0.5" value="90" aria-label="Water temperature" />
+              <button type="button" class="step" data-step="temp" data-dir="1" aria-label="Hotter water">+</button>
+            </div>
+            <div class="dial-scale"><span>86°</span><span class="band">90–96 °C</span><span>99°</span></div>
+          </div>
+          <div class="action-block">
+            <button type="button" id="btn-brew" class="tool accent big wide">PULL SHOT</button>
+            <button type="button" id="btn-stop" class="tool big wide" disabled>STOP SHOT</button>
+            <button type="button" id="btn-serve" class="tool big wide" disabled>SERVE</button>
+          </div>
+        </div>
+        <div class="deck">
+          <button type="button" id="btn-restart" class="tool">RESTART SHIFT</button>
+          <button type="button" id="btn-demo" class="tool" aria-pressed="false">DEMO BARISTA</button>
+          <span class="hint" id="hint">Space pulls or stops the shot · ← → grind · ↑ ↓ temp · T tamp</span>
+        </div>
+        <div class="mobile-shifts" id="mobile-shifts"></div>
+      </section>
+
+      <aside class="rail rail-right">
+        <div class="card-label">BAR TELEMETRY</div>
+        <div class="gauge-row">
+          <div class="gauge">
+            <span class="card-label">SHOT TIMER</span>
+            <div id="stat-timer" class="digits">00.0</div>
+            <div class="sweet" id="sweet-label">SWEET 27–32 s</div>
+          </div>
+          <div class="gauge">
+            <span class="card-label">SCALE</span>
+            <div id="stat-scale" class="digits">0.0 g</div>
+            <div class="sweet" id="ratio-label">RATIO 1:0.0</div>
+          </div>
+        </div>
+        <dl class="stats">
+          <div><dt>SCORE</dt><dd id="stat-score">0</dd></div>
+          <div><dt>AVG CUP</dt><dd id="stat-avg">—</dd></div>
+          <div><dt>COMBO</dt><dd id="stat-combo">x0</dd></div>
+          <div><dt>CUPS</dt><dd id="stat-cups">0/0</dd></div>
+          <div><dt>STRIKES</dt><dd id="stat-strikes">○○○</dd></div>
+          <div><dt>PATIENCE</dt><dd id="stat-patience">—</dd></div>
+        </dl>
+        <div class="card-label">CUP LOG</div>
+        <ol id="cup-log" class="cup-log"><li class="empty">No cups served yet.</li></ol>
+        <div class="card-label">EXTRACTION GUIDE</div>
+        <ul class="guide">
+          <li><i class="sw fast"></i>Under 27 s · sour, thin</li>
+          <li><i class="sw sweet"></i>27–32 s · sweet spot</li>
+          <li><i class="sw slow"></i>Over 32 s · bitter</li>
+          <li><i class="sw pour"></i>Pour-over · 2:30–3:30</li>
+        </ul>
+      </aside>
+    </main>
+
+    <footer class="status-strip">
+      <span id="status-line">BAR CLOSED · PRESS OPEN BAR</span>
+      <span id="rating-line">WALNUT BAR · COPPER GROUP</span>
+    </footer>
+  </div>
+
+  <div id="gear-drawer" class="gear-drawer hidden" role="dialog" aria-modal="false" aria-labelledby="gear-title">
+    <div class="gear-head">
+      <h2 id="gear-title">Gear Featured in This Cafe</h2>
+      <button type="button" id="btn-gear-close" class="tool" aria-label="Close gear drawer">CLOSE</button>
+    </div>
+    <p class="ftc" id="ftc-disclosure">Affiliate link placeholder — optional, never required to play</p>
+    <div class="gear-slots">
+      <article class="gear-slot" data-slot="grinder">
+        <div class="gear-art grinder" aria-hidden="true"></div>
+        <h3>Burr Grinder</h3>
+        <p>Stepped espresso burrs for repeatable grind dialing.</p>
+        <span class="placeholder-link">Affiliate link placeholder</span>
+      </article>
+      <article class="gear-slot" data-slot="scale">
+        <div class="gear-art scale" aria-hidden="true"></div>
+        <h3>Brew Scale</h3>
+        <p>0.1 g scale with a shot timer for ratio stops.</p>
+        <span class="placeholder-link">Affiliate link placeholder</span>
+      </article>
+      <article class="gear-slot" data-slot="kettle">
+        <div class="gear-art kettle" aria-hidden="true"></div>
+        <h3>Gooseneck Kettle</h3>
+        <p>Temperature-hold kettle for 90–96 °C pours.</p>
+        <span class="placeholder-link">Affiliate link placeholder</span>
+      </article>
+    </div>
+    <button type="button" id="btn-gear-skip" class="tool wide">NO THANKS · KEEP PLAYING</button>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

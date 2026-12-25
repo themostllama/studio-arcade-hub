@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="StackTower — one-tap precision skyscraper beam stacker with wind-sway physics. Drop sliding steel girders at golden hour." />
+  <title>StackTower — Golden-Hour Beam Stacker</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230f1826'/%3E%3Crect y='22' width='32' height='10' fill='%23e88c51'/%3E%3Crect x='9' y='16' width='14' height='5' fill='%23dce3ec'/%3E%3Crect x='10' y='10' width='12' height='5' fill='%23dce3ec'/%3E%3Crect x='11' y='4' width='10' height='5' fill='%23ffb703'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div class="site" id="app">
+    <header class="mast">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1>STACK<span>TOWER</span></h1>
+          <p class="brand-sub">STRUCTURAL STEEL · GOLDEN HOUR SHIFT</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="campaign" class="mode active">Campaign</button>
+        <button type="button" data-mode="daily" class="mode">Daily Tower</button>
+        <button type="button" data-mode="endless" class="mode">Endless</button>
+      </nav>
+      <div class="head-tools">
+        <button type="button" id="btn-mute" class="key" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="deck">
+      <aside class="panel panel-left">
+        <div class="panel-label" id="left-label">ARCHITECTURAL CAMPAIGN</div>
+        <ol id="building-list" class="building-list"></ol>
+        <div id="daily-panel" class="subpanel" hidden>
+          <p class="mono big" id="daily-date">----</p>
+          <p class="mono" id="daily-target">TARGET —</p>
+          <p class="mono" id="daily-streak">STREAK 0</p>
+          <pre id="share-card" class="share-card">Top out today's tower to print a share card.</pre>
+          <button type="button" id="btn-share" class="key wide">COPY SHARE CARD</button>
+        </div>
+        <div id="endless-panel" class="subpanel" hidden>
+          <p class="mono big">ENDLESS SKYLINE</p>
+          <p class="hint">No target. The crane accelerates and the wind climbs with every floor.</p>
+          <p class="mono" id="endless-best">BEST 0 FLOORS</p>
+        </div>
+        <div class="plate" aria-hidden="true">
+          <span>DWG ST-06</span>
+          <span>REV C · WIND LOAD</span>
+        </div>
+      </aside>
+
+      <section class="stage" id="stage">
+        <div class="stage-meta">
+          <div>
+            <div class="kicker" id="mode-kicker">BUILDING 01</div>
+            <h2 id="mode-title">Harbor Loft</h2>
+          </div>
+          <p class="brief" id="mode-brief"></p>
+        </div>
+        <div class="site-bezel">
+          <div class="bezel-top mono"><span id="crane-readout">CRANE 01</span><span id="floor-readout">FLOOR 0</span><span id="wind-readout">WIND ▸</span></div>
+          <canvas id="sky" width="480" height="640" aria-label="StackTower construction site"></canvas>
+          <div id="banner" class="banner" hidden></div>
+        </div>
+        <div class="transport">
+          <button type="button" id="btn-drop" class="drop-key">DROP GIRDER <small>TAP / SPACE</small></button>
+          <button type="button" id="btn-restart" class="key">RESTART</button>
+        </div>
+      </section>
+
+      <aside class="panel panel-right">
+        <div class="panel-label">SITE LEDGER</div>
+        <dl class="stats">
+          <div><dt>SCORE</dt><dd id="stat-score">0</dd></div>
+          <div><dt>FLOORS</dt><dd id="stat-floors">0</dd></div>
+          <div><dt>PERFECT</dt><dd id="stat-perfect">0</dd></div>
+          <div><dt>BEST</dt><dd id="stat-best">0</dd></div>
+        </dl>
+        <div class="panel-label">PERFECT STREAK</div>
+        <div class="streak-lamps" id="streak-lamps" aria-label="Perfect streak lamps"><i></i><i></i><i></i></div>
+        <p class="hint" id="streak-hint">3 perfects in a row widen the beam.</p>
+        <div class="panel-label">WIND SWAY</div>
+        <div class="wind-gauge"><i id="wind-needle"></i></div>
+        <div class="goal">
+          <div class="panel-label" id="goal-label">TARGET HEIGHT</div>
+          <div class="goal-bar"><i id="goal-fill"></i></div>
+          <p class="mono" id="goal-text">0 / 10</p>
+        </div>
+        <div class="legend">
+          <span><i class="sw sw-steel"></i>BRUSHED STEEL GIRDER</span>
+          <span><i class="sw sw-perfect"></i>PERFECT DROP</span>
+          <span><i class="sw sw-slice"></i>SHEARED OVERHANG</span>
+        </div>
+        <p class="keys-hint mono">TAP · CLICK · SPACE TO DROP</p>
+      </aside>
+    </main>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="GearStack — drop meshing brass gears into a watchcase well and link the mainspring to the escapement." />
+  <title>GearStack — Clockwork Meshing Puzzle</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%2311151c'/%3E%3Cg fill='%23d9a441'%3E%3Ccircle cx='12' cy='13' r='7'/%3E%3Crect x='10.5' y='3.5' width='3' height='19'/%3E%3Crect x='2.5' y='11.5' width='19' height='3'/%3E%3C/g%3E%3Ccircle cx='12' cy='13' r='2.6' fill='%23e11d48'/%3E%3Cg fill='%23b8862f'%3E%3Ccircle cx='23' cy='23' r='5'/%3E%3C/g%3E%3Ccircle cx='23' cy='23' r='1.8' fill='%233b82f6'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="plate-head">
+      <div class="brand">
+        <span class="brand-gear" aria-hidden="true"></span>
+        <div>
+          <h1>GEAR<span>STACK</span></h1>
+          <p class="brand-sub">CALIBRE GS-01 · 17 JEWELS · MESHING TRAIN</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="caliber" class="mode active">Caliber Challenges</button>
+        <button type="button" data-mode="daily" class="mode">Daily Movement</button>
+        <button type="button" data-mode="endless" class="mode">Endless Mainspring</button>
+      </nav>
+      <div class="head-tools">
+        <span id="revision-pill" class="pill">REV 0</span>
+        <button type="button" id="btn-mute" class="tool" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="movement">
+      <aside class="rail rail-left">
+        <div id="caliber-panel">
+          <div class="rail-label">CALIBER CHALLENGES</div>
+          <ol id="caliber-list" class="caliber-list"></ol>
+        </div>
+        <div id="daily-panel" hidden>
+          <div class="rail-label">DAILY MOVEMENT</div>
+          <p id="daily-date" class="mono"></p>
+          <p id="daily-streak" class="mono">STREAK 0</p>
+          <p class="hint">Same UTC date, same movement for everyone. Solver-verified.</p>
+        </div>
+        <div id="endless-panel" hidden>
+          <div class="rail-label">ENDLESS MAINSPRING</div>
+          <p class="hint">Seeded gear queue. Keep the train running until the well tops out.</p>
+          <label class="mono seed-label">SEED <input id="seed-input" maxlength="24" value="mainspring" /></label>
+          <button type="button" id="btn-reseed" class="tool wide">WIND NEW SEED</button>
+        </div>
+        <div class="legend">
+          <div class="rail-label">GEAR TRAIN</div>
+          <ul>
+            <li><i class="sw drive"></i>Drive cog · conductor</li>
+            <li><i class="sw idler"></i>Idler · small conductor</li>
+            <li><i class="sw clutch"></i>Clutch · slips on clutch</li>
+            <li><i class="sw lock"></i>Escapement lock · +150</li>
+            <li><i class="sw jam"></i>Jammed odd cycle · locked</li>
+          </ul>
+        </div>
+      </aside>
+
+      <section class="stage">
+        <div class="stage-meta">
+          <div>
+            <div id="board-kicker" class="kicker">CALIBER CHALLENGE</div>
+            <h2 id="board-name">Cal. 101 · Open Barrel</h2>
+          </div>
+          <p id="board-brief" class="brief">Link the left mainspring pinion to the right escapement. Meshed trains spin CW/CCW and shatter.</p>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="well" width="760" height="640" aria-label="Watchcase gear well"></canvas>
+          <div id="banner" class="banner" hidden></div>
+        </div>
+        <div class="controls">
+          <button type="button" id="btn-left" class="tool pad" aria-label="Move left">◀</button>
+          <button type="button" id="btn-drop" class="drop">DROP GEAR</button>
+          <button type="button" id="btn-right" class="tool pad" aria-label="Move right">▶</button>
+          <button type="button" id="btn-hint" class="tool">TRAIN HINT</button>
+          <button type="button" id="btn-reset" class="tool">REWIND</button>
+        </div>
+      </section>
+
+      <aside class="rail rail-right">
+        <div class="rail-label">NEXT GEARS</div>
+        <canvas id="queue" width="250" height="84" aria-label="Next gear queue"></canvas>
+        <dl class="stats">
+          <div><dt>TORQUE</dt><dd id="stat-score">0</dd></div>
+          <div><dt>CLEARS</dt><dd id="stat-clears">0 / 1</dd></div>
+          <div><dt>PIECES</dt><dd id="stat-pieces">0</dd></div>
+          <div><dt>MAX COMBO</dt><dd id="stat-combo">x1</dd></div>
+          <div><dt>JAMS</dt><dd id="stat-jams">0</dd></div>
+          <div><dt>BEST</dt><dd id="stat-best">—</dd></div>
+        </dl>
+        <div class="rail-label">SHARE CARD</div>
+        <pre id="share-card" class="share-card">Finish a Daily Movement to mint a torque card.</pre>
+        <button type="button" id="btn-share" class="tool wide">COPY TORQUE CARD</button>
+        <p class="keys mono">← → move · ↓ / SPACE drop · H hint · R rewind · M mute</p>
+      </aside>
+    </main>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

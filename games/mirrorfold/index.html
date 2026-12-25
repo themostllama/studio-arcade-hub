@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="MirrorFold — fold the washi sheet along indigo creases and mirror every sumi ink node onto its vermilion hanko seal." />
+  <title>MirrorFold — Origami Symmetry Puzzle</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f4efe4'/%3E%3Cpath d='M4 4h24v24H4z' fill='none' stroke='%23181a1d' stroke-width='1.5'/%3E%3Cpath d='M16 4v24' stroke='%23274c77' stroke-width='1.5' stroke-dasharray='2 2'/%3E%3Cpath d='M16 4l12 0 0 24-12 0z' fill='%23e6dcc8'/%3E%3Ccircle cx='9' cy='11' r='3' fill='%23181a1d'/%3E%3Crect x='20' y='18' width='6' height='6' fill='none' stroke='%23d63628' stroke-width='1.6'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="mast">
+      <div class="brand">
+        <span class="seal-mark" aria-hidden="true">折</span>
+        <div>
+          <h1>MIRROR<span>FOLD</span></h1>
+          <p class="brand-sub">WASHI CUT-SHEET · SYMMETRY FOLDS</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="campaign" class="mode active">Origami Campaign</button>
+        <button type="button" data-mode="daily" class="mode">Daily Crease</button>
+        <button type="button" data-mode="endless" class="mode">Endless Fold</button>
+      </nav>
+      <div class="head-tools">
+        <span id="revision-pill" class="pill">REV 0</span>
+        <button type="button" id="btn-mute" class="tool" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="bench">
+      <aside class="rail rail-left">
+        <div id="campaign-panel">
+          <div class="rail-label">FOLIO · 8 SHEETS</div>
+          <ol id="sheet-list" class="sheet-list"></ol>
+        </div>
+        <div id="daily-panel" class="side-panel" hidden>
+          <div class="rail-label">DAILY CREASE · UTC</div>
+          <p id="daily-date" class="mono"></p>
+          <p id="daily-streak" class="mono">STREAK 0</p>
+          <pre id="share-card" class="share-card">Solve today's crease to press a share card.</pre>
+          <button type="button" id="btn-share" class="tool wide">COPY SHARE CARD</button>
+        </div>
+        <div id="endless-panel" class="side-panel" hidden>
+          <div class="rail-label">ENDLESS FOLD</div>
+          <p id="endless-round" class="mono">ROUND 1</p>
+          <p id="endless-best" class="mono">CLEARED 0</p>
+          <p class="hint">Each round reverse-unfolds a deeper sheet.</p>
+        </div>
+        <div class="legend">
+          <div class="rail-label">LEGEND</div>
+          <p><span class="lg lg-ink"></span>Sumi ink node</p>
+          <p><span class="lg lg-seal"></span>Vermilion hanko socket</p>
+          <p><span class="lg lg-match"></span>Node seated on seal</p>
+          <p><span class="lg lg-crease"></span>Indigo crease guide</p>
+        </div>
+      </aside>
+
+      <section class="stage">
+        <div class="stage-meta">
+          <div>
+            <div id="sheet-kicker" class="kicker">SHEET 01</div>
+            <h2 id="sheet-name">First Crease</h2>
+          </div>
+          <p id="sheet-brief" class="brief">Drag across an indigo crease to fold that half over. Ink mirrors across the fold.</p>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="sheet" width="900" height="900" aria-label="Origami sheet"></canvas>
+          <div id="banner" class="banner" hidden></div>
+        </div>
+        <div class="controls">
+          <button type="button" id="btn-undo" class="tool">UNDO</button>
+          <button type="button" id="btn-reset" class="tool">RESET</button>
+          <button type="button" id="btn-hint" class="tool">CREASE HINT</button>
+          <button type="button" id="btn-next" class="tool primary" hidden>NEXT SHEET</button>
+        </div>
+      </section>
+
+      <aside class="rail rail-right">
+        <div class="rail-label">FOLD LEDGER</div>
+        <dl class="ledger">
+          <div><dt>FOLDS</dt><dd id="stat-folds">0</dd></div>
+          <div><dt>PAR</dt><dd id="stat-par">0</dd></div>
+          <div><dt>SEATED</dt><dd id="stat-seated">0/0</dd></div>
+          <div><dt>STRAY</dt><dd id="stat-stray">0</dd></div>
+        </dl>
+        <div class="rail-label">CREASE LOG</div>
+        <ol id="fold-log" class="fold-log"><li class="empty">No folds yet.</li></ol>
+        <div class="rail-label">HOW TO FOLD</div>
+        <p class="hint">Press on the half you want to fold and drag across a crease, or tap a crease to fold its smaller half. Arrow keys pick a crease; Enter folds it.</p>
+      </aside>
+    </main>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

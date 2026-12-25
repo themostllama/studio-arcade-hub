@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="SpireRally — a rhythmic one-button energy-ball rally showdown on a spire-top court. Strike on the beat for power smashes and curve volleys." />
+  <title>SpireRally — Rhythmic One-Button Energy-Ball Rally</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2314161a'/%3E%3Cpath d='M16 2l5 7v14l-5 7-5-7V9z' fill='none' stroke='%23c8824a' stroke-width='2'/%3E%3Cpath d='M6 16h20' stroke='%23c8824a' stroke-width='1.5'/%3E%3Ccircle cx='16' cy='16' r='3.4' fill='%23fff3d6'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="top">
+      <div class="brand">
+        <span class="spire-mark" aria-hidden="true"></span>
+        <div>
+          <h1>SPIRE<span>RALLY</span></h1>
+          <p class="brand-sub">SPIRE-TOP COURT · ONE-BUTTON RHYTHM RALLY</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="bot" class="mode active">VS BOT</button>
+        <button type="button" data-mode="local" class="mode">2P LOCAL</button>
+        <button type="button" data-mode="campaign" class="mode">CAMPAIGN</button>
+        <button type="button" data-mode="daily" class="mode">DAILY MATCH</button>
+        <button type="button" data-mode="endless" class="mode">ENDLESS</button>
+      </nav>
+      <div class="tools">
+        <span class="shard-pill" id="shard-pill">◆ 0</span>
+        <button type="button" id="btn-locker" class="tool">LOCKER</button>
+        <button type="button" id="btn-mute" class="tool" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="deck">
+      <aside class="rail rail-left" aria-label="Match info">
+        <div class="plate">
+          <div class="plate-label" id="mode-label">VS BOT</div>
+          <div class="plate-court" id="court-label">COPPER ATRIUM</div>
+          <div class="plate-meta mono" id="court-meta">92 BPM · FIRST TO 5</div>
+        </div>
+        <div class="score-plate">
+          <div class="sp-row"><span class="sp-name you" id="p1-label">YOU</span><b class="sp-score" id="p1-score">0</b></div>
+          <div class="sp-row"><span class="sp-name rival" id="p2-label">BOT</span><b class="sp-score" id="p2-score">0</b></div>
+        </div>
+        <div class="stat-plate mono">
+          <div><span>RALLY</span><b id="rally-label">0</b></div>
+          <div><span>BEST</span><b id="best-label">0</b></div>
+          <div><span>SMASH</span><b id="smash-label">0</b></div>
+          <div><span>CURVE</span><b id="curve-label">0</b></div>
+        </div>
+        <div class="court-list" id="court-list" hidden></div>
+        <div class="daily-plate" id="daily-plate" hidden>
+          <div class="plate-label">UTC DAILY · <span id="daily-date"></span></div>
+          <div class="mono small">STREAK <b id="streak-label">0</b></div>
+          <button type="button" id="btn-share" class="tool shareBtn">COPY SHARE CARD</button>
+          <pre id="share-card" class="share-card mono"></pre>
+        </div>
+      </aside>
+
+      <section class="stage" id="stage">
+        <canvas id="court" width="720" height="900" aria-label="SpireRally court"></canvas>
+        <div id="banner" class="banner" hidden></div>
+      </section>
+
+      <aside class="rail rail-right" aria-label="Controls and timing guide">
+        <div class="timing-plate">
+          <div class="plate-label">TIMING</div>
+          <div class="timing-row"><i class="sw smash"></i><span>SWEET SPOT</span><b>SMASH</b></div>
+          <div class="timing-row"><i class="sw good"></i><span>CLOSE</span><b>RETURN</b></div>
+          <div class="timing-row"><i class="sw curve"></i><span>EARLY / LATE</span><b>CURVE</b></div>
+        </div>
+        <div class="judge-plate" id="judge-plate" aria-live="polite">READY</div>
+        <button type="button" id="btn-start" class="start-btn">SERVE</button>
+        <div class="keys mono small" id="keys-label">SPACE / TAP COURT</div>
+        <div class="locker-mini" id="locker-mini"></div>
+      </aside>
+    </main>
+
+    <footer class="pads" id="pads">
+      <button type="button" class="pad pad-p1" id="pad-p1"><span id="pad-p1-label">STRIKE</span><small id="pad-p1-keys">SPACE</small></button>
+      <button type="button" class="pad pad-p2" id="pad-p2" hidden><span>P2 STRIKE</span><small>L / TOP HALF</small></button>
+    </footer>
+  </div>
+
+  <div id="locker" class="locker" hidden role="dialog" aria-label="SpireLocker">
+    <div class="locker-panel">
+      <div class="locker-head">
+        <div>
+          <div class="plate-label">SPIRELOCKER · CROSS-GAME VAULT</div>
+          <h2>COSMETIC VAULT</h2>
+        </div>
+        <div class="locker-head-right">
+          <span class="shard-pill" id="locker-shards">◆ 0</span>
+          <button type="button" id="btn-locker-close" class="tool">CLOSE</button>
+        </div>
+      </div>
+      <p class="locker-note">Skins, trails and badges unlocked in any Spire game carry across all 10. Every pack is a visual reskin only: identical timing windows, speed and hitboxes.</p>
+      <div class="locker-grid" id="locker-grid"></div>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="LogicLock — a 1970s TTL mainframe patchboard puzzle. Flip bakelite toggles and patch jumpers until every output lamp matches its target signature.">
+<title>LogicLock — TTL Mainframe Patchboard Puzzle</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23101417'/%3E%3Crect x='2.5' y='2.5' width='27' height='27' fill='none' stroke='%23ffb347' stroke-width='1.5'/%3E%3Cpath d='M7 10h6a6 6 0 0 1 0 12H7z' fill='none' stroke='%2322e58a' stroke-width='2'/%3E%3Ccircle cx='21.5' cy='16' r='2.2' fill='none' stroke='%2322e58a' stroke-width='1.6'/%3E%3Cpath d='M24 16h3M3 12h4M3 20h4' stroke='%23ffb347' stroke-width='1.6'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./styles.css">
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+<div class="rack" id="rack">
+  <header class="bezel">
+    <div class="brand">
+      <span class="brand-plate" aria-hidden="true"><i></i><i></i><i></i></span>
+      <div>
+        <h1>LOGIC<span>LOCK</span></h1>
+        <p>TTL MAINFRAME · BOOLEAN PATCHBOARD · MODEL LL-7400</p>
+      </div>
+    </div>
+    <nav class="modes" aria-label="Game modes">
+      <button class="mode active" data-mode="campaign" id="mode-campaign"><b>01</b> MAINFRAME CAMPAIGN</button>
+      <button class="mode" data-mode="daily" id="mode-daily"><b>02</b> DAILY PATCH</button>
+      <button class="mode" data-mode="endless" id="mode-endless"><b>03</b> ENDLESS LOGIC</button>
+    </nav>
+    <div class="tools">
+      <button class="tool" id="btn-undo" title="Undo (Z)">UNDO</button>
+      <button class="tool" id="btn-hint" title="Hint (H)">HINT</button>
+      <button class="tool" id="btn-reset" title="Reset (R)">RESET</button>
+      <button class="tool" id="btn-mute" title="Mute (M)">SOUND ON</button>
+    </div>
+  </header>
+
+  <main class="deck">
+    <aside class="bay bay-left">
+      <section class="module counters">
+        <div class="module-head"><span>PATCH COUNTER</span><span class="led-tiny" id="lock-lamp"></span></div>
+        <div class="counter-grid">
+          <div class="ctr"><span class="ctr-label">FLIPS</span><span class="nixie" id="nx-flips">00</span></div>
+          <div class="ctr"><span class="ctr-label">PAR</span><span class="nixie" id="nx-par">00</span></div>
+          <div class="ctr"><span class="ctr-label">LAMPS</span><span class="nixie" id="nx-lamps">0/3</span></div>
+        </div>
+      </section>
+      <section class="module select-module">
+        <div class="module-head"><span id="select-title">CIRCUIT SELECT</span></div>
+        <div id="circuit-list" class="circuit-list"></div>
+        <div id="mode-info" class="mode-info" hidden></div>
+      </section>
+      <section class="module brief-module">
+        <div class="module-head"><span>OPERATOR BRIEF</span></div>
+        <p id="brief" class="brief"></p>
+        <div class="legend">
+          <span><i class="swatch hi"></i>LOGIC 1 TRACE</span>
+          <span><i class="swatch lo"></i>LOGIC 0 TRACE</span>
+          <span><i class="swatch inv"></i>INVERTED RAIL</span>
+          <span><i class="swatch ok"></i>LAMP MATCHED</span>
+        </div>
+      </section>
+    </aside>
+
+    <section class="board-wrap">
+      <div class="board-head">
+        <div>
+          <div class="kicker" id="kicker">CIRCUIT 01 / 08 · TRAINING</div>
+          <h2 id="circuit-name">Cold Boot</h2>
+        </div>
+        <div class="status" id="status">PATCHING</div>
+      </div>
+      <div class="board" id="board">
+        <canvas id="patchboard" aria-label="Boolean logic patchboard"></canvas>
+        <div class="lock-overlay" id="lock-overlay" hidden>
+          <div class="lock-card">
+            <div class="lock-title" id="lock-title">SIGNATURE LOCKED</div>
+            <div class="lock-stars" id="lock-stars">★★★</div>
+            <div class="lock-stats" id="lock-stats"></div>
+            <pre class="share" id="share-card" hidden></pre>
+            <div class="lock-actions">
+              <button class="tool" id="btn-copy" hidden>COPY SHARE CARD</button>
+              <button class="tool primary" id="btn-next">NEXT CIRCUIT ▸</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="ticker" id="ticker">Flip toggles A–F (keys 1–6). Every lamp must match its TARGET bit. Fewer flips, more stars.</div>
+    </section>
+
+    <aside class="bay bay-right">
+      <section class="module">
+        <div class="module-head"><span>TRUTH SIGNATURE</span></div>
+        <table class="truth" id="truth">
+          <thead><tr><th>LAMP</th><th>NOW</th><th>TARGET</th><th></th></tr></thead>
+          <tbody id="truth-body"></tbody>
+        </table>
+      </section>
+      <section class="module">
+        <div class="module-head"><span>TOGGLE REGISTER</span></div>
+        <div class="register" id="register"></div>
+        <div class="register jumpers" id="jumper-register"></div>
+      </section>
+      <section class="module log-module">
+        <div class="module-head"><span>PATCH LOG</span></div>
+        <ol class="log" id="log"></ol>
+      </section>
+      <section class="module records-module">
+        <div class="module-head"><span>SHIFT RECORDS</span></div>
+        <div class="records" id="records"></div>
+      </section>
+    </aside>
+  </main>
+
+  <footer class="bezel-bottom">
+    <span>KEYS 1–6 TOGGLE · Q/W/E PATCH J1–J3 · Z UNDO · H HINT · R RESET · M MUTE</span>
+    <span id="rev-label">REV 0</span>
+  </footer>
+</div>
+<script type="module" src="./app.js"></script>
+</body>
+</html>

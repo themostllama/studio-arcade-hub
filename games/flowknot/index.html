@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>FlowKnot — Transit Line Linker Puzzle</title>
+  <meta name="description" content="Route every subway line between its station rings and cover the whole city grid. Lines never cross, except straight through an overpass bridge." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f5f2eb'/%3E%3Cpath d='M4 24 H16 V8 H28' fill='none' stroke='%23e63946' stroke-width='3.5'/%3E%3Cpath d='M4 8 H22 V28' fill='none' stroke='%231d6fa5' stroke-width='3.5'/%3E%3Crect x='13' y='5' width='6' height='6' fill='%23f5f2eb' stroke='%2316181c' stroke-width='1.5'/%3E%3Ccircle cx='4' cy='24' r='3' fill='%23f5f2eb' stroke='%23e63946' stroke-width='2'/%3E%3Ccircle cx='28' cy='8' r='3' fill='%23f5f2eb' stroke='%23e63946' stroke-width='2'/%3E%3Ccircle cx='4' cy='8' r='3' fill='%23f5f2eb' stroke='%231d6fa5' stroke-width='2'/%3E%3Ccircle cx='22' cy='28' r='3' fill='%23f5f2eb' stroke='%231d6fa5' stroke-width='2'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="metro-head">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="34" height="34"><path d="M3 23 H15 V9 H29" fill="none" stroke="#e63946" stroke-width="3.4"/><path d="M3 9 H21 V29" fill="none" stroke="#1d6fa5" stroke-width="3.4"/><rect x="12" y="6" width="6" height="6" fill="#f5f2eb" stroke="#16181c" stroke-width="1.4"/><circle cx="3" cy="23" r="2.8" fill="#f5f2eb" stroke="#e63946" stroke-width="2"/><circle cx="29" cy="9" r="2.8" fill="#f5f2eb" stroke="#e63946" stroke-width="2"/><circle cx="3" cy="9" r="2.8" fill="#f5f2eb" stroke="#1d6fa5" stroke-width="2"/><circle cx="21" cy="29" r="2.8" fill="#f5f2eb" stroke="#1d6fa5" stroke-width="2"/></svg>
+        </span>
+        <div>
+          <h1>FLOW<span>KNOT</span></h1>
+          <p class="brand-sub">TRANSIT LINE LINKER · 路線図</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="campaign" class="mode active">Transit Campaign</button>
+        <button type="button" data-mode="daily" class="mode">Daily Metro</button>
+        <button type="button" data-mode="endless" class="mode">Endless Network</button>
+      </nav>
+      <div class="head-tools">
+        <span id="revision-pill" class="pill">REV 0</span>
+        <button type="button" id="btn-mute" class="tool" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="metro">
+      <aside class="rail rail-left">
+        <div id="campaign-panel">
+          <div class="rail-label">DISTRICTS</div>
+          <ol id="district-list" class="district-list"></ol>
+        </div>
+        <div id="daily-panel" class="side-panel" hidden>
+          <div class="rail-label">DAILY METRO</div>
+          <p id="daily-date" class="mono"></p>
+          <p id="daily-streak" class="mono">STREAK 0</p>
+          <pre id="share-card" class="share-card">Clear today's network to print a route card.</pre>
+          <button type="button" id="btn-share" class="tool wide">COPY ROUTE CARD</button>
+        </div>
+        <div id="endless-panel" class="side-panel" hidden>
+          <div class="rail-label">ENDLESS NETWORK</div>
+          <p id="endless-round" class="mono">NETWORK 01</p>
+          <p id="endless-best" class="mono">CLEARED 0</p>
+          <p class="hint">Grids grow from 6×6 to 8×8, and overpasses arrive as you go.</p>
+        </div>
+        <div class="legend">
+          <div class="rail-label">KEY</div>
+          <div class="legend-row"><span class="lg-station"></span> Station ring: drag to its twin</div>
+          <div class="legend-row"><span class="lg-bridge"></span> Overpass: two lines cross straight</div>
+          <div class="legend-row"><span class="lg-track"></span> Cover every block</div>
+        </div>
+      </aside>
+
+      <section class="stage">
+        <div class="stage-meta">
+          <div>
+            <div id="district-kicker" class="kicker">DISTRICT 01 · 6×6</div>
+            <h2 id="district-name">Asakusa Dawn</h2>
+          </div>
+          <p id="district-brief" class="brief"></p>
+        </div>
+        <div class="map-wrap">
+          <canvas id="map" width="720" height="720" aria-label="Transit map grid"></canvas>
+          <div id="banner" class="banner" hidden></div>
+        </div>
+        <div class="controls">
+          <button type="button" id="btn-undo" class="tool">UNDO</button>
+          <button type="button" id="btn-reset" class="tool">RESET</button>
+          <button type="button" id="btn-hint" class="tool">ROUTE HINT</button>
+          <button type="button" id="btn-next" class="next" hidden>NEXT DISTRICT</button>
+        </div>
+      </section>
+
+      <aside class="rail rail-right">
+        <div class="rail-label">LINE STATUS</div>
+        <ul id="line-list" class="line-list"></ul>
+        <div class="coverage">
+          <div class="rail-label">COVERAGE</div>
+          <div class="cov-bar"><span id="cov-fill"></span></div>
+          <p id="cov-text" class="mono">0 / 36 BLOCKS</p>
+        </div>
+        <dl class="stats">
+          <div><dt>MOVES</dt><dd id="stat-moves">0</dd></div>
+          <div><dt>TIME</dt><dd id="stat-time">0:00</dd></div>
+          <div><dt>SCORE</dt><dd id="stat-score">—</dd></div>
+        </dl>
+        <p id="status-line" class="status-line">Drag from a station ring.</p>
+      </aside>
+    </main>
+
+    <footer class="metro-foot mono">
+      <span class="foot-long">FLOWKNOT · HAMILTONIAN-PARTITION GENERATOR · RULES-BASED, ZERO AI</span><span class="foot-short">FLOWKNOT · RULES-BASED · ZERO AI</span>
+      <span id="foot-state">MAP OPEN</span>
+    </footer>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

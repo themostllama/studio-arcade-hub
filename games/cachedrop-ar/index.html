@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>CacheDrop AR — Site-Native Capsule Expedition</title>
+  <meta name="description" content="AR geocaching fed by TagMap AR building scans. Every building hides one deterministic site-native capsule creature." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230b0f13'/%3E%3Ccircle cx='32' cy='32' r='24' fill='none' stroke='%2314f195' stroke-width='2' stroke-dasharray='4 3'/%3E%3Cpath d='M32 12 L48 24 L48 42 L32 54 L16 42 L16 24 Z' fill='%23161d24' stroke='%23f5b841' stroke-width='3'/%3E%3Cpath d='M16 33 H48' stroke='%232997ff' stroke-width='2'/%3E%3Ccircle cx='32' cy='33' r='4' fill='%2314f195'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div class="topo" aria-hidden="true"></div>
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="#14f195" stroke-width="2" stroke-dasharray="4 3"/><path d="M32 10 L50 23 L50 43 L32 56 L14 43 L14 23 Z" fill="#161d24" stroke="#f5b841" stroke-width="3"/><path d="M14 33 H50" stroke="#2997ff" stroke-width="2"/><circle cx="32" cy="33" r="4.5" fill="#14f195"/></svg>
+      <div>
+        <h1>CACHEDROP <span>AR</span></h1>
+        <p class="sub">FIELD EXPEDITION INSTRUMENT · TAGMAP AR LINK</p>
+      </div>
+    </div>
+    <div class="telemetry" id="telemetry">
+      <span><b>GPS</b> <i id="telGps">—</i></span>
+      <span><b>HDG</b> <i id="telHdg">—</i></span>
+      <span><b>ANCHOR</b> <i id="telAnchor">—</i></span>
+      <span><b>REV</b> <i id="telRev">0</i></span>
+    </div>
+    <div class="top-actions">
+      <button class="btn ghost" id="muteBtn" type="button" aria-label="Toggle sound">SND ON</button>
+      <button class="btn ghost" id="shareBtn" type="button">SHARE CARD</button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="CacheDrop sections">
+    <button class="tab active" data-tab="scanner" role="tab" aria-selected="true">SCANNER</button>
+    <button class="tab" data-tab="radar" role="tab">RADAR</button>
+    <button class="tab" data-tab="vault" role="tab">VAULT <em id="vaultCount">0</em></button>
+    <button class="tab" data-tab="hide" role="tab">HIDE DROP</button>
+    <button class="tab" data-tab="mod" role="tab">MOD QUEUE <em id="modCount">0</em></button>
+  </nav>
+
+  <main>
+    <section class="panel-view active" id="view-scanner" data-playable="true">
+      <div class="stage-wrap">
+        <div class="stage" id="stage">
+          <video id="cam" playsinline muted autoplay></video>
+          <canvas id="facade" width="960" height="600" aria-label="AR viewfinder"></canvas>
+          <div class="hud hud-tl"><span id="hudMode">DEMO FACADE</span></div>
+          <div class="hud hud-tr"><span id="hudLock">SEARCHING</span></div>
+          <div class="hud hud-bl" id="hudGps">GPS —</div>
+          <div class="hud hud-br" id="hudAnchor">ANCHOR —</div>
+          <div class="reticle" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        </div>
+        <div class="expedition-strip" id="expeditionStrip"><span>UTC DAILY · <b id="stripDaily">—</b></span><span>STREAK <b id="stripStreak">0</b>d</span></div>
+        <div class="stage-controls">
+          <button class="btn primary" id="startCamBtn" type="button">START LIVE CAMERA + GPS</button>
+          <button class="btn" id="compassBtn" type="button">ENABLE COMPASS</button>
+          <button class="btn gold" id="collectBtn" type="button">COLLECT CAPSULE</button>
+          <label class="btn file-btn">IMPORT TAGMAP AR SCAN BUNDLE<input id="importFile" type="file" accept="application/json,.json" hidden /></label>
+        </div>
+        <p class="status" id="scanStatus" role="status">Desktop demo facade active. Import a TagMap AR scan bundle or start the live camera.</p>
+      </div>
+
+      <aside class="side">
+        <article class="card creature-card" id="creatureCard">
+          <div class="card-head"><span>SITE-NATIVE CAPSULE</span><span class="tier" id="crTier">—</span></div>
+          <div class="creature-body">
+            <svg id="creatureSvg" viewBox="-1.2 -1.2 2.4 2.4" aria-label="Capsule creature silhouette"></svg>
+            <div class="creature-meta">
+              <h2 id="crName">—</h2>
+              <p id="crElem">—</p>
+              <p id="crArch">—</p>
+              <p class="trait" id="crTrait"></p>
+            </div>
+          </div>
+          <dl class="kv">
+            <div><dt>SPECIES</dt><dd id="crSpecies">—</dd></div>
+            <div><dt>SITE KEY</dt><dd id="crKey">—</dd></div>
+            <div><dt>STATS</dt><dd id="crStats">—</dd></div>
+          </dl>
+          <p class="fine">Deterministic: every player scanning this building meets this exact species.</p>
+        </article>
+
+        <article class="card site-card">
+          <div class="card-head"><span>LOCKED BUILDING</span><span id="siteSource">—</span></div>
+          <h3 id="siteName">—</h3>
+          <p id="siteAddr" class="muted">—</p>
+          <div class="site-picker" id="sitePicker" aria-label="Known scanned buildings"></div>
+        </article>
+
+        <article class="card daily-card">
+          <div class="card-head"><span>UTC DAILY EXPEDITION</span><span id="dailyDate">—</span></div>
+          <p id="dailyTarget">—</p>
+          <p class="streak">STREAK <b id="streakVal">0</b>d · <span id="dailyDone">OPEN</span></p>
+        </article>
+      </aside>
+    </section>
+
+    <section class="panel-view" id="view-radar">
+      <div class="radar-wrap">
+        <canvas id="radar" width="640" height="640" aria-label="Nearby capsule radar"></canvas>
+        <div class="radar-controls">
+          <label>RANGE <select id="radarRange"><option value="500">500 m</option><option value="1500" selected>1.5 km</option><option value="5000">5 km</option></select></label>
+          <label class="btn file-btn">IMPORT TAGMAP AR SCAN BUNDLE<input id="importFileRadar" type="file" accept="application/json,.json" hidden /></label>
+        </div>
+      </div>
+      <div class="list-wrap">
+        <div class="card-head"><span>NEARBY CAPSULE RADAR</span><span id="radarCount">0 CONTACTS</span></div>
+        <ul class="contact-list" id="contactList"></ul>
+        <p class="legend"><i class="dot creature"></i> Site-native capsule <i class="dot artifact"></i> Approved geocache artifact</p>
+      </div>
+    </section>
+
+    <section class="panel-view" id="view-vault">
+      <div class="vault-head">
+        <div><h2>COLLECTION VAULT</h2><p class="muted" id="vaultSummary">—</p></div>
+        <div class="tier-bars" id="tierBars"></div>
+      </div>
+      <div class="vault-grid" id="vaultGrid"></div>
+    </section>
+
+    <section class="panel-view" id="view-hide">
+      <form class="card hide-form" id="hideForm" novalidate>
+        <div class="card-head"><span>HIDE AN ARTIFACT CAPSULE</span><span>MODERATED</span></div>
+        <label>BUILDING ANCHOR<select id="hideSite"></select></label>
+        <label>TITLE<input id="hideTitle" maxlength="40" placeholder="e.g. Brass token under the pier" /></label>
+        <label>LORE NOTE<textarea id="hideLore" maxlength="180" rows="3" placeholder="A short clue or story for the finder (no contact info or links)"></textarea></label>
+        <fieldset><legend>SIGIL PATTERN</legend><div class="sigils" id="sigilPicker"></div></fieldset>
+        <fieldset><legend>CAPSULE SHELL</legend><div class="shells" id="shellPicker"></div></fieldset>
+        <label>FIELD HANDLE<input id="hideHandle" maxlength="20" value="FIELD_AGENT" /></label>
+        <div class="preview-drop" id="dropPreview"></div>
+        <button class="btn gold" type="submit">SEAL + SUBMIT FOR REVIEW</button>
+        <p class="status" id="hideStatus" role="status">Drops are pre-screened for personal info, links, and unsafe text, then reviewed by a moderator.</p>
+      </form>
+      <aside class="card rules">
+        <div class="card-head"><span>DROP RULES</span></div>
+        <ul>
+          <li>No emails, phone numbers, or home addresses.</li>
+          <li>No external links or off-site contact handles.</li>
+          <li>No profanity, slurs, or unsafe language.</li>
+          <li>Clean drops wait in <b>PENDING_REVIEW</b>; only <b>APPROVED</b> drops appear on the radar.</li>
+        </ul>
+      </aside>
+    </section>
+
+    <section class="panel-view" id="view-mod">
+      <div class="mod-head">
+        <h2>MODERATOR QUEUE</h2>
+        <div class="mod-counts" id="modCounts"></div>
+      </div>
+      <div class="mod-list" id="modList"></div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

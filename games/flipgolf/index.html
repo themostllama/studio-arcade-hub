@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>FlipGolf — Drag-to-Putt Mini-Golf Physics Puzzle</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23efe9dc'/%3E%3Crect x='4' y='3' width='24' height='26' rx='2' fill='%231c4d36'/%3E%3Cpath d='M4 9h24M4 16h24M4 23h24' stroke='%23276949' stroke-width='3'/%3E%3Cpath d='M20 6v16' stroke='%23efe9dc' stroke-width='1.6'/%3E%3Cpath d='M20 6l7 3-7 3z' fill='%23e63946'/%3E%3Ccircle cx='20' cy='22' r='2.4' fill='%23102a1e'/%3E%3Ccircle cx='11' cy='25' r='2.6' fill='%23fbfaf6'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="lawn-head">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1>FLIP<span>GOLF</span></h1>
+          <p class="brand-sub">SUNLIT LAWN · LIMESTONE BANKS · DRAG-TO-PUTT</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="campaign" class="mode active">Course Campaign</button>
+        <button type="button" data-mode="daily" class="mode">Daily Hole</button>
+        <button type="button" data-mode="endless" class="mode">Endless Par</button>
+      </nav>
+      <div class="head-tools">
+        <span id="revision-pill" class="pill">REV 0</span>
+        <button type="button" id="btn-mute" class="tool" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <aside class="rail rail-left">
+        <div id="campaign-panel">
+          <div class="rail-label">NINE-HOLE COURSE</div>
+          <ol id="hole-list" class="hole-list"></ol>
+          <p id="course-total" class="mono total">TOTAL —</p>
+        </div>
+        <div id="daily-panel" class="side-panel" hidden>
+          <div class="rail-label">DAILY HOLE · UTC</div>
+          <p id="daily-date" class="mono"></p>
+          <p id="daily-streak" class="mono">STREAK 0</p>
+          <pre id="share-card" class="share-card">Hole out today's Daily Hole to cut a share card.</pre>
+          <button type="button" id="btn-share" class="tool wide">COPY SHARE CARD</button>
+        </div>
+        <div id="endless-panel" class="side-panel" hidden>
+          <div class="rail-label">ENDLESS PAR</div>
+          <p id="endless-round" class="mono">HOLE 1</p>
+          <p id="endless-total" class="mono">VS PAR E</p>
+          <p class="hint">Every hole-out tees you up on a fresh procedural hole. Hazards stack as the round climbs.</p>
+          <button type="button" id="btn-next-round" class="tool wide" hidden>NEXT HOLE</button>
+        </div>
+        <div class="rail-label legend-label">COURSE KEY</div>
+        <ul class="legend">
+          <li><span class="sw sw-wall"></span>Limestone bumper</li>
+          <li><span class="sw sw-sand"></span>Sand trap</li>
+          <li><span class="sw sw-boost"></span>Boost strip</li>
+          <li><span class="sw sw-gate"></span>Moving gate</li>
+          <li><span class="sw sw-flag"></span>Cup &amp; flag</li>
+        </ul>
+      </aside>
+
+      <section class="stage">
+        <div class="stage-meta">
+          <div>
+            <div id="hole-kicker" class="kicker">HOLE 01 · PAR 2</div>
+            <h2 id="hole-name">Opening Lawn</h2>
+          </div>
+          <p id="hole-brief" class="brief">Drag back from the ball, release to putt.</p>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="course" width="420" height="660" aria-label="Mini-golf hole"></canvas>
+          <div id="banner" class="banner" hidden></div>
+        </div>
+        <div class="controls">
+          <button type="button" id="btn-undo" class="tool">UNDO</button>
+          <button type="button" id="btn-reset" class="tool">RESET</button>
+          <button type="button" id="btn-hint" class="tool hint-btn">CADDIE HINT</button>
+          <span class="mono readout" id="stroke-readout">STROKES 0 / PAR 2</span>
+        </div>
+      </section>
+
+      <aside class="rail rail-right">
+        <div class="rail-label">SCORECARD</div>
+        <dl class="telemetry">
+          <div><dt>STROKES</dt><dd id="t-strokes">0</dd></div>
+          <div><dt>PAR</dt><dd id="t-par">2</dd></div>
+          <div><dt>BEST</dt><dd id="t-best">—</dd></div>
+          <div><dt>STARS</dt><dd id="t-stars">☆☆☆</dd></div>
+        </dl>
+        <div class="rail-label">PUTT LOG</div>
+        <div id="putt-log" class="putt-log mono">—</div>
+        <div class="rail-label">HOW TO PUTT</div>
+        <p class="hint">Press anywhere and drag back, like pulling a slingshot. The dotted line shows your line and power; release to putt. Bank off angled limestone, avoid sand, ride boost strips, and time moving gates. Gates reset at the start of every putt.</p>
+        <p class="hint keys mono">DRAG + RELEASE · Z UNDO · R RESET · H HINT</p>
+      </aside>
+    </main>
+
+    <footer class="lawn-foot mono">
+      <span id="status-line">PROCEDURAL HOLES · PHYSICS-REPLAY SOLVER · ZERO AI</span>
+      <span id="pos-line">BALL —</span>
+    </footer>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

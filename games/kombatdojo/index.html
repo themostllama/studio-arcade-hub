@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>KombatDojo — Two-Button Woodblock Wave-Counter Brawler</title>
+  <meta name="description" content="Tap left or right the instant a rusher enters strike range and chain bone-crunching counters through a crimson-and-ink woodblock dojo." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23d92638'/%3E%3Cpath d='M8 22 L16 7 L24 22' fill='none' stroke='%23f4efe6' stroke-width='3'/%3E%3Cpath d='M11 18 H21' stroke='%23eab308' stroke-width='3'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app" class="dojo">
+    <header class="dojo-head">
+      <div class="brand">
+        <span class="hanko" aria-hidden="true">道</span>
+        <div class="brand-text">
+          <h1>KOMBAT<span>DOJO</span></h1>
+          <p class="brand-sub">二手 · TWO HANDS · ONE BREATH</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="campaign" class="mode active">Dojo Campaign</button>
+        <button type="button" data-mode="daily" class="mode">Daily Kata</button>
+        <button type="button" data-mode="endless" class="mode">Endless Survival</button>
+      </nav>
+      <div class="head-tools">
+        <span id="streak-pill" class="pill">STREAK 0</span>
+        <button type="button" id="btn-mute" class="tool" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="dojo-body">
+      <aside class="rail rail-left">
+        <section id="campaign-panel" class="panel">
+          <div class="rail-label">SIX SCROLLS</div>
+          <ol id="scroll-list" class="scroll-list"></ol>
+        </section>
+        <section id="daily-panel" class="panel hidden">
+          <div class="rail-label">DAILY KATA · UTC</div>
+          <div id="daily-date" class="big-mono">----</div>
+          <p class="brief">One seeded kata per UTC day. Finish it, then copy your kata card.</p>
+          <button type="button" id="btn-share" class="tool accent wide">COPY KATA CARD</button>
+          <pre id="share-card" class="share-card">Your kata card appears after the run.</pre>
+        </section>
+        <section id="endless-panel" class="panel hidden">
+          <div class="rail-label">ENDLESS SURVIVAL</div>
+          <p class="brief">Waves never end and keep speeding up. A rival master joins every fifth wave.</p>
+          <div class="rail-label">BEST RUNS</div>
+          <ol id="board" class="board"><li class="empty">No runs recorded yet.</li></ol>
+        </section>
+        <section class="panel legend">
+          <div class="rail-label">STANCES</div>
+          <ul class="stances">
+            <li><i class="swatch initiate"></i><b>Initiate</b> · 1 counter</li>
+            <li><i class="swatch armored"></i><b>Armored</b> · 2 counters</li>
+            <li><i class="swatch blade"></i><b>Blade</b> · strike when open</li>
+            <li><i class="swatch master"></i><b>Master</b> · 3 counters</li>
+          </ul>
+          <div class="rail-label">CONTROLS</div>
+          <p class="brief keys"><kbd>A</kbd> / <kbd>←</kbd> left hand · <kbd>D</kbd> / <kbd>→</kbd> right hand · tap either half of the floor on a phone.</p>
+        </section>
+      </aside>
+
+      <section class="stage-wrap" aria-label="Dojo floor">
+        <div class="stage-bar">
+          <span id="scroll-name" class="stage-title">SCROLL I · PAPER GATE</span>
+          <span id="wave-label" class="stage-wave">WAVE 1</span>
+        </div>
+        <div class="canvas-frame">
+          <canvas id="stage" width="960" height="540" aria-label="KombatDojo fight floor"></canvas>
+          <div id="overlay" class="overlay">
+            <div class="overlay-card">
+              <div class="overlay-kanji" id="ov-kanji">門</div>
+              <h2 id="ov-title">Paper Gate</h2>
+              <p id="ov-brief">Initiates rush the gate. One clean counter each.</p>
+              <p class="ov-hint">Tap the <b>left</b> or <b>right</b> side when a fighter steps inside the crimson ring.</p>
+              <button type="button" id="btn-start" class="tool accent big">BEGIN KATA</button>
+            </div>
+          </div>
+        </div>
+        <div class="strike-row">
+          <button type="button" id="btn-left" class="strike strike-left" aria-label="Strike left"><span class="strike-kanji">左</span><span>LEFT HAND</span><kbd>A</kbd></button>
+          <div class="strike-mid">
+            <span id="chain-pill" class="chain">CHAIN 0</span>
+            <span id="mult-pill" class="mult">×1</span>
+          </div>
+          <button type="button" id="btn-right" class="strike strike-right" aria-label="Strike right"><kbd>D</kbd><span>RIGHT HAND</span><span class="strike-kanji">右</span></button>
+        </div>
+      </section>
+
+      <aside class="rail rail-right">
+        <section class="panel stats">
+          <div class="rail-label">KATA LEDGER</div>
+          <dl class="ledger">
+            <div><dt>Score</dt><dd id="stat-score">0</dd></div>
+            <div><dt>Best chain</dt><dd id="stat-chain">0</dd></div>
+            <div><dt>Lives</dt><dd id="stat-lives">●●●</dd></div>
+            <div><dt>Counters</dt><dd id="stat-counters">0</dd></div>
+            <div><dt>Finishers</dt><dd id="stat-finishers">0</dd></div>
+            <div><dt>Time</dt><dd id="stat-time">0.0s</dd></div>
+          </dl>
+        </section>
+        <section class="panel">
+          <div class="rail-label">SCROLL STARS</div>
+          <p class="brief">★ clear · ★★ at most one hit taken · ★★★ flawless: no hits, whiffs, or blocked blades.</p>
+          <div id="star-row" class="star-row">☆☆☆</div>
+        </section>
+      </aside>
+    </main>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

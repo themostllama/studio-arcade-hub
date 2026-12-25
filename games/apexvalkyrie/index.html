@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>ApexValkyrie — Dash-Slash &amp; Bullet-Parry Mech Arena</title>
+  <meta name="description" content="Pilot a Valkyrie strike-mech: dash through plasma with invulnerability frames and kinetic-parry enemy bolts back into turrets and armored bosses." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230e1116'/%3E%3Cpath d='M16 3 L27 9 L27 21 L16 29 L5 21 L5 9 Z' fill='none' stroke='%23dce3ec' stroke-width='2'/%3E%3Cpath d='M16 8 L21 16 L16 24 L11 16 Z' fill='%23ff2e4c'/%3E%3Cpath d='M6 16 L11 16 M21 16 L26 16' stroke='%23ffb347' stroke-width='2'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app" class="hangar">
+    <header class="hangar-head">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div class="brand-text">
+          <h1>APEX<span>VALKYRIE</span></h1>
+          <p class="brand-sub">VK-07 STRIKE FRAME · HANGAR BAY 3</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="campaign" class="mode active">Strike Campaign</button>
+        <button type="button" data-mode="daily" class="mode">Daily Arena</button>
+        <button type="button" data-mode="endless" class="mode">Endless Overdrive</button>
+      </nav>
+      <div class="head-tools">
+        <span id="clock-pill" class="pill">T+00.0s</span>
+        <span id="streak-pill" class="pill">STREAK 0</span>
+        <span id="revision-pill" class="pill">REV 0</span>
+        <button type="button" id="btn-mute" class="tool" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="hangar-body">
+      <aside class="rail rail-left">
+        <div id="campaign-panel" class="side-panel">
+          <div class="rail-label">SECTORS</div>
+          <ol id="sector-list" class="sector-list"></ol>
+          <div class="sector-stepper" id="sector-stepper">
+            <button type="button" id="btn-prev-sector" class="tool" aria-label="Previous sector">‹</button>
+            <div class="stepper-text"><span id="stepper-name" class="mono">01 HANGAR BREACH</span><span id="stepper-brief" class="stepper-brief"></span></div>
+            <button type="button" id="btn-next-sector" class="tool" aria-label="Next sector">›</button>
+          </div>
+        </div>
+        <div id="daily-panel" class="side-panel hidden">
+          <div class="rail-label">DAILY ARENA · UTC</div>
+          <div id="daily-date" class="big-mono">----</div>
+          <p class="brief">One seeded combat pattern per UTC day. Clear it, then copy your combat telemetry card.</p>
+          <button type="button" id="btn-share" class="tool accent wide">COPY TELEMETRY CARD</button>
+          <pre id="share-card" class="share-card">Telemetry card appears after the run.</pre>
+        </div>
+        <div id="endless-panel" class="side-panel hidden">
+          <div class="rail-label">ENDLESS OVERDRIVE</div>
+          <p class="brief">Escalating waves. After each wave, pick hardware: Piercing Rail, Wider Parry Arc, or Twin Dash.</p>
+          <div class="rail-label">BEST RUNS</div>
+          <ol id="board" class="board"></ol>
+        </div>
+        <div class="side-panel controls-help">
+          <div class="rail-label">FLIGHT CONTROLS</div>
+          <ul class="keys">
+            <li><kbd>WASD</kbd> thrust</li>
+            <li><kbd>MOUSE</kbd> aim · <kbd>CLICK</kbd> rail burst</li>
+            <li><kbd>SPACE</kbd>/<kbd>SHIFT</kbd> dash (i-frames + slash)</li>
+            <li><kbd>RMB</kbd>/<kbd>E</kbd> kinetic parry</li>
+          </ul>
+        </div>
+      </aside>
+
+      <section class="stage-wrap">
+        <div class="stage-head mono">
+          <span id="arena-name">01 HANGAR BREACH</span>
+          <span id="wave-label">STANDBY</span>
+        </div>
+        <div class="stage" id="stage">
+          <canvas id="arena" aria-label="Combat arena"></canvas>
+          <div id="overlay" class="overlay">
+            <div class="overlay-card">
+              <div class="overlay-kicker mono" id="ov-kicker">VK-07 · PRE-FLIGHT</div>
+              <h2 id="ov-title">APEX VALKYRIE</h2>
+              <p id="ov-text">Dash through plasma. Parry bolts back into the machines that fired them.</p>
+              <div id="ov-stars" class="ov-stars"></div>
+              <div class="overlay-actions">
+                <button type="button" id="btn-launch" class="tool accent big">LAUNCH</button>
+                <button type="button" id="btn-next" class="tool big hidden">NEXT SECTOR</button>
+              </div>
+            </div>
+          </div>
+          <div id="perk-overlay" class="overlay hidden">
+            <div class="overlay-card wide-card">
+              <div class="overlay-kicker mono">WAVE CLEARED · HARDWARE BAY</div>
+              <h2>CHOOSE A PERK</h2>
+              <div class="perk-row" id="perk-row"></div>
+            </div>
+          </div>
+          <div id="banner" class="banner mono hidden"></div>
+        </div>
+        <div class="controls">
+          <button type="button" id="btn-restart" class="tool">RESTART</button>
+          <button type="button" id="btn-pause" class="tool">PAUSE</button>
+          <button type="button" id="btn-auto" class="tool" aria-pressed="false">AUTO-AIM OFF</button>
+          <button type="button" id="btn-demo" class="tool">DEMO PILOT</button>
+        </div>
+        <div class="touch" id="touch">
+          <div class="stick" id="stick-move" aria-label="Move stick"><div class="knob"></div><span class="stick-label mono">THRUST</span></div>
+          <div class="touch-actions">
+            <button type="button" id="btn-tdash" class="touch-btn dash">DASH</button>
+            <button type="button" id="btn-tparry" class="touch-btn parry">PARRY</button>
+          </div>
+          <div class="stick aim" id="stick-aim" aria-label="Aim stick"><div class="knob"></div><span class="stick-label mono">AIM · FIRE</span></div>
+        </div>
+      </section>
+
+      <aside class="rail rail-right">
+        <div class="rail-label">FRAME TELEMETRY</div>
+        <div class="meter">
+          <div class="meter-head mono"><span>SHIELD</span><span id="t-shield">100%</span></div>
+          <div class="meter-track"><div id="bar-shield" class="meter-fill shield"></div></div>
+        </div>
+        <div class="meter">
+          <div class="meter-head mono"><span>OVERDRIVE</span><span id="t-od">0%</span></div>
+          <div class="meter-track"><div id="bar-od" class="meter-fill od"></div></div>
+        </div>
+        <dl class="stats">
+          <div><dt>COMBO</dt><dd id="stat-combo">x0</dd></div>
+          <div><dt>SCORE</dt><dd id="stat-score">0</dd></div>
+          <div><dt>KILLS</dt><dd id="stat-kills">0</dd></div>
+          <div><dt>PARRIES</dt><dd id="stat-parries">0</dd></div>
+          <div><dt>HITS TAKEN</dt><dd id="stat-hits">0</dd></div>
+          <div><dt>DASH</dt><dd id="stat-dash">◆</dd></div>
+          <div><dt>PARRY</dt><dd id="stat-parrycd">READY</dd></div>
+          <div><dt>STARS</dt><dd id="stat-stars">☆☆☆</dd></div>
+        </dl>
+        <div class="rail-label">HARDWARE</div>
+        <ul id="perk-list" class="perk-list mono"><li class="none">STOCK LOADOUT</li></ul>
+        <div class="rail-label">HOSTILES</div>
+        <ul class="legend mono">
+          <li><i class="lg drone"></i>SWARM DRONE</li>
+          <li><i class="lg sniper"></i>RAIL SNIPER</li>
+          <li><i class="lg heavy"></i>SHIELDED HEAVY</li>
+          <li><i class="lg boss"></i>SECTOR BOSS</li>
+        </ul>
+      </aside>
+    </main>
+
+    <footer class="status-strip mono">
+      <span id="status-line">HANGAR STANDBY · PRESS LAUNCH</span>
+      <span id="rating-line">PAR —</span>
+    </footer>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

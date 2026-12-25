@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>VaultCracker — Acoustic Safe-Dial Heist</title>
+  <meta name="description" content="Rotate a precision safe dial, read the phosphor acoustic waveform, and seat each brass tumbler before the guard patrol." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2315181d'/%3E%3Ccircle cx='16' cy='16' r='12' fill='none' stroke='%23dfb04a' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%2321262e' stroke='%23dfb04a'/%3E%3Cpath d='M16 4 v4 M16 24 v4 M4 16 h4 M24 16 h4' stroke='%23ffb347' stroke-width='1.4'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%23ffb347'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="vault-head">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1>VAULT<span>CRACKER</span></h1>
+          <p class="brand-sub">ACOUSTIC DIAL · TUMBLER CUTAWAY</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="campaign" class="mode active">Heist Campaign</button>
+        <button type="button" data-mode="daily" class="mode">Daily Safe</button>
+        <button type="button" data-mode="endless" class="mode">Endless Heist</button>
+      </nav>
+      <div class="head-tools">
+        <span id="revision-pill" class="pill">REV 0</span>
+        <button type="button" id="btn-mute" class="tool" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="deck">
+      <aside class="rail rail-left">
+        <div class="rail-label" id="left-label">HEIST CAMPAIGN</div>
+        <ol id="safe-list" class="safe-list"></ol>
+        <div id="daily-panel" class="side-panel" hidden>
+          <p id="daily-date" class="mono"></p>
+          <p id="daily-streak" class="mono">STREAK 0</p>
+          <pre id="share-card" class="share-card">Crack today's safe to mint a gate card.</pre>
+          <button type="button" id="btn-share" class="tool wide">COPY GATE CARD</button>
+        </div>
+        <div id="endless-panel" class="side-panel" hidden>
+          <p id="endless-round" class="mono">ROUND 1</p>
+          <p class="hint">Wheels and false gates escalate. One patrol clock per vault.</p>
+        </div>
+        <p class="howto">Drag the knurled dial, or use the wheel and arrow keys. The amber trace blooms with harmonics on a true gate. A flat dull clink is a false gate. Set the pin, then reverse.</p>
+      </aside>
+
+      <section class="stage">
+        <div class="stage-meta">
+          <div>
+            <div id="safe-kicker" class="kicker">SAFE 01 · 3 WHEELS</div>
+            <h2 id="safe-name">Night Deposit</h2>
+          </div>
+          <p id="safe-brief" class="brief"></p>
+        </div>
+        <div class="dial-wrap">
+          <canvas id="dial" width="640" height="560" aria-label="Safe dial and tumbler cutaway"></canvas>
+          <div id="banner" class="banner" hidden></div>
+        </div>
+        <div class="controls">
+          <button type="button" id="btn-ccw" class="tool" aria-label="Turn counter-clockwise">◀ CCW</button>
+          <button type="button" id="btn-set" class="set">SET PIN</button>
+          <button type="button" id="btn-cw" class="tool" aria-label="Turn clockwise">CW ▶</button>
+          <button type="button" id="btn-reset" class="tool">RESET</button>
+        </div>
+      </section>
+
+      <aside class="rail rail-right">
+        <div class="rail-label">ACOUSTIC SCOPE</div>
+        <canvas id="scope" width="320" height="148" aria-label="Live acoustic oscilloscope"></canvas>
+        <div class="scope-legend mono" id="scope-readout">TRACE IDLE</div>
+        <div class="meters">
+          <div class="meter">
+            <div class="meter-label">ALARM HEAT</div>
+            <div class="heat-track" aria-hidden="true"><i id="heat-fill"></i></div>
+            <div class="meter-value mono" id="heat-value">0</div>
+          </div>
+          <div class="meter">
+            <div class="meter-label">GUARD PATROL</div>
+            <div class="patrol-track" aria-hidden="true"><i id="patrol-fill"></i></div>
+            <div class="meter-value mono" id="patrol-value">0s</div>
+          </div>
+        </div>
+        <div class="dir-cue" id="dir-cue">TURN CLOCKWISE</div>
+        <ol id="pin-stack" class="pin-stack"></ol>
+        <dl class="stats">
+          <div><dt>DIAL</dt><dd id="stat-dial">00.0</dd></div>
+          <div><dt>PIN</dt><dd id="stat-pin">1/3</dd></div>
+          <div><dt>SCORE</dt><dd id="stat-score">0</dd></div>
+          <div><dt>FALSE</dt><dd id="stat-false">0</dd></div>
+        </dl>
+      </aside>
+    </main>
+
+    <footer class="status-strip">
+      <span class="mono" id="status-line">LISTEN FOR THE DEEP RESONANCE · SET EACH BRASS PIN</span>
+      <span class="mono" id="contact-line">CONTACT —</span>
+    </footer>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

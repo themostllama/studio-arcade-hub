@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>HexRoute — Submarine Reactor Conduit Puzzle</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%230b141a'/%3E%3Cg fill='none' stroke='%239fb3c8' stroke-width='1.2'%3E%3Cpolygon points='16,3 27,9.5 27,22.5 16,29 5,22.5 5,9.5'/%3E%3C/g%3E%3Cg stroke='%2338e8ff' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M16 16 L16 4'/%3E%3Cpath d='M16 16 L26.4 22'/%3E%3Cpath d='M16 16 L5.6 22'/%3E%3C/g%3E%3Ccircle cx='16' cy='16' r='4' fill='%23d4a24c' stroke='%230b141a' stroke-width='1'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="hull-head">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1>HEX<span>ROUTE</span></h1>
+          <p class="brand-sub">REACTOR HONEYCOMB · LOOP-CLOSER</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="campaign" class="mode active">8-Core Campaign</button>
+        <button type="button" data-mode="daily" class="mode">Daily Reactor</button>
+        <button type="button" data-mode="endless" class="mode">Endless Core</button>
+      </nav>
+      <div class="head-tools">
+        <span id="revision-pill" class="pill">REV 0</span>
+        <button type="button" id="btn-mute" class="tool" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <aside class="rail rail-left">
+        <div id="campaign-panel">
+          <div class="rail-label">REACTOR CORES</div>
+          <ol id="level-list" class="level-list"></ol>
+        </div>
+        <div id="daily-panel" class="side-panel" hidden>
+          <div class="rail-label">DAILY REACTOR</div>
+          <p id="daily-date" class="mono"></p>
+          <p id="daily-streak" class="mono">STREAK 0</p>
+          <pre id="share-card" class="share-card">Seal today's reactor to print a share card.</pre>
+          <button type="button" id="btn-share" class="tool wide">COPY SHARE CARD</button>
+        </div>
+        <div id="endless-panel" class="side-panel" hidden>
+          <div class="rail-label">ENDLESS CORE</div>
+          <p id="endless-round" class="mono">CORE 1</p>
+          <p id="endless-best" class="mono">BEST CORE 0</p>
+          <p class="hint">Each sealed core sends you deeper. Radius grows to 3 and loop conduits multiply.</p>
+          <button type="button" id="btn-next-round" class="tool wide" hidden>NEXT CORE</button>
+        </div>
+        <div class="rail-label legend-label">CONDUIT KEY</div>
+        <ul class="key-legend">
+          <li><i class="sw cyan"></i>ENERGIZED FROM CORE</li>
+          <li><i class="sw titanium"></i>SEALED, NO CORE PATH</li>
+          <li><i class="sw brass"></i>OPEN PORT</li>
+          <li><i class="sw core"></i>BRASS REACTOR CORE</li>
+        </ul>
+        <p class="hint controls-hint">TAP: TURN 60&deg; CW<br />RIGHT-CLICK / LONG-PRESS: CCW</p>
+      </aside>
+
+      <section class="stage">
+        <div class="stage-meta">
+          <div>
+            <div id="core-kicker" class="kicker">CORE 01 · RADIUS 2</div>
+            <h2 id="core-name">Cold Start</h2>
+          </div>
+          <p id="core-brief" class="brief"></p>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="reactor" width="760" height="640" aria-label="Honeycomb reactor core"></canvas>
+          <div id="banner" class="banner" hidden>
+            <h3 id="banner-title">CORE ENERGIZED</h3>
+            <p id="banner-stats"></p>
+            <button type="button" id="btn-banner-next" class="tool">NEXT CORE</button>
+          </div>
+        </div>
+        <div class="controls">
+          <button type="button" id="btn-undo" class="tool">UNDO</button>
+          <button type="button" id="btn-reset" class="tool">RESET</button>
+          <button type="button" id="btn-hint" class="tool hint-btn">CORE HINT</button>
+          <span class="mono readout" id="move-readout">TURNS 0 / PAR 0</span>
+        </div>
+      </section>
+
+      <aside class="rail rail-right">
+        <div class="rail-label">REACTOR TELEMETRY</div>
+        <div class="gauge" aria-hidden="true"><div id="gauge-fill" class="gauge-fill"></div><span id="gauge-text" class="mono">0%</span></div>
+        <dl class="stats">
+          <div><dt>TURNS</dt><dd id="stat-turns">0</dd></div>
+          <div><dt>PAR</dt><dd id="stat-par">0</dd></div>
+          <div><dt>SEALED</dt><dd id="stat-sealed">0/0</dd></div>
+          <div><dt>OPEN</dt><dd id="stat-open">0</dd></div>
+          <div><dt>ENERGIZED</dt><dd id="stat-energized">0/19</dd></div>
+          <div><dt>LOOPS</dt><dd id="stat-loops">0</dd></div>
+          <div><dt>STARS</dt><dd id="stat-stars">&#9734;&#9734;&#9734;</dd></div>
+          <div><dt>BEST</dt><dd id="stat-best">&mdash;</dd></div>
+        </dl>
+        <p class="legend-note">Every port must meet a matching port. Power only flows from the brass core.</p>
+      </aside>
+    </main>
+
+    <footer class="status-strip">
+      <span class="mono" id="status-line"><span class="long">TAP A HEX TO ROTATE ITS CONDUITS</span><span class="short">TAP HEX: TURN · HOLD: REVERSE</span></span>
+      <span class="mono" id="seal-line">CORE OFFLINE</span>
+    </footer>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>PipeSurge — Pressurized Steam Pipe Puzzle</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%2314110f'/%3E%3Ccircle cx='16' cy='16' r='12' fill='%23241d18' stroke='%23b08d57' stroke-width='2'/%3E%3Cpath d='M16 16 L23 9' stroke='%23ef4444' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M4 27 H12 V22 H20' fill='none' stroke='%23d4743b' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%236ee7f5'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="boiler-head">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1>PIPE<span>SURGE</span></h1>
+          <p class="brand-sub">BOILER ROOM No. 4 · BRASS MANIFOLD</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="campaign" class="mode active">Boiler Campaign</button>
+        <button type="button" data-mode="daily" class="mode">Daily Manifold</button>
+        <button type="button" data-mode="endless" class="mode">Endless Pressure</button>
+      </nav>
+      <div class="head-tools">
+        <span id="revision-pill" class="pill">REV 0</span>
+        <button type="button" id="btn-mute" class="tool" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="deck">
+      <aside class="plate plate-left">
+        <div class="plate-label" id="left-label">BOILER TIERS</div>
+        <ol id="tier-list" class="tier-list"></ol>
+        <div id="daily-panel" class="side-panel" hidden>
+          <p id="daily-date" class="mono"></p>
+          <p id="daily-streak" class="mono">STREAK 0</p>
+          <pre id="share-card" class="share-card">Seal today's manifold to mint a pressure card.</pre>
+          <button type="button" id="btn-share" class="tool wide">COPY SHARE CARD</button>
+        </div>
+        <div id="endless-panel" class="side-panel" hidden>
+          <p id="endless-round" class="mono">PRESSURE 1</p>
+          <p class="hint">Each sealed manifold raises the next round's pressure and steam speed.</p>
+          <ol id="leaderboard" class="leaderboard"></ol>
+        </div>
+        <div class="legend">
+          <div class="plate-label">LEGEND</div>
+          <p><i class="lg inlet"></i>Inlet valve</p>
+          <p><i class="lg turbine"></i>Pressure turbine</p>
+          <p><i class="lg gauge"></i>Bonus gauge</p>
+          <p><i class="lg socket"></i>Empty socket</p>
+          <p><i class="lg steam"></i>Live steam</p>
+        </div>
+      </aside>
+
+      <section class="stage" id="stage" data-playable="true">
+        <div class="stage-meta">
+          <div>
+            <div id="level-kicker" class="kicker">TIER 01 · PILOT BURNER</div>
+            <h2 id="level-name">Pilot Burner</h2>
+          </div>
+          <p id="level-brief" class="brief">Tap a pipe to turn it with the brass wrench. Tap an empty socket to drop the next queued fitting. Route the steam from the inlet valve into every turbine.</p>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="board" width="900" height="760" aria-label="Boiler pipe grid"></canvas>
+          <div id="banner" class="banner" hidden></div>
+        </div>
+        <div class="controls">
+          <button type="button" id="btn-valve" class="valve">OPEN VALVE</button>
+          <button type="button" id="btn-reset" class="tool">RESET</button>
+          <button type="button" id="btn-hint" class="tool">BLUEPRINT</button>
+          <span class="mono readout" id="steam-readout">STEAM HELD</span>
+        </div>
+      </section>
+
+      <aside class="plate plate-right">
+        <div class="plate-label">MAIN STEAM PSI</div>
+        <canvas id="dial" width="260" height="230" aria-label="Analog PSI dial"></canvas>
+        <div class="plate-label">FITTING QUEUE</div>
+        <canvas id="queue" width="260" height="86" aria-label="Queued fittings"></canvas>
+        <dl class="stats">
+          <div><dt>SCORE</dt><dd id="stat-score">0</dd></div>
+          <div><dt>TURBINES</dt><dd id="stat-turbines">0/1</dd></div>
+          <div><dt>GAUGES</dt><dd id="stat-gauges">0/0</dd></div>
+          <div><dt>LOOPS</dt><dd id="stat-loops">0</dd></div>
+          <div><dt>MOVES</dt><dd id="stat-moves">0</dd></div>
+          <div><dt>STARS</dt><dd id="stat-stars">☆☆☆</dd></div>
+        </dl>
+      </aside>
+    </main>
+
+    <footer class="status-strip">
+      <span class="mono" id="status-line">VALVE CLOSED · SET YOUR MANIFOLD, THEN OPEN THE VALVE</span>
+      <span class="mono" id="combo-line">PRESSURE NOMINAL</span>
+    </footer>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

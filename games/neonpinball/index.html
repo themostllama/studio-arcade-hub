@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#121318" />
+  <title>NeonPinball — Chrome &amp; Ruby Multiball Table</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23121318'/%3E%3Ccircle cx='16' cy='13' r='7' fill='%23ff2e55' stroke='%23d8e0e8' stroke-width='2'/%3E%3Cpath d='M6 26 L13 20 M26 26 L19 20' stroke='%23ffb347' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="cabinet">
+    <header class="backglass">
+      <div class="marquee">
+        <span class="jewel" aria-hidden="true"></span>
+        <div>
+          <h1>NEON<span>PINBALL</span></h1>
+          <p>BRUSHED CHROME · RUBY BUMPERS · AMBER REELS</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Table modes">
+        <button type="button" data-mode="classic" class="mode active">Classic Chrome</button>
+        <button type="button" data-mode="daily" class="mode">Daily Table</button>
+        <button type="button" data-mode="endless" class="mode">Endless High-Score</button>
+      </nav>
+      <div class="reels" aria-live="polite">
+        <div class="reel"><span>SCORE</span><strong id="score-reel">000000</strong></div>
+        <div class="reel"><span>BALL</span><strong id="ball-reel">3</strong></div>
+        <button type="button" id="btn-mute" class="chrome-btn">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="deck">
+      <aside class="panel panel-left">
+        <p class="panel-kicker">TABLE LAMPS</p>
+        <div class="lamp-row" id="lock-lamps">
+          <span class="lamp" data-lock="1">LOCK 1</span>
+          <span class="lamp" data-lock="2">LOCK 2</span>
+        </div>
+        <p id="multi-lamp" class="multi-lamp">MULTIBALL STANDBY</p>
+        <dl class="stat-list">
+          <div><dt>BUMPERS</dt><dd id="stat-bump">0</dd></div>
+          <div><dt>RAMPS</dt><dd id="stat-ramp">0</dd></div>
+          <div><dt>BANKS</dt><dd id="stat-bank">0</dd></div>
+          <div><dt>LOCKS</dt><dd id="stat-lock">0</dd></div>
+        </dl>
+        <p class="panel-kicker">CONTROLS</p>
+        <ul class="controls-list">
+          <li><b>A / ←</b> left flipper</li>
+          <li><b>D / →</b> right flipper</li>
+          <li><b>SPACE</b> hold plunger</li>
+          <li><b>TAP</b> left / right half</li>
+        </ul>
+      </aside>
+
+      <section class="play-wrap" id="play-wrap">
+        <canvas id="table" width="420" height="760" aria-label="NeonPinball playfield"></canvas>
+        <div class="touch-hint" aria-hidden="true"><span>L FLIP</span><span>R FLIP</span></div>
+      </section>
+
+      <aside class="panel panel-right">
+        <p class="panel-kicker" id="mode-kicker">CLASSIC CHROME</p>
+        <p id="status-line" class="status-line">HOLD SPACE TO CHARGE</p>
+        <div class="plunger-meter" aria-hidden="true"><span class="meter-label">CHARGE</span><i id="plunger-fill"></i></div>
+        <button type="button" id="btn-plunge" class="plunge-btn">PLUNGE</button>
+        <button type="button" id="btn-new" class="chrome-btn wide">NEW GAME</button>
+        <button type="button" id="btn-bank" class="chrome-btn wide" hidden>BANK RUN</button>
+        <div id="daily-box" class="daily-box" hidden>
+          <p id="daily-date" class="mono"></p>
+          <p id="daily-insert" class="mono"></p>
+          <pre id="share-card" class="share-card">Finish a Daily Table to mint a share card.</pre>
+          <button type="button" id="btn-share" class="chrome-btn wide">COPY SHARE CARD</button>
+        </div>
+        <div id="endless-box" class="daily-box" hidden>
+          <p class="mono">BEST <strong id="endless-best">0</strong></p>
+          <ol id="leaderboard" class="leaderboard"></ol>
+        </div>
+        <p id="revision-pill" class="mono rev">REV 0</p>
+      </aside>
+    </main>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

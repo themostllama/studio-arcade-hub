@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="TugPulse — a 2-player real-time rhythm-surge plasma tug-of-war in an industrial stadium. Hit the beat, build surge, counter-block overdrive slams." />
+  <title>TugPulse — 2P Rhythm-Surge Plasma Tug-of-War</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%23121110'/%3E%3Cpath d='M3 16h26' stroke='%23b87333' stroke-width='3'/%3E%3Cg stroke='%23c98a4b' stroke-width='1.4'%3E%3Cpath d='M7 12v8M10 12v8M22 12v8M25 12v8'/%3E%3C/g%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%23ff9f1c' stroke-width='1.2' opacity='.7'/%3E%3Ccircle cx='16' cy='16' r='4.2' fill='%23fff4dc'/%3E%3Ccircle cx='14.6' cy='16' r='2.6' fill='%23ff9f1c'/%3E%3Ccircle cx='17.4' cy='16' r='2.6' fill='%2300e5ff' opacity='.85'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="stadium-head">
+      <div class="brand">
+        <span class="coil-mark" aria-hidden="true"></span>
+        <div>
+          <h1>TUG<span>PULSE</span></h1>
+          <p class="brand-sub">STADIUM RIG · RHYTHM-SURGE TUG-OF-WAR</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="local" class="mode active">2P Split-Pad</button>
+        <button type="button" data-mode="online" class="mode">Online Room</button>
+        <button type="button" data-mode="bot" class="mode">vs Rhythm Bot</button>
+        <button type="button" data-mode="daily" class="mode">Daily Clash</button>
+      </nav>
+      <div class="head-tools">
+        <span id="link-pill" class="pill">LOCAL</span>
+        <button type="button" id="btn-mute" class="tool" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="deck">
+      <section class="scoreboard" aria-label="Stadium scoreboard">
+        <div class="sb-side p1">
+          <span class="sb-name" id="p1-name">P1 AMBER</span>
+          <span class="sb-keys">A STRIKE · S COUNTER</span>
+          <div class="surge"><i id="p1-surge"></i><b id="p1-surge-label">SURGE 0</b></div>
+        </div>
+        <div class="sb-center">
+          <div class="led-row">
+            <span class="led amber" id="led-p1">0</span>
+            <span class="led-sep">:</span>
+            <span class="led cyan" id="led-p2">0</span>
+          </div>
+          <div class="sb-meta"><span id="round-label">ROUND 1 / 3</span><span id="bpm-label">120 BPM</span></div>
+          <div class="round-pips" id="round-pips" aria-label="Round history"></div>
+        </div>
+        <div class="sb-side p2">
+          <span class="sb-name" id="p2-name">P2 CYAN</span>
+          <span class="sb-keys">L STRIKE · K COUNTER</span>
+          <div class="surge"><i id="p2-surge"></i><b id="p2-surge-label">SURGE 0</b></div>
+        </div>
+      </section>
+
+      <section class="stage">
+        <div class="canvas-wrap">
+          <canvas id="arena" width="1200" height="520" aria-label="Plasma tug-of-war coil track"></canvas>
+          <div id="banner" class="banner" hidden></div>
+          <div id="lobby" class="lobby" hidden>
+            <div class="lobby-card">
+              <div class="rail-label">ONLINE ROOM · 4-LETTER CODE</div>
+              <div class="lobby-row">
+                <button type="button" id="btn-create" class="tool amber-btn">CREATE ROOM</button>
+                <input id="join-code" maxlength="4" placeholder="CODE" aria-label="Room code" autocomplete="off" spellcheck="false" />
+                <button type="button" id="btn-join" class="tool cyan-btn">JOIN</button>
+              </div>
+              <p id="lobby-status" class="mono">Create a room and share the code, or enter a rival's code.</p>
+              <div id="room-code" class="room-code" hidden></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="pads" aria-label="Player pads">
+        <div class="pad p1" id="pad-p1" data-seat="0">
+          <button type="button" class="pad-btn strike" data-seat="0" data-kind="strike"><b>STRIKE</b><span>A · TAP</span></button>
+          <button type="button" class="pad-btn counter" data-seat="0" data-kind="counter"><b>COUNTER</b><span>S</span></button>
+          <div class="judge" id="judge-p1">READY</div>
+        </div>
+        <div class="mid-panel">
+          <div class="rail-label" id="mid-label">SPLIT-PAD DUEL · SAME DEVICE</div>
+          <p class="mono" id="status-line">PRESS START · HIT WHEN THE PULSE RING MEETS THE STRIKE ZONE</p>
+          <div class="mid-actions">
+            <button type="button" id="btn-start" class="start">START MATCH</button>
+            <button type="button" id="btn-share" class="tool" hidden>COPY CLASH CARD</button>
+          </div>
+          <pre id="share-card" class="share-card" hidden></pre>
+          <p class="mono small" id="daily-line" hidden></p>
+        </div>
+        <div class="pad p2" id="pad-p2" data-seat="1">
+          <div class="judge" id="judge-p2">READY</div>
+          <button type="button" class="pad-btn counter" data-seat="1" data-kind="counter"><b>COUNTER</b><span>K</span></button>
+          <button type="button" class="pad-btn strike" data-seat="1" data-kind="strike"><b>STRIKE</b><span>L · TAP</span></button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="strip">
+      <span class="mono">PERFECT ±55ms · GOOD ±120ms · SURGE 100 = OVERDRIVE SLAM · COUNTER ON IMPACT REFLECTS IT</span>
+      <span class="mono" id="streak-line">STREAK 0</span>
+    </footer>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

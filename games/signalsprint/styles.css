@@ -1,0 +1,927 @@
+/* SignalSprint V1 — Precision PCB CAD / Oscilloscope Schematic Aesthetic */
+:root {
+  --bg-mask: #0b0e11;
+  --bg-substrate: #11161b;
+  --bg-well: #0d1115;
+  --bg-plate: #151c22;
+  --border: #263038;
+  --border-hi: #3c4c59;
+  --copper: #9b643b;
+  --copper-dim: #5e3d26;
+  --gold: #f5b82e;
+  --gold-bright: #ffe28a;
+  --phosphor: #39ff88;
+  --amber: #ff9f1c;
+  --crimson: #ff3b4e;
+  --text: #e2e8ec;
+  --muted: #7c8d9c;
+  --mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: var(--bg-mask);
+  color: var(--text);
+  font-family: var(--mono);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Precision CAD micro-via dot matrix */
+.pcb-grid-bg {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-color: var(--bg-mask);
+  background-image:
+    radial-gradient(circle, rgba(245, 184, 46, 0.14) 1px, transparent 1px),
+    linear-gradient(rgba(124, 141, 156, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(124, 141, 156, 0.045) 1px, transparent 1px);
+  background-size: 24px 24px, 96px 96px, 96px 96px;
+}
+
+.app-shell {
+  position: relative;
+  z-index: 1;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 12px 14px 26px;
+}
+
+/* Industrial Top Instrument Bar */
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--bg-substrate);
+  border: 1px solid var(--border);
+  border-top: 2px solid var(--copper);
+  border-radius: 2px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* Gold PCB Fiducial Mark */
+.brand-fiducial {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--copper);
+  background: var(--bg-well);
+  position: relative;
+  flex-shrink: 0;
+}
+.brand-fiducial::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  border: 2px solid var(--gold);
+  box-shadow: 0 0 8px rgba(245, 184, 46, 0.45);
+}
+.brand-fiducial::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  transform: translate(-50%, -50%);
+  background: var(--phosphor);
+  border-radius: 50%;
+}
+
+.brand-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.brand h1 {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--gold-bright);
+}
+
+.silkscreen-rev {
+  font-size: 0.64rem;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  padding: 1px 5px;
+  background: var(--bg-well);
+}
+
+.tagline {
+  margin: 2px 0 0;
+  font-size: 0.64rem;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+/* Tactile Industrial Switch Tabs */
+.mode-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.mode-tab {
+  appearance: none;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  background: linear-gradient(180deg, #1b2229 0%, #12171c 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 2px 0 #070a0c;
+  color: var(--muted);
+  padding: 7px 11px;
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 0.74rem;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  transition: border-color 0.12s ease, color 0.12s ease, transform 0.06s ease;
+}
+
+.mode-tab:hover {
+  border-color: var(--copper);
+  color: var(--text);
+}
+
+.mode-tab:active {
+  transform: translateY(1px);
+}
+
+.switch-led {
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
+  background: #2b353e;
+  border: 1px solid #3f4c58;
+}
+
+.mode-tab.active {
+  border-color: var(--gold);
+  background: linear-gradient(180deg, #21282e 0%, #151a1f 100%);
+  color: var(--gold-bright);
+}
+
+.mode-tab.active .switch-led {
+  background: var(--phosphor);
+  border-color: var(--phosphor);
+  box-shadow: 0 0 8px var(--phosphor);
+}
+
+.tab-pill {
+  font-size: 0.68rem;
+  padding: 1px 5px;
+  background: var(--bg-well);
+  border: 1px solid var(--border);
+  color: var(--gold);
+}
+
+.top-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.switch-btn {
+  appearance: none;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  background: linear-gradient(180deg, #1b2229 0%, #11161b 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 2px 0 #070a0c;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 7px 9px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.switch-btn:hover {
+  border-color: var(--gold);
+  color: var(--gold-bright);
+}
+
+.switch-btn:active {
+  transform: translateY(1px);
+}
+
+/* Main Grid */
+.main-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.38fr) minmax(290px, 0.84fr);
+  gap: 14px;
+  margin-top: 12px;
+  align-items: start;
+}
+
+.stage-column {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* Live Oscilloscope Voltage Telemetry Bar */
+.telemetry-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+}
+
+.tel-item {
+  background: var(--bg-well);
+  padding: 5px 9px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.tel-lbl {
+  font-size: 0.6rem;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.tel-val {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
+/* Precision HUD Bar */
+.hud-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.hud-bar.rush-mode {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.hud-card[hidden] {
+  display: none;
+}
+
+.hud-card {
+  background: var(--bg-substrate);
+  border: 1px solid var(--border);
+  border-left: 2px solid var(--copper-dim);
+  border-radius: 2px;
+  padding: 7px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.hud-title-card {
+  border-left-color: var(--gold);
+}
+
+.hud-timer-card {
+  border-left-color: var(--amber);
+}
+
+.hud-kicker {
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hud-card strong {
+  font-size: 0.94rem;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gold { color: var(--gold-bright); }
+.phosphor { color: var(--phosphor); }
+.amber { color: var(--amber); }
+.crimson { color: var(--crimson); }
+
+/* Segmented Oscilloscope Overload Bar */
+.overload-track {
+  width: 100%;
+  height: 10px;
+  background: var(--bg-well);
+  border: 1px solid var(--border);
+  border-radius: 1px;
+  padding: 1px;
+  overflow: hidden;
+  position: relative;
+}
+
+.overload-fill {
+  height: 100%;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--phosphor) 0px,
+    var(--phosphor) 10px,
+    #0b0e11 10px,
+    #0b0e11 12px
+  );
+  box-shadow: 0 0 10px rgba(57, 255, 136, 0.35);
+  transition: width 0.1s linear;
+}
+
+.overload-fill.warn {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--gold) 0px,
+    var(--gold) 10px,
+    #0b0e11 10px,
+    #0b0e11 12px
+  );
+  box-shadow: 0 0 12px rgba(245, 184, 46, 0.45);
+}
+
+.overload-fill.danger {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--crimson) 0px,
+    var(--crimson) 10px,
+    #0b0e11 10px,
+    #0b0e11 12px
+  );
+  box-shadow: 0 0 14px rgba(255, 59, 78, 0.65);
+}
+
+/* Precision PCB Viewport */
+.board-frame {
+  position: relative;
+  width: 100%;
+  max-width: 600px;
+  aspect-ratio: 1 / 1;
+  margin: 0 auto;
+  background: #0c1114;
+  border: 1px solid var(--border-hi);
+  border-radius: 2px;
+  box-shadow:
+    0 14px 38px rgba(0, 0, 0, 0.7),
+    inset 0 0 0 1px rgba(155, 100, 59, 0.22);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+
+.board-frame.surge-glow {
+  border-color: var(--phosphor);
+  box-shadow:
+    0 0 28px rgba(57, 255, 136, 0.28),
+    inset 0 0 28px rgba(57, 255, 136, 0.12);
+}
+
+/* Corner CAD Registration Reticles */
+.pcb-corner {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  pointer-events: none;
+  z-index: 2;
+  border-color: var(--gold);
+  border-style: solid;
+  border-width: 0;
+  opacity: 0.7;
+}
+.pcb-corner.tl { top: 5px; left: 5px; border-top-width: 2px; border-left-width: 2px; }
+.pcb-corner.tr { top: 5px; right: 5px; border-top-width: 2px; border-right-width: 2px; }
+.pcb-corner.bl { bottom: 5px; left: 5px; border-bottom-width: 2px; border-left-width: 2px; }
+.pcb-corner.br { bottom: 5px; right: 5px; border-bottom-width: 2px; border-right-width: 2px; }
+
+#circuit-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: crosshair;
+  touch-action: manipulation;
+}
+
+/* Completion Banner Overlay */
+.board-banner {
+  position: absolute;
+  inset: 0;
+  background: rgba(9, 12, 15, 0.84);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  z-index: 4;
+}
+
+.board-banner[hidden] {
+  display: none;
+}
+
+.banner-card {
+  width: 100%;
+  max-width: 390px;
+  background: var(--bg-substrate);
+  border: 1px solid var(--phosphor);
+  border-top: 3px solid var(--gold);
+  border-radius: 2px;
+  padding: 18px 16px;
+  text-align: center;
+  box-shadow: 0 0 36px rgba(0, 0, 0, 0.85);
+}
+
+.banner-kicker {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--phosphor);
+  text-transform: uppercase;
+}
+
+.banner-card h2 {
+  margin: 6px 0 4px;
+  font-size: 1.2rem;
+  letter-spacing: 0.08em;
+  color: var(--gold-bright);
+}
+
+.banner-stars {
+  font-size: 1.5rem;
+  margin: 4px 0 6px;
+  letter-spacing: 0.16em;
+}
+
+.banner-stats {
+  margin: 0 0 12px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.share-preview {
+  margin: 8px 0 12px;
+  padding: 10px 12px;
+  background: var(--bg-well);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  line-height: 1.38;
+  color: var(--text);
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-x: auto;
+}
+
+.banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.copy-toast {
+  margin-top: 8px;
+  min-height: 16px;
+  font-size: 0.74rem;
+  color: var(--phosphor);
+  font-weight: 700;
+}
+
+.controls-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  justify-content: center;
+  font-size: 0.68rem;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  padding: 4px 2px;
+}
+
+.controls-strip strong {
+  color: var(--gold);
+}
+
+/* Side Column */
+.side-column {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.side-panel {
+  background: var(--bg-substrate);
+  border: 1px solid var(--border);
+  border-top: 2px solid var(--border-hi);
+  border-radius: 2px;
+  padding: 12px 13px;
+}
+
+.side-panel[hidden] {
+  display: none;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.panel-head h2, .panel-head h3 {
+  margin: 0;
+  font-size: 0.86rem;
+  letter-spacing: 0.1em;
+  color: var(--text);
+}
+
+.panel-sub {
+  margin: 0 0 10px;
+  font-size: 0.74rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.pill-gold, .pill-amber, .pill-phosphor {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 2px 7px;
+  border-radius: 2px;
+  white-space: nowrap;
+  background: var(--bg-well);
+}
+
+.pill-gold { color: var(--gold-bright); border: 1px solid var(--copper); }
+.pill-amber { color: var(--amber); border: 1px solid rgba(255, 159, 28, 0.5); }
+.pill-phosphor { color: var(--phosphor); border: 1px solid rgba(57, 255, 136, 0.45); }
+
+/* Campaign Level Switches */
+.level-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.level-btn {
+  appearance: none;
+  text-align: left;
+  padding: 8px 9px;
+  border-radius: 2px;
+  border: 1px solid var(--border);
+  border-left: 2px solid var(--border-hi);
+  background: linear-gradient(180deg, #161d23 0%, #10151a 100%);
+  color: var(--text);
+  font-family: var(--mono);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  transition: border-color 0.12s ease;
+}
+
+.level-btn:hover {
+  border-color: var(--copper);
+}
+
+.level-btn.active {
+  border-color: var(--gold);
+  border-left-color: var(--gold);
+  background: linear-gradient(180deg, #1e2529 0%, #14191e 100%);
+}
+
+.level-btn.cleared {
+  border-left-color: var(--phosphor);
+}
+
+.lvl-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.68rem;
+  color: var(--muted);
+}
+
+.lvl-stars {
+  color: var(--gold);
+  letter-spacing: 0.04em;
+}
+
+.lvl-name {
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lvl-sub {
+  font-size: 0.64rem;
+  color: var(--muted);
+}
+
+/* Daily & Endless */
+.daily-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.metric-box {
+  background: var(--bg-well);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.metric-box strong {
+  font-size: 1.05rem;
+}
+
+.daily-card-box {
+  margin-bottom: 10px;
+}
+
+.daily-history-wrap h3, .legend-panel h3 {
+  margin: 0 0 8px;
+  font-size: 0.74rem;
+  color: var(--muted);
+  letter-spacing: 0.1em;
+}
+
+.history-list, .leaderboard-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.history-item, .lb-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 2px;
+  background: var(--bg-well);
+  border: 1px solid var(--border);
+  font-size: 0.74rem;
+}
+
+.lb-rank {
+  font-weight: 800;
+  color: var(--gold);
+  min-width: 24px;
+}
+
+.lb-tag {
+  font-weight: 700;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lb-meta {
+  font-size: 0.68rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.lb-score {
+  font-weight: 800;
+  color: var(--phosphor);
+  white-space: nowrap;
+}
+
+.rush-controls {
+  margin-bottom: 10px;
+}
+
+.tag-label {
+  display: block;
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+  margin-bottom: 5px;
+}
+
+.tag-row {
+  display: flex;
+  gap: 6px;
+}
+
+.tag-input {
+  flex: 1;
+  min-width: 0;
+  background: var(--bg-well);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  padding: 7px 9px;
+  color: var(--gold-bright);
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 0.82rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.tag-input:focus {
+  outline: none;
+  border-color: var(--gold);
+}
+
+/* Industrial Buttons */
+.btn {
+  appearance: none;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  padding: 8px 13px;
+  font-family: var(--mono);
+  font-weight: 800;
+  font-size: 0.76rem;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: filter 0.12s ease, transform 0.06s ease;
+}
+
+.btn:active { transform: translateY(1px); }
+
+.btn-sm {
+  padding: 7px 10px;
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+.btn-mini {
+  padding: 3px 8px;
+  font-size: 0.68rem;
+  background: var(--bg-well);
+  color: var(--gold);
+  border-color: var(--copper);
+}
+
+.btn-primary {
+  background: linear-gradient(180deg, #f5b82e 0%, #c98a18 100%);
+  border-color: #ffe28a;
+  color: #0b0e11;
+  box-shadow: 0 2px 0 #573a07;
+}
+
+.btn-primary:hover {
+  filter: brightness(1.08);
+}
+
+.btn-secondary {
+  background: linear-gradient(180deg, #1d2a22 0%, #121b15 100%);
+  color: var(--phosphor);
+  border-color: var(--phosphor);
+}
+
+.btn-ghost {
+  background: linear-gradient(180deg, #1b2229 0%, #11161b 100%);
+  color: var(--text);
+  border-color: var(--border-hi);
+}
+
+/* Legend */
+.legend-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 1px;
+  flex-shrink: 0;
+}
+
+.dot-source { background: var(--phosphor); box-shadow: 0 0 6px var(--phosphor); }
+.dot-core { background: var(--amber); border: 1px solid var(--gold-bright); }
+.dot-live { background: var(--gold); box-shadow: 0 0 6px var(--gold); }
+.dot-copper { background: var(--copper); }
+.dot-bridge { background: #d9822b; border: 1px solid var(--gold-bright); }
+.dot-blocker { background: var(--crimson); }
+
+/* Responsive Breakpoints (390px and 320px zero horizontal overflow!) */
+@media (max-width: 900px) {
+  .main-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .app-shell {
+    padding: 8px 8px 20px;
+  }
+  .topbar {
+    padding: 8px 10px;
+    gap: 8px;
+  }
+  .brand h1 {
+    font-size: 0.96rem;
+  }
+  .mode-tabs {
+    width: 100%;
+    order: 3;
+  }
+  .mode-tab {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 6px 5px;
+    font-size: 0.68rem;
+  }
+  .telemetry-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hud-bar, .hud-bar.rush-mode {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .hud-card {
+    padding: 6px 8px;
+  }
+  .hud-card strong {
+    font-size: 0.84rem;
+  }
+  .controls-strip {
+    font-size: 0.64rem;
+    gap: 4px 10px;
+  }
+}
+
+@media (max-width: 350px) {
+  .level-grid, .legend-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tag-row {
+    flex-direction: column;
+  }
+  .top-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .switch-btn {
+    flex: 1;
+    text-align: center;
+    padding: 6px 4px;
+    font-size: 0.64rem;
+  }
+  .banner-card {
+    padding: 14px 10px;
+  }
+}

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="HALLUCINATE.EXE — night-shift QA moderation on a malfunctioning AI room simulator. Spot cursed anomalies on 4 CRT feeds and purge them before hallucination drift hits 100%." />
+  <title>HALLUCINATE.EXE — Cursed AI CRT Moderation Horror</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%230b0e0b'/%3E%3Crect x='3' y='4' width='26' height='19' rx='2' fill='%231a2416' stroke='%238fbf6a' stroke-width='1.2'/%3E%3Cpath d='M4 8h24M4 12h24M4 16h24M4 20h24' stroke='%233d5a30' stroke-width='0.6'/%3E%3Ccircle cx='12.5' cy='13' r='2.2' fill='%23d8f5b0'/%3E%3Ccircle cx='20' cy='12.4' r='2.8' fill='%23d8f5b0'/%3E%3Cpath d='M10 18.5c2 2.2 10 2.4 12.5-0.6' stroke='%23d8f5b0' stroke-width='1.2' fill='none'/%3E%3Crect x='12' y='25' width='8' height='2' fill='%238fbf6a'/%3E%3Cpath d='M2 27h28' stroke='%23b8442e' stroke-width='1' opacity='0.8'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app" class="terminal">
+    <div class="crt-overlay" aria-hidden="true"></div>
+    <div class="tracking-bar" id="tracking" aria-hidden="true"></div>
+
+    <header class="mast">
+      <div class="brand">
+        <span class="led" id="rec-led" aria-hidden="true"></span>
+        <div>
+          <h1>HALLUCINATE<span>.EXE</span></h1>
+          <p class="sub">MODEL v0.04 · "NORMAL HUMAN ROOM SIMULATOR" · NIGHT-SHIFT QA MODERATION</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" class="mode active" data-mode="shift">5-Night Shift</button>
+        <button type="button" class="mode" data-mode="daily">Daily Hallucination</button>
+        <button type="button" class="mode" data-mode="endless">Endless Drift</button>
+      </nav>
+      <div class="tools">
+        <span class="pill" id="streak-pill">STREAK 0</span>
+        <span class="pill" id="rev-pill">REV 0</span>
+        <button type="button" class="tool" id="btn-mute" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="deck">
+      <section class="monitor" aria-label="Live CRT feed">
+        <div class="bezel">
+          <div class="bezel-top">
+            <span id="feed-label">CAM-01 · HALLWAY</span>
+            <span id="feed-clock">00:00:00</span>
+            <span class="rec">● REC</span>
+          </div>
+          <div class="screen" id="screen">
+            <canvas id="feed" width="960" height="600" data-playable="true" aria-label="Camera feed. Tap the cursed anomaly to lock it."></canvas>
+            <div class="screen-glass" aria-hidden="true"></div>
+            <div class="banner" id="banner" hidden></div>
+            <div class="boot" id="boot">
+              <p class="boot-title">HALLUCINATE.EXE</p>
+              <p class="boot-line">&gt; loading MODEL v0.04 ...</p>
+              <p class="boot-line">&gt; 4 feeds connected. 4 feeds normal.</p>
+              <p class="boot-line">&gt; moderator badge: NIGHT SHIFT</p>
+              <p class="boot-line warn">&gt; warning: model occasionally renders guests.</p>
+              <button type="button" class="btn start" id="btn-start">BEGIN SHIFT</button>
+              <p class="boot-help">Flip feeds · tap the wrong thing · PURGE · hold VENT while it lies to you</p>
+            </div>
+            <div class="result" id="result" hidden>
+              <p class="result-title" id="result-title"></p>
+              <pre class="report" id="report"></pre>
+              <div class="result-actions">
+                <button type="button" class="btn" id="shareBtn">COPY INCIDENT REPORT</button>
+                <button type="button" class="btn start" id="btn-again">NEXT SHIFT</button>
+              </div>
+            </div>
+          </div>
+          <div class="bezel-bottom">
+            <span class="knob" aria-hidden="true"></span>
+            <span class="brand-plate">VANTABLACK DYNAMICS · MOD-CRT 2003</span>
+            <span class="knob" aria-hidden="true"></span>
+          </div>
+        </div>
+
+        <div class="cam-row" role="tablist" aria-label="Camera feeds">
+          <button type="button" class="cam active" data-cam="0"><span class="cam-code">CAM-01</span><span class="cam-name">HALLWAY</span><span class="cam-flag" data-flag="0"></span></button>
+          <button type="button" class="cam" data-cam="1"><span class="cam-code">CAM-02</span><span class="cam-name">LIVING ROOM</span><span class="cam-flag" data-flag="1"></span></button>
+          <button type="button" class="cam" data-cam="2"><span class="cam-code">CAM-03</span><span class="cam-name">BREAKROOM</span><span class="cam-flag" data-flag="2"></span></button>
+          <button type="button" class="cam" data-cam="3"><span class="cam-code">CAM-04</span><span class="cam-name">MIRROR LAB</span><span class="cam-flag" data-flag="3"></span></button>
+        </div>
+      </section>
+
+      <aside class="console">
+        <div class="panel drift-panel">
+          <div class="panel-label">HALLUCINATION DRIFT</div>
+          <div class="meter" id="drift-meter"><div class="meter-fill" id="drift-fill"></div><div class="meter-ticks" aria-hidden="true"></div></div>
+          <div class="drift-read"><span id="drift-val">0%</span><span id="shift-timer">SHIFT 70s</span></div>
+        </div>
+
+        <div class="actions">
+          <button type="button" class="btn purge" id="btn-purge"><span>PURGE</span><small id="purge-state">NO TARGET LOCKED</small></button>
+          <button type="button" class="btn vent" id="btn-vent"><span>VENT COOLING</span><small>HOLD WHILE IT GASLIGHTS</small><i class="cool" id="cool-fill"></i></button>
+        </div>
+
+        <div class="panel nights-panel" id="nights-panel">
+          <div class="panel-label">MODERATION SHIFT</div>
+          <ol class="nights" id="night-list"></ol>
+        </div>
+        <div class="panel daily-panel" id="daily-panel" hidden>
+          <div class="panel-label">DAILY HALLUCINATION · UTC</div>
+          <p class="mono" id="daily-date"></p>
+          <p class="mono" id="daily-streak">STREAK 0</p>
+        </div>
+
+        <div class="panel ticker-panel" id="ticker-panel">
+          <div class="panel-label">MODEL TERMINAL <span id="gas-flag" class="gas-flag" hidden>GASLIGHTING</span></div>
+          <ol class="ticker" id="ticker" aria-live="polite"></ol>
+        </div>
+
+        <div class="panel stats-panel">
+          <div class="stat"><span>PURGED</span><b id="stat-purged">0</b></div>
+          <div class="stat"><span>COMBO</span><b id="stat-combo">0</b></div>
+          <div class="stat"><span>SCORE</span><b id="stat-score">0</b></div>
+        </div>
+      </aside>
+    </main>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ChainPop — Arrow-Charge Chain Reaction Arcade</title>
+<meta name="description" content="Drop directional arrow charges into a 7x11 munitions chamber. Align 3 signal colors to detonate and fire shockwaves along every arrow.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%23131514'/%3E%3Crect x='6' y='6' width='52' height='52' rx='4' fill='none' stroke='%234d5d53' stroke-width='4'/%3E%3Cpath d='M32 10v30' stroke='%23facc15' stroke-width='6'/%3E%3Cpath d='M22 30l10 12 10-12' fill='none' stroke='%23facc15' stroke-width='6'/%3E%3Ccircle cx='16' cy='50' r='4' fill='%23f43f5e'/%3E%3Ccircle cx='32' cy='52' r='4' fill='%2338bdf8'/%3E%3Ccircle cx='48' cy='50' r='4' fill='%23facc15'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./styles.css">
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+<div class="hazard" aria-hidden="true"></div>
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true">▼</span>
+    <div>
+      <h1>CHAINPOP</h1>
+      <p class="sub">MUNITIONS RANGE · ARROW-CHARGE RELAY</p>
+    </div>
+  </div>
+  <nav class="modes" aria-label="Game modes">
+    <button class="mode active" data-mode="range">RANGE</button>
+    <button class="mode" data-mode="daily">DAILY SALVO</button>
+    <button class="mode" data-mode="endless">ENDLESS</button>
+  </nav>
+  <button id="mute" class="icon-btn" aria-pressed="false" title="Toggle sound">SOUND ON</button>
+</header>
+
+<main class="deck">
+  <aside class="panel left">
+    <div class="plate">
+      <div class="plate-label" id="missionLabel">RANGE 01 · ZEROING</div>
+      <p class="teach" id="teach"></p>
+      <div class="objective">
+        <span class="k">OBJECTIVE</span>
+        <span class="v" id="objective">—</span>
+      </div>
+      <div class="meter"><div id="objectiveFill" class="meter-fill"></div></div>
+    </div>
+    <div class="readouts">
+      <div class="ro"><span class="k">SCORE</span><span class="v" id="score">0</span></div>
+      <div class="ro"><span class="k">BEST CHAIN</span><span class="v" id="chain">x0</span></div>
+      <div class="ro"><span class="k">DROPS</span><span class="v" id="drops">—</span></div>
+      <div class="ro"><span class="k">CLEARED</span><span class="v" id="cleared">0</span></div>
+    </div>
+    <div class="plate ranges" id="rangePicker"></div>
+    <div class="plate records">
+      <span class="k">RANGE STARS</span> <span id="starTotal" class="v">0</span>
+      <span class="k">DAILY STREAK</span> <span id="streak" class="v">0</span>
+    </div>
+  </aside>
+
+  <section class="chamber-wrap">
+    <div class="rangefinder-top" aria-hidden="true"><span>L</span><i></i><i></i><i></i><i></i><i></i><i></i><i></i><span>R</span></div>
+    <div class="chamber-frame">
+      <canvas id="chamber" width="420" height="660" aria-label="ChainPop 7 by 11 chamber"></canvas>
+      <div id="banner" class="banner hidden"></div>
+    </div>
+    <div class="controls" aria-label="Controls">
+      <button data-act="left" aria-label="Move left">◀</button>
+      <button data-act="rot" aria-label="Rotate arrow">⟳ ROTATE</button>
+      <button data-act="right" aria-label="Move right">▶</button>
+      <button data-act="drop" class="drop" aria-label="Drop charge">▼ DROP</button>
+    </div>
+    <p class="keys">← → move · ↑ / X rotate · ↓ soft drop · SPACE drop · P pause</p>
+  </section>
+
+  <aside class="panel right">
+    <div class="plate">
+      <div class="plate-label">NEXT CHARGES</div>
+      <canvas id="queue" width="220" height="96" aria-label="Upcoming charges"></canvas>
+    </div>
+    <div class="plate">
+      <div class="plate-label">LOADED CHARGE</div>
+      <div class="loaded" id="loaded">—</div>
+      <p class="hint-text">Arrow = shockwave axis. Each detonated charge fires a slug that ignites the first charge it strikes.</p>
+    </div>
+    <div class="plate actions">
+      <button id="hint" class="btn">FIRING SOLUTION</button>
+      <button id="restart" class="btn">RELOAD</button>
+      <button id="pause" class="btn">PAUSE</button>
+      <button id="share" class="btn share share-card hidden">COPY SHARE CARD</button>
+    </div>
+    <div class="plate log">
+      <div class="plate-label">RELAY LOG</div>
+      <ol id="relayLog"></ol>
+    </div>
+  </aside>
+</main>
+<div class="hazard bottom" aria-hidden="true"></div>
+<script type="module" src="./app.js"></script>
+</body>
+</html>

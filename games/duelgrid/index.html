@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="DuelGrid — 2-player laser-fence territory duel on a brutalist concrete court. Local pass-and-play, online room codes, tactical bot, and a Daily Arena." />
+  <title>DuelGrid — Laser-Fence Territory Duel</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23111317'/%3E%3Crect x='2' y='2' width='28' height='28' fill='%231b1e23' stroke='%23e5e7eb' stroke-width='1.2'/%3E%3Cpath d='M4 16h24' stroke='%23ff4d4d' stroke-width='2.4'/%3E%3Cpath d='M16 4v24' stroke='%232997ff' stroke-width='2.4'/%3E%3Crect x='12.5' y='12.5' width='7' height='7' fill='%23111317' stroke='%23e5e7eb' stroke-width='1.2'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="top">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1>DUEL<span>GRID</span></h1>
+          <p class="brand-sub">LASER-FENCE TERRITORY DUEL · 9×9 · 24 TURNS</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Match modes">
+        <button type="button" data-mode="local" class="mode active">2P LOCAL</button>
+        <button type="button" data-mode="bot" class="mode">VS BOT</button>
+        <button type="button" data-mode="daily" class="mode">DAILY ARENA</button>
+        <button type="button" data-mode="online" class="mode">ONLINE ROOM</button>
+      </nav>
+      <div class="head-tools">
+        <span id="revision-pill" class="pill">LOCAL</span>
+        <button type="button" id="btn-mute" class="tool" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <aside class="rail rail-left">
+        <section class="panel" id="mode-panel">
+          <div class="rail-label" id="mode-label">2P LOCAL · PASS &amp; PLAY</div>
+          <p class="mode-copy" id="mode-copy">Hand the device across the chalk line. Coral drops first.</p>
+          <div id="online-setup" class="online-setup" hidden>
+            <button type="button" id="btn-create" class="tool wide coral-btn">CREATE ROOM</button>
+            <label class="code-label" for="join-code">JOIN WITH CODE</label>
+            <div class="join-row">
+              <input id="join-code" maxlength="4" autocomplete="off" spellcheck="false" placeholder="ABCD" aria-label="4-letter room code" />
+              <button type="button" id="btn-join" class="tool cobalt-btn">JOIN</button>
+            </div>
+            <p class="room-code-line" id="room-code-line" hidden>ROOM <strong id="room-code">----</strong></p>
+            <p class="hint" id="online-hint">Share the 4-letter code. Each browser claims one seat.</p>
+          </div>
+          <div id="daily-setup" class="daily-setup" hidden>
+            <p class="mono" id="daily-date">UTC ----</p>
+            <p class="mono" id="daily-streak">STREAK 0</p>
+          </div>
+          <button type="button" id="btn-new" class="tool wide">NEW MATCH</button>
+        </section>
+
+        <section class="panel">
+          <div class="rail-label">FENCE RULES</div>
+          <ul class="rules">
+            <li><i class="k anchor-k"></i><span>Drop an anchor on any open cell.</span></li>
+            <li><i class="k beam-k"></i><span>Lasers fire 2 cells N/E/S/W and stop at enemy turf, anchors, pylons.</span></li>
+            <li><i class="k flank-k"></i><span>Enemy tile squeezed between yours flips. Anchors resist flanking.</span></li>
+            <li><i class="k encl-k"></i><span>Tiles sealed off from the edge flip — chains included.</span></li>
+          </ul>
+        </section>
+      </aside>
+
+      <section class="stage">
+        <div class="scoreboard" aria-live="polite">
+          <div class="side coral-side" id="side-coral">
+            <span class="side-tag">P1 · CORAL</span>
+            <strong id="pct-coral">0.0%</strong>
+            <span class="side-cells mono" id="cells-coral">0 CELLS</span>
+          </div>
+          <div class="clock">
+            <span class="mono" id="turn-readout">TURN 0/24</span>
+            <span class="turn-banner" id="turn-banner">CORAL TO DROP</span>
+          </div>
+          <div class="side cobalt-side" id="side-cobalt">
+            <span class="side-tag">P2 · COBALT</span>
+            <strong id="pct-cobalt">0.0%</strong>
+            <span class="side-cells mono" id="cells-cobalt">0 CELLS</span>
+          </div>
+        </div>
+        <div class="territory-bar" aria-hidden="true"><i id="bar-coral"></i><i id="bar-neutral"></i><i id="bar-cobalt"></i></div>
+        <div class="canvas-wrap">
+          <canvas id="board" width="720" height="720" aria-label="DuelGrid 9 by 9 laser court" tabindex="0"></canvas>
+          <div id="banner" class="banner" hidden></div>
+        </div>
+        <div class="controls">
+          <span class="mono readout" id="move-readout">ARROWS MOVE · ENTER DROPS ANCHOR · TAP A CELL</span>
+          <button type="button" id="btn-rematch" class="tool" hidden>REMATCH</button>
+        </div>
+      </section>
+
+      <aside class="rail rail-right">
+        <section class="panel">
+          <div class="rail-label">MATCH LOG</div>
+          <ol id="match-log" class="match-log"><li class="empty">No anchors dropped yet.</li></ol>
+        </section>
+        <section class="panel" id="share-panel">
+          <div class="rail-label">SHARE CARD</div>
+          <div id="share-card" class="share-card" aria-live="polite">
+            <p class="share-empty">Finish a match to mint a spoiler-free territory card.</p>
+          </div>
+          <button type="button" id="btn-share" class="tool wide" disabled>COPY SHARE CARD</button>
+        </section>
+      </aside>
+    </main>
+
+    <footer class="status-strip">
+      <span class="mono" id="status-line">CORAL DROPS FIRST · HIGHEST TERRITORY AFTER 24 TURNS OR A FULL COURT WINS</span>
+      <span class="mono" id="seat-line">LOCAL COURT</span>
+    </footer>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Solara: Echoes of the Spire</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23172b20'/%3E%3Cpath d='M16 4 L26 9 V18 C26 24 16 29 16 29 C16 29 6 24 6 18 V9 Z' fill='%23234d36' stroke='%23f5b841' stroke-width='2'/%3E%3Cpolygon points='16,9 19,16 16,23 13,16' fill='%23f5b841'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div class="shell">
+    <header class="hud-bar" aria-label="Adventure HUD">
+      <div class="brand-crest">
+        <span class="crest-sigil" aria-hidden="true">✦</span>
+        <div>
+          <h1 class="brand-title">SOLARA</h1>
+          <p class="brand-sub">Echoes of the Spire</p>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <span class="hud-label">LIFE</span>
+        <div id="hud-hearts" class="hearts-row" aria-label="Hearts"></div>
+      </div>
+
+      <div class="hud-group relic-bar" aria-label="Relic Slots">
+        <button class="relic-slot active" id="slot-sword" data-action="sword" title="Sword Slash (Space / J, hold to Spin)">
+          <span class="relic-key">J</span><span class="relic-name">Sword</span>
+        </button>
+        <button class="relic-slot" id="slot-shield" data-action="shield" title="Shield Block & Parry (Shift / K)">
+          <span class="relic-key">K</span><span class="relic-name">Shield</span>
+        </button>
+        <button class="relic-slot" id="slot-boomerang" data-action="boomerang" title="Gale Boomerang (E)">
+          <span class="relic-key">E</span><span class="relic-name">Gale</span>
+        </button>
+        <button class="relic-slot" id="slot-lantern" data-action="lantern" title="Sun Lantern (Q)">
+          <span class="relic-key">Q</span><span class="relic-name">Lantern</span>
+        </button>
+      </div>
+
+      <div class="hud-stats">
+        <div class="stat-pill"><span class="stat-ico">🗝</span><span id="hud-keys">0</span></div>
+        <div class="stat-pill"><span class="stat-ico">◆</span><span id="hud-gems">0</span></div>
+        <div class="stat-pill"><span class="stat-ico">⏱</span><span id="hud-timer">00:00</span></div>
+        <div class="stat-pill streak-pill" title="Daily Shrine Streak">🔥 <span id="hud-streak">0</span></div>
+        <button id="muteBtn" class="icon-btn" title="Toggle Audio (M)" aria-label="Toggle Audio">🔊</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="stage-wrap">
+        <div class="stage-frame">
+          <canvas id="stage" width="720" height="528" data-playable="true" aria-label="Solara: Echoes of the Spire game viewport"></canvas>
+          <div id="roomBanner" class="room-banner" aria-live="polite">Sunlit Meadow</div>
+
+          <div id="victoryModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+            <div class="modal-card">
+              <p class="modal-kicker">RELIC CHRONICLE</p>
+              <h2 id="modalTitle">Solara Restored!</h2>
+              <p id="modalSummary" class="modal-summary"></p>
+              <pre id="sharePreview" class="share-preview"></pre>
+              <div class="modal-actions">
+                <button id="copyShareBtn" class="btn-gold">Copy Share Card</button>
+                <button id="playAgainBtn" class="btn-stone">Play Again</button>
+                <button id="closeModalBtn" class="btn-ghost">Close</button>
+              </div>
+              <p id="copyToast" class="copy-toast" aria-live="polite"></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="mobile-controls" aria-label="Touch Controls">
+          <div class="dpad" id="touchDpad">
+            <button class="dpad-btn up" data-dir="up" aria-label="Move Up">▲</button>
+            <button class="dpad-btn left" data-dir="left" aria-label="Move Left">◀</button>
+            <div class="dpad-center"></div>
+            <button class="dpad-btn right" data-dir="right" aria-label="Move Right">▶</button>
+            <button class="dpad-btn down" data-dir="down" aria-label="Move Down">▼</button>
+          </div>
+          <div class="action-pad">
+            <button class="act-btn act-sword" data-act="sword">SWORD</button>
+            <button class="act-btn act-shield" data-act="shield">SHIELD</button>
+            <button class="act-btn act-gale" data-act="boomerang">GALE</button>
+            <button class="act-btn act-lantern" data-act="lantern">FLAME</button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="ledger" aria-label="Cartographer Ledger">
+        <div class="ledger-card">
+          <div class="ledger-head">
+            <span>CARTOGRAPHY</span>
+            <span id="hud-room-name" class="room-tag">Sunlit Meadow</span>
+          </div>
+          <canvas id="minimap" width="210" height="126" aria-label="World Mini-Map"></canvas>
+          <p id="objectiveHint" class="hint-text">Slash bushes, grab the key across the brook, and head North to the Courtyard.</p>
+        </div>
+
+        <div class="ledger-card">
+          <div class="ledger-head"><span>QUEST MODES</span><span id="hud-score" class="score-tag">0 PTS</span></div>
+          <div class="mode-grid">
+            <button class="mode-btn active" data-mode="adventure">Spire Adventure</button>
+            <button class="mode-btn" data-mode="daily">Daily Shrine</button>
+            <button class="mode-btn" data-mode="boss-rush">Boss Rush</button>
+          </div>
+        </div>
+
+        <div class="ledger-card">
+          <div class="ledger-head"><span>ADVENTURE SAVES</span><span id="saveStatus" class="save-status">Ready</span></div>
+          <div class="save-rows" id="saveSlots">
+            <div class="save-row" data-slot="1">
+              <span class="slot-label">Slot 1</span>
+              <span class="slot-meta" id="slot-meta-1">Empty</span>
+              <button class="mini-btn" data-save="1">Save</button>
+              <button class="mini-btn" data-load="1">Load</button>
+            </div>
+            <div class="save-row" data-slot="2">
+              <span class="slot-label">Slot 2</span>
+              <span class="slot-meta" id="slot-meta-2">Empty</span>
+              <button class="mini-btn" data-save="2">Save</button>
+              <button class="mini-btn" data-load="2">Load</button>
+            </div>
+            <div class="save-row" data-slot="3">
+              <span class="slot-label">Slot 3</span>
+              <span class="slot-meta" id="slot-meta-3">Empty</span>
+              <button class="mini-btn" data-save="3">Save</button>
+              <button class="mini-btn" data-load="3">Load</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="ledger-card controls-card">
+          <div class="ledger-head"><span>FIELD MANUAL</span><button id="shareBtn" class="mini-btn gold-btn">Share Card</button></div>
+          <ul class="key-list">
+            <li><kbd>WASD</kbd> / <kbd>Arrows</kbd> Move &amp; Push Blocks</li>
+            <li><kbd>Space</kbd> / <kbd>J</kbd> Sword Slash (Hold: Spin)</li>
+            <li><kbd>Shift</kbd> / <kbd>K</kbd> Shield Block &amp; Parry</li>
+            <li><kbd>E</kbd> Gale Boomerang &bull; <kbd>Q</kbd> Sun Lantern</li>
+            <li><kbd>R</kbd> Restart Mode &bull; <kbd>M</kbd> Mute Audio</li>
+          </ul>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

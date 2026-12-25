@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="VaultStack — pack $LLAMA gold ingots, brass ledger blocks, and diamond-hand keystones into a Swiss bank vault. Fictional Arcade Points · Not Real Crypto." />
+  <title>VaultStack — Swiss Bullion Vault Packer</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23111316'/%3E%3Crect x='3' y='3' width='26' height='26' rx='2' fill='none' stroke='%239aa6b2' stroke-width='1.5'/%3E%3Crect x='7' y='18' width='18' height='6' rx='1' fill='%23eab308'/%3E%3Crect x='9' y='11' width='14' height='6' rx='1' fill='%23c9962a'/%3E%3Ccircle cx='16' cy='8' r='2' fill='%2322e58a'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div class="vault" id="app">
+    <header class="vault-head">
+      <div class="brand">
+        <span class="seal-led" aria-hidden="true"></span>
+        <div>
+          <h1>VAULT<span>STACK</span></h1>
+          <p class="brand-sub">SWISS BULLION RESERVE · SHELF 10×16</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="challenge" class="mode active">Packing</button>
+        <button type="button" data-mode="daily" class="mode">Daily Vault</button>
+        <button type="button" data-mode="endless" class="mode">Endless</button>
+      </nav>
+      <div class="head-tools">
+        <p class="disclaimer" id="disclaimer">Fictional Arcade Points · Not Real Crypto</p>
+        <button type="button" id="btn-mute" class="key" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="floor">
+      <aside class="panel panel-left">
+        <div class="panel-label" id="left-label">PACKING CHALLENGES</div>
+        <ol id="challenge-list" class="challenge-list"></ol>
+        <div id="daily-panel" class="subpanel" hidden>
+          <p class="mono big" id="daily-date">----</p>
+          <p class="mono" id="daily-target">GOAL —</p>
+          <p class="mono" id="daily-seed">SEED —</p>
+          <pre id="share-card" class="share-card">Seal today's vault to print a ticker scorecard.</pre>
+          <button type="button" id="btn-share" class="key wide">COPY TICKER</button>
+        </div>
+        <div id="endless-panel" class="subpanel" hidden>
+          <p class="mono big">ENDLESS RESERVE</p>
+          <p class="hint">Seeded 7-bag. The hoist speeds up as shelves seal. Stack until the vault tops out.</p>
+          <p class="mono" id="endless-best">BEST 0</p>
+        </div>
+        <div class="plate" aria-hidden="true">
+          <span>SN 004-LLAMA</span>
+          <span>RESERVE LEDGER</span>
+        </div>
+      </aside>
+
+      <section class="stage">
+        <div class="stage-meta">
+          <div>
+            <div class="kicker" id="mode-kicker">VAULT 01</div>
+            <h2 id="mode-title">Night Deposit</h2>
+          </div>
+          <p class="brief" id="mode-brief"></p>
+        </div>
+        <div class="well-bezel">
+          <div class="well-top mono"><span>VAULT DOOR</span><span id="shelf-readout">SHELVES 0</span><span id="mult-readout">×1 VAULT</span></div>
+          <canvas id="well" width="420" height="672" aria-label="VaultStack bullion well"></canvas>
+          <div id="banner" class="banner" hidden></div>
+        </div>
+        <div class="transport">
+          <button type="button" id="btn-left" class="key pad" aria-label="Move left">◀</button>
+          <button type="button" id="btn-rot" class="key pad" aria-label="Rotate">⟳</button>
+          <button type="button" id="btn-right" class="key pad" aria-label="Move right">▶</button>
+          <button type="button" id="btn-soft" class="key pad" aria-label="Soft drop">▼</button>
+          <button type="button" id="btn-drop" class="key pad drop" aria-label="Hard drop">DROP</button>
+          <button type="button" id="btn-hold" class="key pad" aria-label="Hold piece">HOLD</button>
+          <button type="button" id="btn-restart" class="key">RESTART</button>
+        </div>
+      </section>
+
+      <aside class="panel panel-right">
+        <div class="panel-label">NEXT INGOTS</div>
+        <canvas id="queue" width="220" height="280" aria-label="Next bullion"></canvas>
+        <div class="panel-label">HOLD</div>
+        <canvas id="hold" width="220" height="72" aria-label="Held bullion"></canvas>
+        <div class="panel-label">LEDGER</div>
+        <dl class="stats">
+          <div><dt>$LLAMA</dt><dd id="stat-score">0</dd></div>
+          <div><dt>SHELVES</dt><dd id="stat-shelves">0</dd></div>
+          <div><dt>VAULT ×</dt><dd id="stat-mult">1</dd></div>
+          <div><dt>BARS</dt><dd id="stat-pieces">0</dd></div>
+        </dl>
+        <div class="goal">
+          <div class="panel-label" id="goal-label">SEAL GOAL</div>
+          <div class="goal-bar"><i id="goal-fill"></i></div>
+          <p class="mono" id="goal-text">0 / 1</p>
+        </div>
+        <div class="legend">
+          <span><i class="sw sw-gold"></i>$LLAMA GOLD INGOT</span>
+          <span><i class="sw sw-brass"></i>BRASS LEDGER</span>
+          <span><i class="sw sw-key"></i>DIAMOND-HAND KEYSTONE</span>
+        </div>
+        <p class="keys-hint mono">← → MOVE · ↑ ROTATE · ↓ SOFT · SPACE DROP · C HOLD</p>
+      </aside>
+    </main>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

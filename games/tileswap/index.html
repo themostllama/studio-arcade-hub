@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="TileSwap — restore a Bauhaus woven chromatic gradient by swapping loose tiles between brass-pinned anchors." />
+  <title>TileSwap — Bauhaus Woven Gradient Restoration</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%23151412'/><rect x='2' y='2' width='13' height='13' fill='%23d95d39'/><rect x='17' y='2' width='13' height='13' fill='%23e9c46a'/><rect x='2' y='17' width='13' height='13' fill='%23264653'/><rect x='17' y='17' width='13' height='13' fill='%23f4f1de'/><path d='M2 8.5h28M2 23.5h28M8.5 2v28M23.5 2v28' stroke='%23151412' stroke-width='1.2' opacity='.55'/><circle cx='5' cy='5' r='2' fill='%23c9a24d' stroke='%23151412' stroke-width='.8'/><circle cx='27' cy='27' r='2' fill='%23c9a24d' stroke='%23151412' stroke-width='.8'/></svg>" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="loom-head">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <div>
+          <h1>TILE<span>SWAP</span></h1>
+          <p class="brand-sub">BAUHAUS WEAVE · CHROMATIC GRADIENT RESTORATION</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="campaign" class="mode active">8-Loom Campaign</button>
+        <button type="button" data-mode="daily" class="mode">Daily Weave</button>
+        <button type="button" data-mode="endless" class="mode">Endless Loom</button>
+      </nav>
+      <div class="head-tools">
+        <span id="revision-pill" class="pill">REV 0</span>
+        <button type="button" id="btn-mute" class="tool" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <aside class="rail rail-left">
+        <div id="campaign-panel">
+          <div class="rail-label">LOOMS</div>
+          <ol id="level-list" class="level-list"></ol>
+        </div>
+        <div id="daily-panel" class="side-panel" hidden>
+          <div class="rail-label">DAILY WEAVE</div>
+          <p id="daily-date" class="mono"></p>
+          <p id="daily-streak" class="mono">STREAK 0</p>
+          <pre id="share-card" class="share-card">Restore today's weave to thread a share card.</pre>
+          <button type="button" id="btn-share" class="tool wide">COPY WEAVE CARD</button>
+        </div>
+        <div id="endless-panel" class="side-panel" hidden>
+          <div class="rail-label">ENDLESS LOOM</div>
+          <p id="endless-round" class="mono">LOOM 1</p>
+          <p class="hint">Every restored cloth moves you to the next loom. The weave grows from 4×4 to 6×6 and the scramble deepens.</p>
+          <button type="button" id="btn-next-round" class="tool wide" hidden>NEXT LOOM</button>
+        </div>
+        <div class="rail-label legend-label">CORNER DYES</div>
+        <ul class="dye-legend">
+          <li><i class="sw terracotta"></i>TERRACOTTA</li>
+          <li><i class="sw ochre"></i>OCHRE</li>
+          <li><i class="sw indigo"></i>INDIGO</li>
+          <li><i class="sw cream"></i>CREAM</li>
+          <li><i class="sw brass"></i>BRASS PIN · FIXED</li>
+        </ul>
+      </aside>
+
+      <section class="stage">
+        <div class="stage-meta">
+          <div>
+            <div id="weave-kicker" class="kicker">LOOM 01</div>
+            <h2 id="weave-name">First Warp</h2>
+          </div>
+          <p id="weave-brief" class="brief"></p>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="loom" width="720" height="640" aria-label="Bauhaus woven loom"></canvas>
+          <div id="banner" class="banner" hidden></div>
+        </div>
+        <div class="controls">
+          <button type="button" id="btn-undo" class="tool">UNDO</button>
+          <button type="button" id="btn-reset" class="tool">RESET</button>
+          <button type="button" id="btn-hint" class="tool hint-btn">THREAD HINT</button>
+          <span class="mono readout" id="move-readout">SWAPS 0 / PAR 0</span>
+        </div>
+      </section>
+
+      <aside class="rail rail-right">
+        <div class="rail-label">RESTORED CLOTH</div>
+        <canvas id="target" width="240" height="240" aria-label="Restored weave preview"></canvas>
+        <p id="target-name" class="mono target-name"></p>
+        <dl class="stats">
+          <div><dt>SWAPS</dt><dd id="stat-moves">0</dd></div>
+          <div><dt>PAR</dt><dd id="stat-par">0</dd></div>
+          <div><dt>PLACED</dt><dd id="stat-placed">0/16</dd></div>
+          <div><dt>PINS</dt><dd id="stat-pins">4</dd></div>
+          <div><dt>STARS</dt><dd id="stat-stars">☆☆☆</dd></div>
+          <div><dt>BEST</dt><dd id="stat-best">—</dd></div>
+        </dl>
+        <p class="legend"><i class="sw cream"></i>SELECTED <i class="sw ochre"></i>HINT <i class="sw brass"></i>PINNED</p>
+      </aside>
+    </main>
+
+    <footer class="status-strip">
+      <span class="mono" id="status-line">TAP TWO LOOSE TILES TO SWAP THEM · BRASS PINS NEVER MOVE</span>
+      <span class="mono" id="lock-line">WEAVE UNSET</span>
+    </footer>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

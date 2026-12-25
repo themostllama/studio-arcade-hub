@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0e1715" />
+  <meta name="description" content="RailLock — CTC rail-yard signal and track-switch routing puzzle. Throw turnouts, hold block signals, dispatch every consist on time." />
+  <title>RailLock — CTC Interlocking Dispatch</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230e1715'/%3E%3Crect x='1.5' y='1.5' width='29' height='29' fill='none' stroke='%23344a43' stroke-width='1.5'/%3E%3Cpath d='M3 22 H14 L28 10' fill='none' stroke='%23dce8e3' stroke-width='2'/%3E%3Cpath d='M14 22 L28 27' fill='none' stroke='%23dce8e3' stroke-width='2'/%3E%3Ccircle cx='14' cy='22' r='2.6' fill='%23d8a35d'/%3E%3Ccircle cx='8' cy='9' r='3' fill='%231ee38b'/%3E%3Ccircle cx='24' cy='22' r='3' fill='%23ff3b3b'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="tower-head">
+      <div class="brand">
+        <span class="brand-lamp" aria-hidden="true"></span>
+        <div>
+          <h1>RAIL<span>LOCK</span></h1>
+          <p class="brand-sub">CTC INTERLOCKING · TOWER 9</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="campaign" class="mode active">Yard Campaign</button>
+        <button type="button" data-mode="daily" class="mode">Daily Timetable</button>
+        <button type="button" data-mode="endless" class="mode">Rush Hour</button>
+      </nav>
+      <div class="head-tools">
+        <span id="clock" class="readout">00:00</span>
+        <button type="button" id="btn-slow" class="tool" aria-pressed="false">SLOW-MO</button>
+        <button type="button" id="btn-pause" class="tool" aria-pressed="false">INSPECT</button>
+        <button type="button" id="btn-restart" class="tool">RESTART</button>
+        <button type="button" id="btn-mute" class="tool" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <section class="timetable" aria-label="Timetable strip">
+      <div class="tt-label"><span id="yard-name">BRANCH LINE</span><small id="yard-sub"></small></div>
+      <ol id="tt-strip" class="tt-strip"></ol>
+      <div class="tt-stats">
+        <div><small>SCORE</small><b id="stat-score">0</b></div>
+        <div><small>COMBO</small><b id="stat-combo">x1</b></div>
+        <div><small>ON TIME</small><b id="stat-ontime">0/0</b></div>
+      </div>
+    </section>
+
+    <main class="tower">
+      <aside class="panel panel-left" id="panel-left">
+        <div class="plate">YARD SELECT</div>
+        <ol id="yard-list" class="yard-list"></ol>
+        <div id="daily-panel" class="side-block" hidden>
+          <div class="plate">DAILY TIMETABLE</div>
+          <p id="daily-date" class="mono"></p>
+          <p id="daily-streak" class="mono">STREAK 0</p>
+          <pre id="share-card" class="share-card">Clear today's timetable to punch a dispatch card.</pre>
+          <button type="button" id="btn-share" class="tool wide">COPY DISPATCH CARD</button>
+        </div>
+        <div id="endless-panel" class="side-block" hidden>
+          <div class="plate">RUSH HOUR</div>
+          <p id="endless-wave" class="mono">WAVE 1</p>
+          <p id="endless-best" class="mono">BEST 0</p>
+        </div>
+        <div class="side-block legend">
+          <div class="plate">LEGEND</div>
+          <p><i class="lg lg-switch"></i> Turnout lever — tap to throw</p>
+          <p><i class="lg lg-clear"></i> Block signal clear</p>
+          <p><i class="lg lg-stop"></i> Block signal at stop</p>
+          <p><i class="lg lg-occ"></i> Track occupied</p>
+        </div>
+      </aside>
+
+      <section class="board-wrap" id="board-wrap">
+        <canvas id="board" aria-label="CTC interlocking board"></canvas>
+        <div id="banner" class="banner" hidden></div>
+        <div id="overlay" class="overlay" hidden>
+          <div class="overlay-plate">
+            <p class="overlay-kicker" id="ov-kicker">SHIFT REPORT</p>
+            <h2 id="ov-title">YARD CLEAR</h2>
+            <p class="overlay-stars" id="ov-stars">☆☆☆</p>
+            <p class="mono" id="ov-detail"></p>
+            <pre class="share-card" id="ov-share" hidden></pre>
+            <div class="overlay-actions">
+              <button type="button" id="ov-retry" class="tool">RESTART</button>
+              <button type="button" id="ov-next" class="tool primary">NEXT YARD</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="panel panel-right">
+        <div class="plate">DISPATCH LOG</div>
+        <ol id="log" class="log"></ol>
+        <div class="plate">LEVERS</div>
+        <div id="lever-grid" class="lever-grid"></div>
+      </aside>
+    </main>
+
+    <footer class="tower-foot">
+      <span id="status-line">SET ROUTES BEFORE THE CONSIST REACHES THE POINTS</span>
+      <span id="revision-pill" class="mono">REV 0</span>
+      <span class="mono hint-keys">SPACE inspect · F slow-mo · R restart</span>
+    </footer>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

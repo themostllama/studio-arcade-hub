@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>PyroShift — Wildfire Containment Command</title>
+  <meta name="description" content="Wind-driven wildfire containment tactics on a USFS topographic command table. Carve dozer lines, drop retardant, and light backburns before the wind shifts.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23111619'/%3E%3Cpath d='M3 22c5-3 9 2 14-1s8-4 12-2M3 27c5-3 9 2 14-1s8-4 12-2' stroke='%23223036' stroke-width='1.5' fill='none'/%3E%3Cpath d='M16 4c1 5 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2-7 2 2 3 1 4-5z' fill='%23ff5a1f'/%3E%3Cpath d='M16 12c.5 2.5 3 3 3 6a3 3 0 0 1-6 0c0-2 1.5-2.5 3-6z' fill='%23ffd166'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="rail">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1>PYROSHIFT</h1>
+          <p class="brand-sub" id="sectorLabel">USFS INCIDENT COMMAND · TOPO TABLE</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Game modes">
+        <button class="mode-btn" data-mode="campaign" id="modeCampaign">SECTORS</button>
+        <button class="mode-btn" data-mode="daily" id="modeDaily">DAILY FIRELINE</button>
+        <button class="mode-btn" data-mode="endless" id="modeEndless">ENDLESS SEASON</button>
+      </nav>
+      <dl class="telemetry" id="telemetry">
+        <div><dt>TICK</dt><dd id="tTick">000</dd></div>
+        <div><dt>ACTIVE FLAME</dt><dd id="tFlame">0</dd></div>
+        <div><dt>TOWNS</dt><dd id="tTowns">–</dd></div>
+        <div><dt>FOREST</dt><dd id="tForest">–</dd></div>
+        <div class="streak-cell"><dt>DAILY STREAK</dt><dd id="tStreak">0d</dd></div>
+      </dl>
+      <div class="rail-actions">
+        <button id="btnPause" class="cmd" title="Pause to plan (Space)">❚❚ PLAN</button>
+        <button id="btnSpeed" class="cmd" title="Simulation speed">1×</button>
+        <button id="btnMute" class="cmd" aria-pressed="false" title="Mute sound">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="table">
+      <section class="map-bay" aria-label="Topographic fire map">
+        <div class="map-frame">
+          <canvas id="map" width="900" height="540"></canvas>
+          <div class="map-corner tl" id="cornerTL">GRID 30×18 · 1 CELL ≈ 4 AC</div>
+          <div class="map-corner tr" id="cornerTR">WIND —</div>
+          <div class="banner" id="banner" hidden></div>
+          <div class="briefing" id="briefing">
+            <div class="brief-head">
+              <span class="brief-kicker">INCIDENT BRIEFING</span>
+              <h2>Hold the line before the wind shifts.</h2>
+              <p>A live wildfire is running with the wind. Spend Command Points on dozer lines, airtanker retardant, and controlled backburns. Contain every flame while saving towns and forest.</p>
+            </div>
+            <div class="brief-modes">
+              <button class="brief-card" data-start="campaign">
+                <span class="bc-code">MODE A</span>
+                <strong>Sector Campaign</strong>
+                <span>Six handcrafted topo sectors, 3-star ratings.</span>
+              </button>
+              <button class="brief-card" data-start="daily">
+                <span class="bc-code">MODE B</span>
+                <strong>Daily Fireline</strong>
+                <span>One UTC-seeded fire for everyone. Share your report card.</span>
+              </button>
+              <button class="brief-card" data-start="endless">
+                <span class="bc-code">MODE C</span>
+                <strong>Endless Fire Season</strong>
+                <span>Dry-lightning strikes keep coming. Survive.</span>
+              </button>
+            </div>
+            <ol class="sector-list" id="sectorList"></ol>
+          </div>
+          <div class="result" id="result" hidden>
+            <div class="result-panel">
+              <span class="brief-kicker" id="resultKicker">CONTAINMENT REPORT</span>
+              <h2 id="resultTitle">FIRE CONTAINED</h2>
+              <div class="result-stars" id="resultStars">☆☆☆</div>
+              <pre class="share-card" id="shareCard"></pre>
+              <div class="result-actions">
+                <button class="cmd primary" id="btnCopyShare">COPY SHARE CARD</button>
+                <button class="cmd" id="btnRetry">REDEPLOY</button>
+                <button class="cmd" id="btnNext" hidden>NEXT SECTOR ▸</button>
+                <button class="cmd" id="btnBriefing">BRIEFING</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="legend" id="legend">
+          <span><i class="sw pine"></i>Dense pine</span>
+          <span><i class="sw brush"></i>Dry brush</span>
+          <span><i class="sw ridge"></i>Rocky ridge</span>
+          <span><i class="sw river"></i>River</span>
+          <span><i class="sw town"></i>Timber town</span>
+          <span><i class="sw fire"></i>Firefront</span>
+          <span><i class="sw back"></i>Backburn</span>
+          <span><i class="sw brk"></i>Dozer line</span>
+          <span><i class="sw ret"></i>Retardant</span>
+        </div>
+      </section>
+
+      <aside class="console" aria-label="Command console">
+        <section class="instrument wind-inst">
+          <header><span>WIND VECTOR</span><span id="windCompass">—</span></header>
+          <div class="wind-body">
+            <canvas id="compass" width="150" height="150" aria-label="Wind vane compass"></canvas>
+            <div class="forecast">
+              <span class="f-label">SHIFT FORECAST</span>
+              <div class="f-dial" id="forecastDial">
+                <span class="f-arrow" id="forecastArrow">↑</span>
+                <span class="f-next" id="forecastNext">—</span>
+              </div>
+              <span class="f-eta" id="forecastEta">NO SHIFT FORECAST</span>
+              <div class="f-sched" id="forecastSched"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="instrument cp-inst">
+          <header><span>COMMAND POINTS</span><span id="cpText">6 / 10</span></header>
+          <div class="cp-track" id="cpTrack"></div>
+          <div class="cp-regen" id="cpRegen">REGEN +1 / 2 TICKS</div>
+        </section>
+
+        <section class="instrument tools-inst">
+          <header><span>DEPLOY</span><span id="toolHint">SELECT A TOOL, TAP THE MAP</span></header>
+          <div class="tools" id="tools">
+            <button class="tool" data-tool="dozer" aria-pressed="true">
+              <span class="tool-key">1</span>
+              <span class="tool-glyph dozer" aria-hidden="true"></span>
+              <span class="tool-name">DOZER FIREBREAK</span>
+              <span class="tool-cost">1 CP</span>
+            </button>
+            <button class="tool" data-tool="retardant" aria-pressed="false">
+              <span class="tool-key">2</span>
+              <span class="tool-glyph retardant" aria-hidden="true"></span>
+              <span class="tool-name">AIRTANKER DROP</span>
+              <span class="tool-cost">3 CP</span>
+            </button>
+            <button class="tool" data-tool="backburn" aria-pressed="false">
+              <span class="tool-key">3</span>
+              <span class="tool-glyph backburn" aria-hidden="true"></span>
+              <span class="tool-name">BACKBURN</span>
+              <span class="tool-cost">2 CP</span>
+            </button>
+          </div>
+          <div class="dir-row" id="dirRow">
+            <span>DROP AXIS</span>
+            <button class="cmd small" id="btnRotate" title="Rotate retardant strip (R)">ROTATE ⟳</button>
+            <span class="dir-val" id="dirVal">E–W</span>
+          </div>
+          <p class="tool-desc" id="toolDesc">Carves a bare-dirt line. Blocks low and medium flame; crown fire can spot across.</p>
+        </section>
+
+        <section class="instrument log-inst">
+          <header><span>RADIO LOG</span><span id="logState">STANDBY</span></header>
+          <ol class="log" id="log"></ol>
+        </section>
+      </aside>
+    </main>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

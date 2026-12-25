@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="WordForge — a 90-second letterpress word-anvil arcade. Tap brass letter blocks, stamp vermilion hot letters, and chain combos for time bonuses." />
+  <title>WordForge — Letterpress Word-Anvil Arcade</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%23f4efe4'/%3E%3Crect x='4' y='4' width='24' height='24' fill='none' stroke='%2317191c' stroke-width='2'/%3E%3Crect x='8' y='8' width='16' height='16' fill='%23d4a24c'/%3E%3Ctext x='16' y='21' font-family='Georgia,serif' font-size='13' font-weight='bold' text-anchor='middle' fill='%2317191c'%3EW%3C/text%3E%3Crect x='20' y='4' width='8' height='5' fill='%23d93829'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div class="shop" id="app" data-playable="true">
+    <header class="shop-head">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">W</span>
+        <div class="brand-text">
+          <h1>WORD<span>FORGE</span></h1>
+          <p class="brand-sub">LETTERPRESS WORD-ANVIL<span class="sub-est"> · EST. 90 SECONDS</span></p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="campaign" class="mode active">Press Campaign</button>
+        <button type="button" data-mode="daily" class="mode">Daily Anvil</button>
+        <button type="button" data-mode="endless" class="mode">Endless Press</button>
+      </nav>
+      <div class="head-tools">
+        <span class="streak" id="streak">STREAK 0</span>
+        <button type="button" id="btn-mute" class="ink-btn small" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="bench">
+      <aside class="rail rail-left">
+        <div class="rail-label" id="left-label">PRESS CAMPAIGN · 6 TIERS</div>
+        <ol id="tier-list" class="tier-list"></ol>
+        <div id="daily-panel" class="slip" hidden>
+          <p class="slip-kicker">UTC DAILY ANVIL</p>
+          <p class="slip-date" id="daily-date">----</p>
+          <p class="slip-line" id="daily-goal">GOAL 700</p>
+          <p class="slip-line">Same tray for every printer today.</p>
+        </div>
+        <div id="endless-panel" class="slip" hidden>
+          <p class="slip-kicker">ENDLESS PRESS</p>
+          <p class="slip-line">Start with 90s. Combo bonuses can stretch the clock to 120s.</p>
+          <p class="slip-line" id="endless-best">BEST 0</p>
+        </div>
+        <div class="slip rules">
+          <p class="slip-kicker">SHOP RULES</p>
+          <ul>
+            <li>Tap or type letters from the 12-tile tray.</li>
+            <li><b class="hot-key">2×</b> <b class="hot-key x3">3×</b> hot letters multiply that letter.</li>
+            <li>Forge again within 6s to chain a combo.</li>
+            <li>Combos ×2+ stamp bonus seconds.</li>
+          </ul>
+        </div>
+      </aside>
+
+      <section class="press" id="stage" aria-label="Letterpress anvil">
+        <div class="gauges">
+          <div class="gauge gauge-time">
+            <span class="gauge-label">INK TIMER</span>
+            <span class="gauge-value" id="time-val">1:30</span>
+            <span class="timer-bar" aria-hidden="true"><span id="timer-fill"></span></span>
+          </div>
+          <div class="gauge">
+            <span class="gauge-label">SCORE</span>
+            <span class="gauge-value" id="score-val">0</span>
+          </div>
+          <div class="gauge gauge-goal">
+            <span class="gauge-label" id="goal-label">GOAL</span>
+            <span class="gauge-value" id="goal-val">400</span>
+            <span class="goal-bar" aria-hidden="true"><span id="goal-fill"></span></span>
+          </div>
+          <div class="gauge gauge-combo">
+            <span class="gauge-label">COMBO</span>
+            <span class="gauge-value" id="combo-val">×1</span>
+            <span class="combo-bar" aria-hidden="true"><span id="combo-fill"></span></span>
+          </div>
+        </div>
+
+        <div class="anvil" id="anvil">
+          <div class="anvil-horn" aria-hidden="true"></div>
+          <div class="stick" id="stick" aria-live="polite">
+            <span class="stick-placeholder" id="stick-placeholder">COMPOSING STICK · TAP LETTERS</span>
+          </div>
+          <div class="anvil-foot" aria-hidden="true"></div>
+          <div class="stamp-flash" id="stamp-flash" aria-hidden="true"></div>
+        </div>
+        <p class="press-msg" id="press-msg" role="status">Press 1 · Apprentice Case — tap a letter to start the clock.</p>
+
+        <div class="tray-frame">
+          <span class="tray-caption">BRASS TYPE CASE · 12 TILES</span>
+          <div class="tray" id="tray" role="group" aria-label="Letter tray"></div>
+        </div>
+
+        <div class="actions">
+          <button type="button" id="btn-clear" class="ink-btn">CLEAR</button>
+          <button type="button" id="btn-back" class="ink-btn" aria-label="Backspace">DEL</button>
+          <button type="button" id="btn-forge" class="forge-btn">FORGE <span aria-hidden="true">▼</span></button>
+          <button type="button" id="btn-new" class="ink-btn">NEW RUN</button>
+        </div>
+
+        <div class="bench-footer">
+          <div class="impression">
+            <span class="bf-label">LAST IMPRESSION · DEBOSSED PROOF</span>
+            <div class="impression-row" id="impression-row"><span class="imp-empty">Pull your first proof to see it pressed here.</span></div>
+            <span class="impression-meta" id="impression-meta">COTTON RAG PAPER · IRON PLATEN</span>
+          </div>
+          <div class="sorts">
+            <span class="bf-label">PRESS TALLY</span>
+            <div class="sorts-row">
+              <div class="sort"><b id="tally-words">0</b><span>WORDS</span></div>
+              <div class="sort"><b id="tally-combo">×1</b><span>BEST COMBO</span></div>
+              <div class="sort"><b id="tally-hot">0</b><span>HOT HITS</span></div>
+            </div>
+            <span class="keys-hint">KEYS: TYPE LETTERS · ENTER FORGE · BACKSPACE UNDO · ESC CLEAR</span>
+          </div>
+        </div>
+      </section>
+
+      <aside class="rail rail-right">
+        <div class="rail-label">PRINTED PROOFS</div>
+        <ol id="ledger" class="ledger"><li class="ledger-empty">No proofs pulled yet.</li></ol>
+        <div class="slip share-slip">
+          <p class="slip-kicker">SHARE CARD</p>
+          <pre id="share-card" class="share-card">Finish a run to pull today's proof.</pre>
+          <button type="button" id="btn-share" class="ink-btn small">COPY SHARE CARD</button>
+        </div>
+      </aside>
+    </main>
+
+    <div class="result" id="result" hidden>
+      <div class="result-sheet" role="dialog" aria-modal="true" aria-labelledby="result-title">
+        <p class="slip-kicker" id="result-kicker">RUN COMPLETE</p>
+        <h2 id="result-title">PRESS STOPPED</h2>
+        <p class="result-stars" id="result-stars">☆☆☆</p>
+        <p class="result-score" id="result-score">0</p>
+        <pre id="result-card" class="share-card"></pre>
+        <div class="result-actions">
+          <button type="button" id="btn-again" class="forge-btn">PRINT AGAIN</button>
+          <button type="button" id="btn-next" class="ink-btn">NEXT PRESS</button>
+          <button type="button" id="btn-copy2" class="ink-btn">COPY CARD</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

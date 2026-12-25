@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>DredgeCore — Ping the dark, drill the veins, winch the ore home</title>
+  <meta name="description" content="Pilot a tethered deep-crust drill rig. Ping the dark, read the echoes, drill the veins, and haul ore back to the surface winch.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23060a0d'/%3E%3Cpath d='M6 9a14 14 0 0 1 20 0' fill='none' stroke='%232bf2ff' stroke-width='2'/%3E%3Cpath d='M10 14a8 8 0 0 1 12 0' fill='none' stroke='%232bf2ff' stroke-width='2' opacity='.6'/%3E%3Cpath d='M16 15v7l-3 6h6l-3-6' fill='%23f59e0b'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-name">DREDGE<b>CORE</b></span>
+        <span class="brand-sub">BOREHOLE TELEMETRY // RIG-01</span>
+      </div>
+      <nav class="modes" aria-label="Game modes">
+        <button class="mode-btn" data-mode="campaign" id="mode-campaign"><i>01</i><span class="lbl-full">STRATA CAMPAIGN</span><span class="lbl-short">CAMPAIGN</span></button>
+        <button class="mode-btn" data-mode="daily" id="mode-daily"><i>02</i><span class="lbl-full">DAILY BOREHOLE</span><span class="lbl-short">DAILY</span></button>
+        <button class="mode-btn" data-mode="endless" id="mode-endless"><i>03</i><span class="lbl-full">ABYSSAL ENDLESS</span><span class="lbl-short">ENDLESS</span></button>
+      </nav>
+      <div class="top-actions">
+        <span class="link-state" id="link-state">LINK…</span>
+        <button class="sq-btn" id="btn-mute" aria-pressed="false" title="Mute (M)">SOUND ON</button>
+        <button class="sq-btn" id="btn-help" title="Briefing">BRIEF</button>
+      </div>
+    </header>
+
+    <main class="deck">
+      <aside class="panel panel-left" id="panel-left">
+        <div class="panel-head"><span>MISSION</span><span id="mission-mode">STANDBY</span></div>
+        <div class="mission-title" id="mission-title">Select a descent</div>
+        <div class="mission-sub" id="mission-sub">Three boreholes await.</div>
+
+        <div class="zone-list" id="zone-list"></div>
+
+        <div class="readout-block">
+          <div class="kv"><span>QUOTA</span><b id="ro-quota">—</b></div>
+          <div class="kv"><span>BANKED</span><b id="ro-banked">0 cr</b></div>
+          <div class="kv"><span>PAR TIME</span><b id="ro-par">—</b></div>
+          <div class="kv"><span>ELAPSED</span><b id="ro-time">0:00</b></div>
+          <div class="kv"><span>SEED</span><b id="ro-seed">—</b></div>
+        </div>
+
+        <div class="panel-head"><span>STRATA LOG</span><span id="log-depth">0m</span></div>
+        <ol class="log" id="log"></ol>
+      </aside>
+
+      <section class="viewport" id="viewport">
+        <canvas id="game" aria-label="DredgeCore borehole view"></canvas>
+        <div class="depth-ruler" id="depth-ruler" aria-hidden="true"></div>
+        <div class="scanlines" aria-hidden="true"></div>
+        <div class="stress" id="stress" aria-hidden="true"></div>
+
+        <div class="hud-strip" id="hud-strip">
+          <div class="gauge" data-g="hull"><span class="g-label">HULL PRESSURE</span><div class="g-track"><div class="g-fill" id="g-hull"></div><div class="g-ticks"></div></div><b id="v-hull">0%</b></div>
+          <div class="gauge" data-g="heat"><span class="g-label">DRILL HEAT</span><div class="g-track"><div class="g-fill" id="g-heat"></div><div class="g-ticks"></div></div><b id="v-heat">0%</b></div>
+          <div class="gauge" data-g="cargo"><span class="g-label">CARGO HOLD</span><div class="g-track"><div class="g-fill" id="g-cargo"></div><div class="g-ticks"></div></div><b id="v-cargo">0/8</b></div>
+          <div class="gauge" data-g="tether"><span class="g-label">TETHER TENSION</span><div class="g-track"><div class="g-fill" id="g-tether"></div><div class="g-ticks"></div></div><b id="v-tether">0%</b></div>
+        </div>
+
+        <div class="banner" id="banner" hidden></div>
+
+        <div class="overlay" id="overlay-menu">
+          <div class="brief-plate">
+            <div class="plate-kicker">DEEP-CRUST OPERATIONS MANUAL</div>
+            <h1>DREDGE<span>CORE</span></h1>
+            <p class="plate-hook">Ping the dark. Read the echoes. Drill the veins. Get back to the winch before the hull gives.</p>
+            <div class="plate-modes">
+              <button class="plate-mode" data-start="campaign"><b>STRATA CAMPAIGN</b><span>5 handcrafted depth zones, pressure quotas, 3-star efficiency</span></button>
+              <button class="plate-mode" data-start="daily"><b>DAILY BOREHOLE</b><span>One UTC-seeded strata map per day, shareable telemetry card</span></button>
+              <button class="plate-mode" data-start="endless"><b>ABYSSAL ENDLESS</b><span>Infinite descent, upgrade picks between strata</span></button>
+            </div>
+            <div class="plate-keys"><span><kbd>WASD</kbd>/<kbd>ARROWS</kbd> steer &amp; drill</span><span><kbd>SPACE</kbd> sonar ping</span><span><kbd>W</kbd> at surface / <kbd>E</kbd> extract</span><span>CLICK / TAP to steer</span></div>
+            <div class="plate-privacy">LIVE SONAR PRIVACY: all processing stays on this device. Only the borehole simulation is read.</div>
+          </div>
+        </div>
+
+        <div class="overlay" id="overlay-lock" hidden>
+          <div class="lock-plate">
+            <div class="plate-kicker">PRESSURE LOCK // MID-DIVE REFIT</div>
+            <div class="lock-ore">SPENDABLE ORE <b id="lock-ore">0 cr</b></div>
+            <div class="lock-grid" id="lock-grid"></div>
+            <div class="lock-foot">Drive out of the lock to resume descent.</div>
+          </div>
+        </div>
+
+        <div class="overlay" id="overlay-pick" hidden>
+          <div class="lock-plate">
+            <div class="plate-kicker" id="pick-kicker">STRATUM REACHED // CHOOSE ONE REFIT</div>
+            <div class="lock-grid picks" id="pick-grid"></div>
+          </div>
+        </div>
+
+        <div class="overlay" id="overlay-end" hidden>
+          <div class="brief-plate end-plate">
+            <div class="plate-kicker" id="end-kicker">RUN COMPLETE</div>
+            <h2 id="end-title">SURFACED</h2>
+            <div class="end-stars" id="end-stars"></div>
+            <div class="end-stats" id="end-stats"></div>
+            <pre class="share-card" id="share-card" hidden></pre>
+            <div class="end-actions">
+              <button class="sq-btn primary" id="btn-again">DESCEND AGAIN</button>
+              <button class="sq-btn" id="btn-copy" hidden>COPY TELEMETRY CARD</button>
+              <button class="sq-btn" id="btn-menu">MISSION SELECT</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="panel panel-right" id="panel-right">
+        <div class="panel-head"><span>RIG STATUS</span><span id="rig-state">IDLE</span></div>
+        <div class="depth-big"><span>DEPTH</span><b id="depth-big">0</b><i>m</i></div>
+        <div class="cargo-manifest" id="cargo-manifest"></div>
+        <div class="panel-head"><span>REFITS</span><span id="refit-count">0</span></div>
+        <ul class="refits" id="refits"></ul>
+        <div class="panel-head"><span>ECHO LEGEND</span></div>
+        <ul class="legend">
+          <li><i class="lg cobalt"></i>Cobalt vein <b>10 cr</b></li>
+          <li><i class="lg iridium"></i>Iridium cluster <b>25 cr</b></li>
+          <li><i class="lg amber"></i>Core-amber <b>60 cr</b></li>
+          <li><i class="lg methane"></i>Methane pocket <b>BLAST</b></li>
+          <li><i class="lg fault"></i>Bedrock fault <b>STRESS</b></li>
+          <li><i class="lg levi"></i>Void-leviathan <b>WAKES</b></li>
+          <li><i class="lg lock"></i>Pressure lock <b>REFIT</b></li>
+        </ul>
+        <div class="panel-head"><span>RECORDS</span></div>
+        <div class="records" id="records"></div>
+      </aside>
+    </main>
+
+    <footer class="touchbar" id="touchbar">
+      <div class="dpad" id="dpad">
+        <button class="tbtn up" data-dir="up" aria-label="Steer up">▲</button>
+        <button class="tbtn left" data-dir="left" aria-label="Steer left">◀</button>
+        <button class="tbtn right" data-dir="right" aria-label="Steer right">▶</button>
+        <button class="tbtn down" data-dir="down" aria-label="Steer down">▼</button>
+      </div>
+      <div class="touch-mid">
+        <div class="touch-readout"><span id="t-depth">0m</span><span id="t-ore">0 cr</span></div>
+        <button class="sq-btn" id="btn-extract">EXTRACT</button>
+      </div>
+      <div class="action-pads">
+        <button class="tbtn winch" id="btn-winch">WINCH<i>▲</i></button>
+        <button class="tbtn sonar" id="btn-sonar">PING<i>◉</i></button>
+      </div>
+    </footer>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

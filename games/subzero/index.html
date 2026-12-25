@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>SubZero — Arctic Geothermal Conduit Survival Puzzle</title>
+  <meta name="description" content="Route geothermal heat from the reactor to every research dome before the blizzard fronts drop the shelf to -80°C." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b1926'/%3E%3Ccircle cx='16' cy='16' r='12' fill='none' stroke='%23dcebf5' stroke-opacity='.45'/%3E%3Ccircle cx='16' cy='16' r='7.5' fill='none' stroke='%23dcebf5' stroke-opacity='.7'/%3E%3Cpath d='M4 24 L12 24 L12 16 L20 16 L20 9 L28 9' fill='none' stroke='%23ff7a2f' stroke-width='2.4'/%3E%3Ccircle cx='16' cy='16' r='2.6' fill='%23ff7a2f'/%3E%3Cpath d='M25 22 l3 3 M28 22 l-3 3' stroke='%2338bdf8' stroke-width='1.4'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="top">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1>SUB<span>ZERO</span></h1>
+          <p class="brand-sub">POLAR SURVEY · GEOTHERMAL GRID</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="campaign" class="mode active">Polar Campaign</button>
+        <button type="button" data-mode="daily" class="mode">Daily Blizzard</button>
+        <button type="button" data-mode="endless" class="mode">Endless Whiteout</button>
+      </nav>
+      <div class="head-tools">
+        <span id="rev-pill" class="pill">REV 0</span>
+        <button type="button" id="btn-mute" class="tool" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="deck">
+      <aside class="panel panel-left">
+        <div class="panel-label" id="left-label">POLAR CAMPAIGN</div>
+        <ol id="map-list" class="map-list"></ol>
+        <div id="daily-panel" class="sub-panel" hidden>
+          <p id="daily-date" class="mono big"></p>
+          <p id="daily-streak" class="mono">STREAK 0</p>
+          <pre id="share-card" class="share-card">Hold today's station to mint a blizzard card.</pre>
+          <button type="button" id="btn-share" class="tool wide">COPY BLIZZARD CARD</button>
+        </div>
+        <div id="endless-panel" class="sub-panel" hidden>
+          <p id="endless-round" class="mono big">WHITEOUT 01</p>
+          <p class="hint">Fronts deepen every round. Survive as far as the fuel lasts.</p>
+          <p id="endless-best" class="mono">BEST 0</p>
+        </div>
+        <div class="legend">
+          <div class="panel-label">CHART KEY</div>
+          <div><i class="lg lg-pipe"></i>Heat pipe · loss 9°/cell</div>
+          <div><i class="lg lg-relay"></i>Insulated relay · loss 1.6°</div>
+          <div><i class="lg lg-batt"></i>Phase-change battery</div>
+          <div><i class="lg lg-ridge"></i>Pressure ridge</div>
+          <div><i class="lg lg-front"></i>Blizzard front</div>
+        </div>
+      </aside>
+
+      <section class="chart">
+        <div class="chart-meta">
+          <div>
+            <div id="station-kicker" class="kicker">STN-01 VOSTOK SHELF</div>
+            <h2 id="map-name">First Light</h2>
+          </div>
+          <p id="map-brief" class="brief"></p>
+          <div class="front-track" id="front-track" aria-label="Front schedule"></div>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="chart" width="900" height="620" aria-label="Polar survey chart"></canvas>
+          <div id="banner" class="banner" hidden></div>
+        </div>
+        <div class="readout" id="readout" aria-live="polite">Select a conduit and tap the ice to lay it.</div>
+      </section>
+
+      <aside class="panel panel-right">
+        <div class="gauges">
+          <canvas id="gauge-baro" width="150" height="118" aria-label="Barometric gauge"></canvas>
+          <canvas id="gauge-boiler" width="150" height="118" aria-label="Boiler pressure gauge"></canvas>
+        </div>
+        <div class="panel-label">CONDUITS</div>
+        <div class="tools" id="tools">
+          <button type="button" class="piece active" data-tool="pipe"><i class="lg lg-pipe"></i><span><span class="lbl-long">Heat Pipe</span><span class="lbl-short">Pipe</span></span><b id="cnt-pipe">6</b></button>
+          <button type="button" class="piece" data-tool="relay"><i class="lg lg-relay"></i><span><span class="lbl-long">Insulated Relay</span><span class="lbl-short">Relay</span></span><b id="cnt-relay">0</b></button>
+          <button type="button" class="piece" data-tool="battery"><i class="lg lg-batt"></i><span><span class="lbl-long">Thermal Battery</span><span class="lbl-short">Battery</span></span><b id="cnt-battery">0</b></button>
+          <button type="button" class="piece" data-tool="remove"><i class="lg lg-remove"></i><span><span class="lbl-long">Pull Conduit</span><span class="lbl-short">Pull</span></span><b>⌫</b></button>
+        </div>
+        <div class="panel-label">BOILER FIRING</div>
+        <div class="boiler" id="boiler">
+          <button type="button" data-boiler="1">ECO<i>3/front</i></button>
+          <button type="button" data-boiler="2" class="active">STD<i>6/front</i></button>
+          <button type="button" data-boiler="3">SURGE<i>11/front</i></button>
+        </div>
+        <div class="domes" id="dome-list"></div>
+        <div class="actions">
+          <button type="button" id="btn-advance" class="primary">ADVANCE FRONT ▸</button>
+          <div class="actions-row">
+            <button type="button" id="btn-hint" class="tool"><span class="lbl-long">SURVEY HINT</span><span class="lbl-short">HINT</span></button>
+            <button type="button" id="btn-reset" class="tool">RESET</button>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

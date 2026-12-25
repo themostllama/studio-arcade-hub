@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>TowerPulse — Kinetic Maze Tower Defense</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230d141a'/%3E%3Cpath d='M4 8 H14 V16 H24 V26' fill='none' stroke='%2322e5ff' stroke-width='2'/%3E%3Ccircle cx='24' cy='26' r='3' fill='%23ff3355'/%3E%3Crect x='18' y='5' width='8' height='8' fill='none' stroke='%23f5b841' stroke-width='2'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="tp-head">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1>TOWER<span>PULSE</span></h1>
+          <p class="brand-sub">BLUEPRINT SLATE · KINETIC MAZE DEFENSE</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="campaign" class="mode active">Campaign</button>
+        <button type="button" data-mode="daily" class="mode">Daily Wave</button>
+        <button type="button" data-mode="endless" class="mode">Endless Swarm</button>
+      </nav>
+      <div class="head-tools">
+        <span id="revision-pill" class="pill">REV 0</span>
+        <button type="button" id="btn-mute" class="tool" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="deck">
+      <aside class="plate plate-left">
+        <div class="plate-label" id="left-label">SECTORS</div>
+        <ol id="sector-list" class="sector-list"></ol>
+        <div id="daily-panel" class="side-panel" hidden>
+          <p id="daily-date" class="mono"></p>
+          <p id="daily-streak" class="mono">STREAK 0</p>
+          <pre id="share-card" class="share-card">Hold today's wave to mint a pulse card.</pre>
+          <button type="button" id="btn-share" class="tool wide">COPY SHARE CARD</button>
+        </div>
+        <div id="endless-panel" class="side-panel" hidden>
+          <p class="mono">SWARM SEED</p>
+          <p id="endless-best" class="mono">BEST WAVE 0</p>
+          <ol id="leaderboard" class="leaderboard"></ol>
+        </div>
+        <div class="legend">
+          <div class="plate-label">LEGEND</div>
+          <p><i class="sw sw-flow"></i>BFS flow to core</p>
+          <p><i class="sw sw-enemy"></i>Enemy pulse</p>
+          <p><i class="sw sw-turret"></i>Rail · Pulse · Cryo</p>
+          <p><i class="sw sw-gate"></i>Maze Gate (tap to flip)</p>
+        </div>
+      </aside>
+
+      <section class="stage">
+        <div class="hud">
+          <div class="hud-cell"><span class="hud-k" id="hud-sector-k">SECTOR</span><b id="hud-sector">01</b></div>
+          <div class="hud-cell"><span class="hud-k">WAVE</span><b id="hud-wave">1/4</b></div>
+          <div class="hud-cell"><span class="hud-k">CREDITS</span><b id="hud-credits" class="amber">150</b></div>
+          <div class="hud-cell"><span class="hud-k">CORE</span><b id="hud-core" class="crimson">20</b></div>
+          <div class="hud-cell"><span class="hud-k">ROUTE</span><b id="hud-route" class="cyan">0</b></div>
+          <div class="hud-cell"><span class="hud-k">SCORE</span><b id="hud-score">0</b></div>
+        </div>
+        <div class="board-wrap">
+          <canvas id="board" width="450" height="600" aria-label="TowerPulse blueprint grid"></canvas>
+          <div id="banner" class="banner" hidden></div>
+        </div>
+        <p id="status" class="status" role="status">Place turrets and Maze Gates, then launch the wave. Tap a gate mid-wave to reroute the swarm.</p>
+      </section>
+
+      <aside class="plate plate-right">
+        <div class="plate-label">ARMORY</div>
+        <div id="armory" class="armory">
+          <button type="button" class="arm active" data-tool="rail"><span class="arm-ico ico-rail"></span><span class="arm-name">RAIL</span><span class="arm-cost">45</span></button>
+          <button type="button" class="arm" data-tool="pulse"><span class="arm-ico ico-pulse"></span><span class="arm-name">PULSE</span><span class="arm-cost">55</span></button>
+          <button type="button" class="arm" data-tool="cryo"><span class="arm-ico ico-cryo"></span><span class="arm-name">CRYO</span><span class="arm-cost">35</span></button>
+          <button type="button" class="arm" data-tool="gate"><span class="arm-ico ico-gate"></span><span class="arm-name">GATE</span><span class="arm-cost">15</span></button>
+          <button type="button" class="arm" data-tool="sell"><span class="arm-ico ico-sell"></span><span class="arm-name">SELL</span><span class="arm-cost">60%</span></button>
+        </div>
+        <p id="tool-desc" class="tool-desc">Long-range kinetic slug. Single target.</p>
+        <div class="plate-label">WAVE CONTROL</div>
+        <div class="controls">
+          <button type="button" id="btn-start" class="primary">LAUNCH WAVE</button>
+          <button type="button" id="btn-speed" class="tool">SPEED 1×</button>
+          <button type="button" id="btn-restart" class="tool">RESTART</button>
+        </div>
+        <div class="plate-label next-wave-label">NEXT WAVE</div>
+        <div id="preview" class="preview"></div>
+        <div class="keys mono">KEYS 1-4 BUILD · G GATE · SPACE LAUNCH · F FLIP SPEED</div>
+      </aside>
+    </main>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

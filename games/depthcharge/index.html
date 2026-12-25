@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#081520">
+  <title>DepthCharge — Atlantic Depth-Gauge Arcade</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23081520'/%3E%3Cpath d='M3 12h26' stroke='%23152e42' stroke-width='4'/%3E%3Cpath d='M6 10h20l-3 4H9z' fill='%23cbd5e1'/%3E%3Crect x='13' y='18' width='6' height='9' rx='2' fill='%23ffb347'/%3E%3Ccircle cx='25' cy='24' r='3' fill='%23ff3b3b'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1>DEPTHCHARGE</h1>
+          <p class="tagline">ESCORT GROUP · ATLANTIC DEPTH GAUGE</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Game modes">
+        <button type="button" class="mode active" data-mode="campaign">CAMPAIGN</button>
+        <button type="button" class="mode" data-mode="daily">DAILY PATROL</button>
+        <button type="button" class="mode" data-mode="endless">ENDLESS</button>
+      </nav>
+      <div class="top-actions">
+        <button type="button" id="btn-sound" class="ghost" aria-pressed="false">SOUND ON</button>
+        <button type="button" id="shareBtn" class="ghost">SHARE CARD</button>
+      </div>
+    </header>
+
+    <main class="deck">
+      <aside class="rail rail-left">
+        <div class="rail-label">PATROL ORDERS</div>
+        <ol class="patrol-list" id="patrol-list"></ol>
+        <div class="rail-label">SONAR LOG</div>
+        <ul class="log" id="sonar-log" aria-live="polite"></ul>
+        <div class="streak-box mono">DAILY STREAK <b id="streak">0</b></div>
+      </aside>
+
+      <section class="stage-wrap" id="stage">
+        <div class="hud">
+          <div class="hud-cell"><span>SCORE</span><b id="hud-score">0</b></div>
+          <div class="hud-cell"><span>PATROL</span><b id="hud-patrol">1/6</b></div>
+          <div class="hud-cell"><span>SINKS</span><b id="hud-sinks">0/4</b></div>
+          <div class="hud-cell"><span>HULL</span><b id="hud-hull" class="hull">▮▮▮</b></div>
+          <div class="hud-cell"><span>COMBO</span><b id="hud-combo">×1</b></div>
+        </div>
+        <div class="canvas-frame">
+          <canvas id="sea" width="960" height="600" aria-label="Atlantic cross-section"></canvas>
+          <div class="overlay" id="overlay">
+            <div class="overlay-card">
+              <p class="overlay-kicker" id="overlay-kicker">PATROL 1 · HARBOR SHAKEDOWN</p>
+              <h2 id="overlay-title">DEPTHCHARGE</h2>
+              <p id="overlay-text">Steer along the surface. Set the depth pistol to SHALLOW, MID or DEEP. Roll barrels off the port or starboard rack so they detonate at the U-boat's depth as it passes. Dodge rising sea-mines.</p>
+              <button type="button" id="btn-start" class="primary">START PATROL</button>
+              <p class="keys mono">← → STEER · Q PORT · E STARBOARD · 1 2 3 DEPTH</p>
+            </div>
+          </div>
+        </div>
+        <div class="mobile-brief">
+          <div class="mb-gauge"><canvas id="gauge-m" width="200" height="300" aria-label="Depth gauge"></canvas></div>
+          <div class="mb-log"><div class="rail-label">SONAR LOG</div><ul class="log" id="sonar-log-m"></ul><div class="streak-box mono">DAILY STREAK <b id="streak-m">0</b> · BEST <b id="best-m">—</b></div></div>
+        </div>
+        <div class="controls">
+          <div class="steer-group" aria-label="Steering">
+            <button type="button" class="ctl steer" data-steer="-1" aria-label="Steer left">◀ PORT</button>
+            <button type="button" class="ctl steer" data-steer="1" aria-label="Steer right">STBD ▶</button>
+          </div>
+          <div class="depth-group" aria-label="Depth pistol">
+            <span class="ctl-label">DEPTH PISTOL</span>
+            <button type="button" class="ctl depth active" data-depth="1">1<span>SHALLOW</span></button>
+            <button type="button" class="ctl depth" data-depth="2">2<span>MID</span></button>
+            <button type="button" class="ctl depth" data-depth="3">3<span>DEEP</span></button>
+          </div>
+          <div class="drop-group" aria-label="Depth-charge racks">
+            <button type="button" class="ctl drop" data-drop="port">Q · DROP PORT</button>
+            <button type="button" class="ctl drop" data-drop="starboard">E · DROP STBD</button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="rail rail-right">
+        <div class="rail-label">DEPTH GAUGE</div>
+        <canvas id="gauge" width="200" height="300" aria-label="Depth gauge"></canvas>
+        <dl class="stats">
+          <div><dt>BEST COMBO</dt><dd id="stat-combo">0</dd></div>
+          <div><dt>ESCAPED</dt><dd id="stat-escaped">0</dd></div>
+          <div><dt>MINES CLEARED</dt><dd id="stat-mines">0</dd></div>
+          <div><dt>BARRELS</dt><dd id="stat-barrels">0</dd></div>
+          <div><dt>BEST</dt><dd id="stat-best">—</dd></div>
+        </dl>
+        <button type="button" id="btn-restart" class="ghost wide">RESTART PATROL</button>
+      </aside>
+    </main>
+
+    <footer class="deck-strip mono">
+      <span id="status-line">STANDING BY · SET DEPTH · ROLL BARRELS</span>
+      <span id="daily-line">UTC DAILY PATROL</span>
+    </footer>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

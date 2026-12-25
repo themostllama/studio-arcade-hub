@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="SonarFleet: escort a merchant convoy through a blind-fog strait. Triangulate wolfpack submarines with passive sonobuoys, lure torpedoes with noisemaker decoys, and drop depth charges on the fix." />
+  <title>SonarFleet — Blind-Fog Convoy Escort &amp; Sonobuoy Triangulation</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2308131a'/%3E%3Ccircle cx='16' cy='16' r='12' fill='none' stroke='%23163142' stroke-width='1.5'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%23163142' stroke-width='1.5'/%3E%3Cpath d='M16 16 L27 8' stroke='%23ffb830' stroke-width='1.6'/%3E%3Cpath d='M16 16 L6 25' stroke='%23ffb830' stroke-width='1.6'/%3E%3Cpath d='M11 19 L21 19 L19 22 L13 22 Z' fill='%232dd4bf'/%3E%3Ccircle cx='16' cy='16' r='1.6' fill='%23ff3b3b'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="cic-head">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1>SONAR<span>FLEET</span></h1>
+          <p class="brand-sub">CIC PLOTTING TABLE · ESCORT GROUP</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button class="mode-btn active" data-mode="campaign" id="mode-campaign">ESCORT CAMPAIGN</button>
+        <button class="mode-btn" data-mode="daily" id="mode-daily">DAILY CROSSING</button>
+        <button class="mode-btn" data-mode="endless" id="mode-endless">ENDLESS ATLANTIC</button>
+      </nav>
+      <div class="head-tools">
+        <span class="pill" id="mission-pill">DS-1</span>
+        <span class="pill" id="clock-pill">T+00:00</span>
+        <span class="pill dim" id="revision-pill">REV 0</span>
+        <button class="icon-btn" id="btn-pause" aria-label="Pause">PAUSE</button>
+        <button class="icon-btn" id="btn-mute" aria-label="Mute sound">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="cic-main">
+      <section class="plot-wrap" id="stage" data-playable="true">
+        <canvas id="plot" aria-label="Naval plotting table"></canvas>
+        <div class="plot-banner" id="banner" hidden></div>
+        <div class="alert-strip" id="alert-strip" hidden>TORPEDO IN THE WATER</div>
+      </section>
+
+      <aside class="cic-side">
+        <div class="panel mission-panel">
+          <div class="panel-title"><span id="mission-name">DENMARK STRAIT</span><span class="panel-code" id="mission-code">DS-1</span></div>
+          <p class="brief" id="mission-brief"></p>
+          <div class="strait-strip" id="strait-strip" aria-label="Straits"></div>
+        </div>
+
+        <div class="panel contact-panel">
+          <div class="panel-title"><span>ACOUSTIC LOG</span><span class="panel-code" id="contact-count">0 LINES</span></div>
+          <ol class="contact-log" id="contact-log"></ol>
+        </div>
+
+        <div class="panel readout-panel">
+          <div class="readouts">
+            <div><span class="ro-label">CURSOR BRG</span><span class="ro-val" id="ro-brg">—</span></div>
+            <div><span class="ro-label">CURSOR RNG</span><span class="ro-val" id="ro-rng">—</span></div>
+            <div><span class="ro-label">CONVOY</span><span class="ro-val teal" id="ro-convoy">3/3</span></div>
+            <div><span class="ro-label">SUBS SUNK</span><span class="ro-val amber" id="ro-subs">0/1</span></div>
+            <div><span class="ro-label">SCORE</span><span class="ro-val" id="ro-score">0</span></div>
+            <div><span class="ro-label">STREAK</span><span class="ro-val" id="ro-streak">0d</span></div>
+          </div>
+        </div>
+
+        <div class="panel share-panel" id="share-panel" hidden>
+          <div class="panel-title"><span>SHARE CARD</span></div>
+          <pre class="share-card" id="share-card"></pre>
+          <button class="action-btn" id="shareBtn">COPY SHARE CARD</button>
+        </div>
+      </aside>
+    </main>
+
+    <footer class="cic-deck">
+      <div class="orders" role="toolbar" aria-label="Orders">
+        <button class="order active" data-tool="helm" id="tool-helm"><kbd>1</kbd><span class="o-name">HELM</span><span class="o-count">COURSE</span></button>
+        <button class="order" data-tool="buoy" id="tool-buoy"><kbd>2</kbd><span class="o-name">SONOBUOY</span><span class="o-count" id="count-buoy">8</span></button>
+        <button class="order" data-tool="decoy" id="tool-decoy"><kbd>3</kbd><span class="o-name">DECOY</span><span class="o-count" id="count-decoy">3</span></button>
+        <button class="order" data-tool="charge" id="tool-charge"><kbd>4</kbd><span class="o-name">DEPTH CHG</span><span class="o-count" id="count-charge">7</span></button>
+        <button class="order ping" id="btn-ping"><kbd>P</kbd><span class="o-name">ACT. PING</span><span class="o-count" id="count-ping">3</span></button>
+      </div>
+      <div class="deck-status">
+        <span id="status-line">PLOT READY</span>
+        <button class="action-btn" id="btn-restart">RESTART STRAIT</button>
+        <button class="action-btn primary" id="btn-next" hidden>NEXT STRAIT</button>
+      </div>
+    </footer>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

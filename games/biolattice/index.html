@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>BioLattice — Protein Fold Containment</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23090d10'/%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%238aa0a8' stroke-width='1'/%3E%3Ccircle cx='11' cy='18' r='3.2' fill='%23ff4f6d'/%3E%3Ccircle cx='20' cy='12' r='2.4' fill='none' stroke='%238ef538' stroke-width='1.6'/%3E%3Ccircle cx='22' cy='19' r='2.4' fill='none' stroke='%238ef538' stroke-width='1.6'/%3E%3Cpath d='M20 12 L22 19' stroke='%238ef538' stroke-width='1.4'/%3E%3Cpath d='M16 3 V7 M16 25 V29 M3 16 H7 M25 16 H29' stroke='%238aa0a8' stroke-width='0.8'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="scope-head">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1>BIO<span>LATTICE</span></h1>
+          <p class="brand-sub">DARK-FIELD · PROTEIN FOLD</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="campaign" class="mode active">Lab Campaign</button>
+        <button type="button" data-mode="daily" class="mode">Daily Culture</button>
+        <button type="button" data-mode="endless" class="mode">Endless Mutation</button>
+      </nav>
+      <div class="head-tools">
+        <span id="revision-pill" class="pill">REV 0</span>
+        <button type="button" id="btn-mute" class="tool" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="scope">
+      <aside class="rail rail-left">
+        <div class="rail-label" id="left-label">STRAINS</div>
+        <ol id="strain-list" class="strain-list"></ol>
+        <div id="daily-panel" class="side-panel" hidden>
+          <div class="rail-label">DAILY CULTURE</div>
+          <p id="daily-date" class="mono"></p>
+          <p id="daily-streak" class="mono">STREAK 0</p>
+          <pre id="share-card" class="share-card">Clear today's culture to mint a lattice card.</pre>
+          <button type="button" id="btn-share" class="tool wide">COPY CULTURE CARD</button>
+        </div>
+        <div id="endless-panel" class="side-panel" hidden>
+          <div class="rail-label">MUTATION</div>
+          <p id="endless-round" class="mono">ROUND 1</p>
+          <p class="hint">Mutants ignore light contact. Seal the pocket until it starves.</p>
+          <button type="button" id="btn-next-round" class="tool wide">NEXT MUTATION</button>
+        </div>
+        <div class="legend-block">
+          <div class="rail-label">FIELD KEY</div>
+          <p><i class="dot spore"></i> SPORE</p>
+          <p><i class="dot mutant"></i> MUTANT</p>
+          <p><i class="dot anti"></i> ANTIBODY</p>
+          <p class="hint">Normal spores bind at 3 antibody contacts. Mutants need 5, or a sealed starve.</p>
+        </div>
+      </aside>
+
+      <section class="stage">
+        <div class="stage-meta">
+          <div>
+            <div id="strain-kicker" class="kicker">STRAIN A · INOCULUM</div>
+            <h2 id="strain-name">Inoculum</h2>
+          </div>
+          <p id="strain-brief" class="brief"></p>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="dish" width="920" height="680" aria-label="Petri dish lattice"></canvas>
+          <div id="banner" class="banner" hidden></div>
+        </div>
+        <div class="controls">
+          <button type="button" id="btn-reset" class="tool">RESET</button>
+          <button type="button" id="btn-rotate" class="tool">ROTATE FOLD</button>
+          <button type="button" id="btn-hint" class="tool">FOLD HINT</button>
+          <span class="mono" id="rot-readout">ROT 0</span>
+        </div>
+      </section>
+
+      <aside class="rail rail-right">
+        <div class="rail-label">SPLICE TRAY</div>
+        <div id="shape-tray" class="shape-tray"></div>
+        <div class="rail-label">CULTURE</div>
+        <div class="sat-wrap">
+          <div class="sat-head"><span>SATURATION</span><b id="stat-sat">0%</b></div>
+          <div class="sat-track" aria-hidden="true"><i id="sat-fill"></i><em class="sat-limit"></em></div>
+          <div class="sat-cap mono">LIMIT 45%</div>
+        </div>
+        <dl class="stats">
+          <div><dt>SPORES</dt><dd id="stat-spores">0</dd></div>
+          <div><dt>TURN</dt><dd id="stat-turn">0</dd></div>
+          <div><dt>SPLICES</dt><dd id="stat-splices">0/0</dd></div>
+          <div><dt>PAR</dt><dd id="stat-par">0</dd></div>
+          <div><dt>BOUND</dt><dd id="stat-bound">0</dd></div>
+          <div><dt>STARVED</dt><dd id="stat-starved">0</dd></div>
+          <div><dt>SCORE</dt><dd id="stat-score">0</dd></div>
+          <div><dt>STARS</dt><dd id="stat-stars">☆☆☆</dd></div>
+        </dl>
+      </aside>
+    </main>
+
+    <footer class="scope-strip">
+      <span class="mono" id="status-line">SELECT A FOLD · ROTATE · PLACE ON EMPTY LATTICE</span>
+      <span class="mono" id="event-line">CULTURE STABLE</span>
+    </footer>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

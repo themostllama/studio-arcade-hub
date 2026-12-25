@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#0e1419">
+  <title>SpireSlash — Plasma-Blade Orb Slicer</title>
+  <meta name="description" content="Swipe a plasma blade through flying energy cores, chain combo cuts, and dodge crimson mines. Part of the SpireLocker cross-game cosmetic vault.">
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="icon" href="data:," />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1>SPIRE<span>SLASH</span></h1>
+          <p class="brand-sub" id="mode-label">TRIAL 01 · FIRST CUT</p>
+        </div>
+      </div>
+      <div class="hud" aria-live="polite">
+        <div class="hud-cell"><span class="k">SCORE</span><b id="hud-score">0</b></div>
+        <div class="hud-cell"><span class="k">COMBO</span><b id="hud-combo">×1</b></div>
+        <div class="hud-cell lives"><span class="k">LIVES</span><b id="hud-lives">◆◆◆</b></div>
+        <div class="hud-cell shard"><span class="k">SHARDS</span><b id="hud-shards">0</b></div>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="icon-btn" id="btn-sound" aria-label="Toggle sound">SFX ON</button>
+        <button type="button" class="icon-btn locker-btn" id="btn-locker">LOCKER</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="stage-wrap" id="stage">
+        <canvas id="arena" data-playable="true" aria-label="SpireSlash arena. Swipe or drag to slice flying energy cores."></canvas>
+        <div class="banner" id="banner" hidden></div>
+        <div class="overlay" id="overlay">
+          <div class="overlay-card" id="overlay-card"></div>
+        </div>
+      </section>
+
+      <aside class="rail">
+        <nav class="modes" aria-label="Game modes">
+          <button type="button" class="mode active" data-mode="campaign">CAMPAIGN</button>
+          <button type="button" class="mode" data-mode="daily">DAILY CUT</button>
+          <button type="button" class="mode" data-mode="endless">ENDLESS</button>
+        </nav>
+
+        <section class="panel trials-panel" id="trials-panel">
+          <h2 class="panel-title">SIX TRIALS <span id="trial-stars-total">0/18★</span></h2>
+          <ol class="trials" id="trial-list"></ol>
+        </section>
+
+        <section class="panel daily-panel" id="daily-panel" hidden>
+          <h2 class="panel-title">UTC DAILY CUT <span id="daily-date">—</span></h2>
+          <p class="panel-copy">One seeded 60-second sky for everyone, every UTC day.</p>
+          <div class="stat-row"><span>STREAK</span><b id="daily-streak">0 days</b></div>
+          <div class="stat-row"><span>TODAY BEST</span><b id="daily-best">—</b></div>
+          <button type="button" class="btn primary" id="btn-daily-start">START DAILY CUT</button>
+        </section>
+
+        <section class="panel endless-panel" id="endless-panel" hidden>
+          <h2 class="panel-title">ENDLESS DOJO</h2>
+          <p class="panel-copy">Waves speed up every 12 seconds. Three dropped cores ends the run.</p>
+          <div class="stat-row"><span>BEST</span><b id="endless-best">0</b></div>
+          <button type="button" class="btn primary" id="btn-endless-start">ENTER THE DOJO</button>
+        </section>
+
+        <section class="panel stats-panel">
+          <h2 class="panel-title">RUN</h2>
+          <div class="stat-row"><span>SLICED</span><b id="stat-sliced">0</b></div>
+          <div class="stat-row"><span>PRECISION</span><b id="stat-precision">0</b></div>
+          <div class="stat-row"><span>BEST COMBO</span><b id="stat-bestcombo">×1</b></div>
+          <div class="stat-row"><span>BLADE</span><b id="stat-blade">Standard Steel</b></div>
+        </section>
+
+        <section class="panel share-panel">
+          <button type="button" class="btn share" id="btn-share">COPY SHARE CARD</button>
+          <pre class="share-card" id="share-card" hidden></pre>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <div class="locker-modal" id="locker-modal" hidden role="dialog" aria-modal="true" aria-labelledby="locker-title">
+    <div class="locker-sheet">
+      <div class="locker-head">
+        <div>
+          <h2 id="locker-title">SPIRELOCKER</h2>
+          <p>One vault across all 10 Spire games · cosmetics only, never stats</p>
+        </div>
+        <div class="locker-shards"><span>SHARDS</span><b id="locker-shards">0</b></div>
+        <button type="button" class="icon-btn" id="btn-locker-close" aria-label="Close locker">✕</button>
+      </div>
+      <div class="locker-slots" id="locker-slots"></div>
+      <div class="locker-packs" id="locker-packs"></div>
+      <p class="locker-note" id="locker-note">Earn Spire Shards by slicing. Store checkout is not connected in this build; prices show the planned SpireLocker store tiers.</p>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

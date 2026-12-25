@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="MeteorMiner — drift a salvage tug through orbital meteor belts, auto-mine rocks, vacuum ochre ore, and draft hardware between waves." />
+  <title>MeteorMiner — Orbital Salvage Roguelite</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23090c10'/%3E%3Cpath d='M16 4 L27 12 L23 27 L9 27 L5 12 Z' fill='%23343d49' stroke='%23dce3ec' stroke-width='1.5'/%3E%3Cpath d='M12 14 L18 11 L21 17 L15 21 Z' fill='%23f59e0b'/%3E%3Ccircle cx='16' cy='16' r='14' fill='none' stroke='%2322e58a' stroke-width='1' stroke-dasharray='3 3'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="deck-head">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1>METEOR<span>MINER</span></h1>
+          <p class="brand-sub">ORBITAL SALVAGE TUG · BELT OPS</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Game modes">
+        <button type="button" class="mode active" data-mode="campaign">6-BELT CAMPAIGN</button>
+        <button type="button" class="mode" data-mode="daily">UTC DAILY BELT</button>
+        <button type="button" class="mode" data-mode="endless">ENDLESS SALVAGE</button>
+      </nav>
+      <div class="head-tools">
+        <span class="streak mono" id="streak">STREAK 0d</span>
+        <button type="button" id="btn-mute" class="tool" aria-pressed="false">SOUND ON</button>
+        <button type="button" id="btn-share" class="tool shareBtn">SHARE CARD</button>
+      </div>
+    </header>
+
+    <main class="deck">
+      <aside class="rail rail-left">
+        <div class="rail-label">BELT MANIFEST</div>
+        <ol class="belts" id="belt-list"></ol>
+        <div class="rail-label">HARDWARE FITTED</div>
+        <ul class="fitted" id="fitted-list"><li class="empty">STOCK LOADOUT</li></ul>
+        <div class="rail-label">SALVAGE LOG</div>
+        <dl class="stats">
+          <div><dt>BEST</dt><dd id="stat-best">—</dd></div>
+          <div><dt>RUNS</dt><dd id="stat-runs">0</dd></div>
+        </dl>
+      </aside>
+
+      <section class="stage-wrap" id="stage" data-playable="true">
+        <canvas id="arena" width="1280" height="800" aria-label="Meteor belt arena"></canvas>
+        <div class="overlay" id="overlay">
+          <div class="panel" id="panel-start">
+            <p class="kicker">SALVAGE CONTRACT</p>
+            <h2 id="start-title">CINDER SHOAL</h2>
+            <p class="blurb">Rotate and thrust to drift in 360°. Mining lasers lock onto the nearest rocks automatically. Fly close and the magnet vacuum reels in ochre ore. Survive each belt, then fit 1 of 3 hardware upgrades.</p>
+            <div class="keys mono">A/D or ◀▶ ROTATE · W or ▲ THRUST · S or ▼ RETRO · SPACE NOVA</div>
+            <button type="button" id="btn-launch" class="primary">LAUNCH TUG</button>
+          </div>
+          <div class="panel hidden" id="panel-draft">
+            <p class="kicker">BELT CLEARED · HARDWARE DRAFT</p>
+            <h2>FIT 1 OF 3</h2>
+            <div class="draft" id="draft-cards"></div>
+          </div>
+          <div class="panel hidden" id="panel-end">
+            <p class="kicker" id="end-kicker">TUG LOST</p>
+            <h2 id="end-title">HULL BREACH</h2>
+            <p class="blurb" id="end-summary"></p>
+            <pre class="share-card mono" id="share-card"></pre>
+            <div class="row">
+              <button type="button" id="btn-again" class="primary">RELAUNCH</button>
+              <button type="button" id="btn-copy" class="tool shareBtn">COPY SHARE CARD</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="rail rail-right">
+        <div class="rail-label">TUG TELEMETRY</div>
+        <dl class="stats big">
+          <div><dt>SCORE</dt><dd id="stat-score">0</dd></div>
+          <div><dt>ORE</dt><dd id="stat-ore" class="ochre">0</dd></div>
+          <div><dt>BELT</dt><dd id="stat-belt">1/6</dd></div>
+          <div><dt>TIMER</dt><dd id="stat-time">0</dd></div>
+          <div><dt>COMBO</dt><dd id="stat-combo">x0</dd></div>
+          <div><dt>MINED</dt><dd id="stat-mined">0</dd></div>
+        </dl>
+        <div class="rail-label">HULL INTEGRITY</div>
+        <div class="meter"><i id="hull-bar"></i></div>
+        <div class="hull-read mono"><span id="hull-text">100/100</span><span id="shield-text" class="emerald">SHIELD 1</span></div>
+        <div class="rail-label">CONTROLS</div>
+        <p class="fineprint">Lasers fire on their own. Ore inside the dashed magnet ring is pulled to the tug. Crimson seeker mines hunt you from belt 3.</p>
+      </aside>
+    </main>
+
+    <footer class="deck-strip">
+      <div class="touch">
+        <div class="touch-group">
+          <button type="button" class="pad" data-hold="left" aria-label="Rotate left">◀</button>
+          <button type="button" class="pad" data-hold="right" aria-label="Rotate right">▶</button>
+        </div>
+        <div class="touch-group">
+          <button type="button" class="pad brake" data-hold="brake">RETRO</button>
+          <button type="button" class="pad nova" id="btn-nova">NOVA</button>
+          <button type="button" class="pad thrust" data-hold="thrust">THRUST</button>
+        </div>
+      </div>
+      <span class="mono status" id="status-line">DOCKED · LAUNCH TO BEGIN SALVAGE</span>
+    </footer>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>SkyVault 3D — Floating-Island Platformer</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%232b7cd3'/%3E%3Cpolygon points='16,4 26,14 16,28 6,14' fill='%23f5b841' stroke='%23f2eadc' stroke-width='2'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app" class="sv-shell">
+    <header class="sv-topbar">
+      <div class="sv-brand">
+        <span class="sv-mark" aria-hidden="true"></span>
+        <div>
+          <h1 class="sv-title">SKYVAULT <span>3D</span></h1>
+          <p id="courseName" class="sv-subtitle">Island 1 · Sunlit Steps</p>
+        </div>
+      </div>
+
+      <nav class="sv-modes" aria-label="Game Modes">
+        <button class="sv-tab is-active" data-mode="campaign" type="button">Campaign</button>
+        <button class="sv-tab" data-mode="daily" type="button">Daily Sky</button>
+        <button class="sv-tab" data-mode="endless" type="button">Endless</button>
+      </nav>
+
+      <div class="sv-telemetry" aria-label="Flight Telemetry">
+        <div class="sv-metric">
+          <span class="sv-label">SHARDS</span>
+          <strong id="hudShards" class="sv-val sv-val-gold">0 / 5</strong>
+        </div>
+        <div class="sv-metric">
+          <span class="sv-label">TIME</span>
+          <strong id="hudTime" class="sv-val">0.0s</strong>
+        </div>
+        <div class="sv-metric">
+          <span class="sv-label">ALT</span>
+          <strong id="hudAlt" class="sv-val">1.5m</strong>
+        </div>
+        <div class="sv-metric sv-metric-streak">
+          <span class="sv-label">STREAK</span>
+          <strong id="hudStreak" class="sv-val">0d</strong>
+        </div>
+      </div>
+
+      <div class="sv-actions">
+        <select id="islandSelect" class="sv-select" aria-label="Select Island">
+          <option value="0">1 · Sunlit Steps</option>
+          <option value="1">2 · Windmill Bridge</option>
+          <option value="2">3 · Spring Spire</option>
+          <option value="3">4 · Rotating Crown</option>
+          <option value="4">5 · Cloud Citadel</option>
+        </select>
+        <button id="resetBtn" class="sv-btn" type="button" title="Restart Course (R)">Reset</button>
+        <button id="muteBtn" class="sv-btn" type="button" title="Toggle Audio (M)">SFX On</button>
+        <button id="shareBtn" class="sv-btn sv-btn-accent" type="button" title="Copy Share Card">Share</button>
+      </div>
+    </header>
+
+    <main id="stage" class="sv-stage" data-playable="true">
+      <canvas id="gameCanvas" class="sv-canvas" aria-label="SkyVault 3D Canvas"></canvas>
+
+      <div class="sv-status-pills" aria-hidden="true">
+        <span id="pillPar" class="sv-pill">PAR 26s</span>
+        <span id="pillDash" class="sv-pill sv-pill-ready">AIR-DASH READY</span>
+        <span id="pillJump" class="sv-pill">2x JUMP</span>
+      </div>
+
+      <div id="winBanner" class="sv-overlay is-hidden" role="dialog" aria-live="polite">
+        <div class="sv-card">
+          <div class="sv-card-eyebrow" id="winEyebrow">SKY PORTAL CLEARED</div>
+          <h2 id="winTitle" class="sv-card-title">Sunlit Steps Complete</h2>
+          <div id="winStars" class="sv-stars">★★★</div>
+          <div class="sv-card-stats">
+            <div><span>TIME</span><strong id="winTime">18.4s</strong></div>
+            <div><span>PAR</span><strong id="winPar">26s</strong></div>
+            <div><span>SCORE</span><strong id="winScore">1,950</strong></div>
+          </div>
+          <pre id="sharePreview" class="sv-share-preview"></pre>
+          <div class="sv-card-actions">
+            <button id="copyShareCardBtn" class="sv-btn sv-btn-accent" type="button">Copy Share Card</button>
+            <button id="nextCourseBtn" class="sv-btn sv-btn-primary" type="button">Next Island →</button>
+            <button id="replayCourseBtn" class="sv-btn" type="button">Replay</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="toast" class="sv-toast is-hidden" role="status"></div>
+
+      <!-- Mobile Touch Controls (shown on touch / narrow viewports) -->
+      <div class="sv-touch-hud" aria-label="Touch Controls">
+        <div id="touchPad" class="sv-joystick" aria-label="Move Joystick">
+          <div id="touchKnob" class="sv-joystick-knob"></div>
+        </div>
+        <div class="sv-touch-right">
+          <div class="sv-orbit-row">
+            <button id="touchOrbitL" class="sv-touch-mini" type="button" aria-label="Orbit Left">⟲ Q</button>
+            <button id="touchOrbitR" class="sv-touch-mini" type="button" aria-label="Orbit Right">E ⟳</button>
+          </div>
+          <div class="sv-action-row">
+            <button id="touchDash" class="sv-touch-btn sv-touch-dash" type="button">DASH</button>
+            <button id="touchJump" class="sv-touch-btn sv-touch-jump" type="button">JUMP</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="sv-footer">
+      <span><kbd>WASD</kbd>/<kbd>Arrows</kbd> Move</span>
+      <span><kbd>Space</kbd> Jump / Double-Jump</span>
+      <span><kbd>Shift</kbd> Air-Dash</span>
+      <span><kbd>Q</kbd>/<kbd>E</kbd> Orbit Camera</span>
+      <span><kbd>R</kbd> Restart</span>
+    </footer>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

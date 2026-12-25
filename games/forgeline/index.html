@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>ForgeLine — 7×7 Micro-Factory Optimizer</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%231e2124'/%3E%3Crect x='3' y='13' width='26' height='6' fill='%23b8c0c8'/%3E%3Crect x='12' y='6' width='8' height='20' fill='%23ff6200'/%3E%3Crect x='14' y='9' width='4' height='4' fill='%232ee87c'/%3E%3Ccircle cx='6' cy='6' r='1.2' fill='%23b8c0c8'/%3E%3Ccircle cx='26' cy='26' r='1.2' fill='%23b8c0c8'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="deck-head">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1>FORGE<span>LINE</span></h1>
+          <p class="brand-sub">BRAUN SERIES · 7×7 FLOOR</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="campaign" class="mode active">Campaign</button>
+        <button type="button" data-mode="daily" class="mode">Daily Order</button>
+        <button type="button" data-mode="endless" class="mode">Endless Quota</button>
+      </nav>
+      <div class="head-tools">
+        <div class="led-block" aria-label="Cycle counter">
+          <span class="led-label">CYCLE</span>
+          <span id="led-cycle" class="led">00</span>
+        </div>
+        <span id="revision-pill" class="pill">REV 0</span>
+        <button type="button" id="btn-mute" class="tool" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="floor">
+      <aside class="rail rail-left">
+        <div class="rail-label">TOOL CRIB</div>
+        <div id="tools" class="tools" role="toolbar" aria-label="Placement tools"></div>
+        <div class="rail-label">FACING <span id="facing-readout" class="mono">E</span></div>
+        <div class="facing-row">
+          <button type="button" id="btn-rot" class="tool">ROTATE TOOL</button>
+          <button type="button" id="btn-erase" class="tool">ERASE</button>
+        </div>
+        <p class="hint">Click a cell to place. Click a placed tool to rotate it. Right-click removes.</p>
+        <div id="campaign-panel">
+          <div class="rail-label">BLUEPRINTS</div>
+          <ol id="blueprint-list" class="bp-list"></ol>
+        </div>
+        <div id="daily-panel" hidden>
+          <div class="rail-label">DAILY ORDER</div>
+          <p id="daily-date" class="mono"></p>
+          <pre id="share-card" class="share-card">Ship today's order to mint a share card.</pre>
+          <button type="button" id="btn-share" class="tool wide">COPY SHARE CARD</button>
+        </div>
+        <div id="endless-panel" hidden>
+          <div class="rail-label">ENDLESS QUOTA</div>
+          <p id="endless-round" class="mono">QUOTA 01</p>
+          <p class="hint">Each cleared quota raises the order and rotates the floor.</p>
+          <button type="button" id="btn-next-quota" class="tool wide" hidden>NEXT QUOTA</button>
+        </div>
+      </aside>
+
+      <section class="stage">
+        <div class="stage-meta">
+          <div>
+            <div id="bp-kicker" class="kicker">BLUEPRINT 01</div>
+            <h2 id="bp-name">First Press</h2>
+          </div>
+          <p id="bp-brief" class="brief"></p>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="deck" width="980" height="980" aria-label="7 by 7 factory floor"></canvas>
+          <div id="banner" class="banner" hidden></div>
+        </div>
+        <div class="controls">
+          <button type="button" id="btn-run" class="run">RUN LINE</button>
+          <button type="button" id="btn-step" class="tool">STEP</button>
+          <button type="button" id="btn-reset" class="tool">RESET RUN</button>
+          <button type="button" id="btn-clear" class="tool">CLEAR FLOOR</button>
+          <button type="button" id="btn-hint" class="tool">HINT</button>
+        </div>
+      </section>
+
+      <aside class="rail rail-right">
+        <div class="rail-label">ORDER TICKET</div>
+        <dl class="ticket">
+          <div><dt>TARGET</dt><dd id="stat-target">PLATE</dd></div>
+          <div><dt>QUOTA</dt><dd id="stat-quota">0 / 3</dd></div>
+          <div><dt>TILES</dt><dd id="stat-tiles">0 / 5</dd></div>
+          <div><dt>CYCLES</dt><dd id="stat-cycles">0 / 7</dd></div>
+          <div><dt>SCRAP</dt><dd id="stat-scrap">0</dd></div>
+          <div><dt>STARS</dt><dd id="stat-stars">☆☆☆</dd></div>
+        </dl>
+        <div class="rail-label">RECIPE</div>
+        <ol class="recipe" id="recipe"></ol>
+        <div class="rail-label">LINE STATUS</div>
+        <p id="status-line" class="status">Idle. Place tooling, then run the line.</p>
+        <div class="legend">
+          <span><i class="sw raw"></i>Raw ingot</span>
+          <span><i class="sw plate"></i>Stamped plate</span>
+          <span><i class="sw tempered"></i>Tempered</span>
+          <span><i class="sw welded"></i>Welded assembly</span>
+        </div>
+      </aside>
+    </main>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>CircuitDrop — Falling PCB Trace Circuit Puzzle</title>
+  <meta name="description" content="Drop and rotate copper trace tiles to close live circuits across an emerald solder-mask PCB.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='6' fill='%23071e16'/%3E%3Cpath d='M8 32h14v-14h20v28h14' fill='none' stroke='%235effb0' stroke-width='6' stroke-linecap='square'/%3E%3Ccircle cx='8' cy='32' r='5' fill='%23f5c542'/%3E%3Ccircle cx='56' cy='46' r='5' fill='%23f5c542'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1>CIRCUITDROP</h1>
+          <p class="sub">TRACE · ROUTE · ENERGIZE</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Game modes">
+        <button type="button" data-mode="challenge" class="mode active">Board Challenges</button>
+        <button type="button" data-mode="daily" class="mode">Daily PCB</button>
+        <button type="button" data-mode="endless" class="mode">Endless Trace</button>
+      </nav>
+      <div class="top-actions">
+        <span id="revision-pill" class="pill">REV 0</span>
+        <button type="button" id="muteBtn" class="pill" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <aside class="panel left">
+        <div class="panel-head"><span>BOARDS</span><span id="mode-label">CHALLENGE</span></div>
+        <ol id="challenge-list" class="challenge-list"></ol>
+        <div class="daily-box" id="daily-box" hidden>
+          <div class="silk">DAILY PCB</div>
+          <div id="daily-date" class="daily-date">---- -- --</div>
+          <div class="silk">STREAK <b id="streak">0</b></div>
+          <button type="button" id="shareBtn" class="btn share-card">Copy Share Card</button>
+          <pre id="share-card" class="share-card-preview" aria-live="polite"></pre>
+        </div>
+        <div class="legend">
+          <div class="silk">CONNECTORS</div>
+          <ul>
+            <li><i class="sw straight"></i>Straight</li>
+            <li><i class="sw elbow"></i>Elbow</li>
+            <li><i class="sw tee"></i>T-junction</li>
+            <li><i class="sw cross"></i>Crossover bridge</li>
+            <li><i class="sw block"></i>Insulated via</li>
+          </ul>
+        </div>
+      </aside>
+
+      <section class="stage-wrap">
+        <div class="stage-meta">
+          <span id="board-name">FIRST CONTINUITY</span>
+          <span id="status-line">ROUTE A LIVE PATH FROM PWR TO GND</span>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="board" width="720" height="760" aria-label="CircuitDrop PCB well"></canvas>
+        </div>
+        <div class="touch" aria-label="Touch controls">
+          <button type="button" data-act="left">◀</button>
+          <button type="button" data-act="rot">⟳</button>
+          <button type="button" data-act="right">▶</button>
+          <button type="button" data-act="down">▼</button>
+          <button type="button" data-act="drop">DROP</button>
+        </div>
+      </section>
+
+      <aside class="panel right">
+        <div class="panel-head"><span>TELEMETRY</span><span id="level-pill">LV 1</span></div>
+        <dl class="stats">
+          <div><dt>SCORE</dt><dd id="stat-score">0</dd></div>
+          <div><dt>CIRCUITS</dt><dd id="stat-circuits">0</dd></div>
+          <div><dt>CHAIN</dt><dd id="stat-chain">x1</dd></div>
+          <div><dt>PIECES</dt><dd id="stat-pieces">0</dd></div>
+          <div><dt>BUDGET</dt><dd id="stat-budget">—</dd></div>
+          <div><dt>PAR</dt><dd id="stat-par">—</dd></div>
+        </dl>
+        <div class="next-box">
+          <div class="silk">NEXT FROM BAG</div>
+          <canvas id="next" width="220" height="84" aria-label="Next trace tiles"></canvas>
+        </div>
+        <div class="help">
+          <div class="silk">BENCH KEYS</div>
+          <p>← → move · ↑ rotate · ↓ soft drop · Space hard drop · P pause</p>
+        </div>
+        <div class="right-actions">
+          <button type="button" id="pauseBtn" class="btn">Pause</button>
+          <button type="button" id="restartBtn" class="btn">Restart</button>
+          <button type="button" id="hintBtn" class="btn">Show Route</button>
+        </div>
+      </aside>
+    </main>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

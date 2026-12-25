@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>GrappleClimb — Pendulum Grappling-Hook Magma Ascent</title>
+  <meta name="description" content="Hold to latch the overhead bolt, swing on real pendulum momentum, and release at peak speed to outrun the rising magma." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23111316'/%3E%3Cpath d='M6 4h20v4H6z' fill='%23facc15'/%3E%3Cpath d='M16 8v9' stroke='%23cbd5e1' stroke-width='2'/%3E%3Ccircle cx='16' cy='20' r='4' fill='none' stroke='%23cbd5e1' stroke-width='2'/%3E%3Cpath d='M3 28c4-3 7 1 11-1s6-3 8-1 5 1 7-1v5H3z' fill='%23ff5a1f'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app" class="rig">
+    <header class="rig-head">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div class="brand-text">
+          <h1>GRAPPLE<span>CLIMB</span></h1>
+          <p class="brand-sub">SHAFT CREW · RIG 09 · MAGMA WATCH</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="campaign" class="mode active"><span class="long">Shaft Campaign</span><span class="short">SHAFTS</span></button>
+        <button type="button" data-mode="daily" class="mode"><span class="long">Daily Shaft</span><span class="short">DAILY</span></button>
+        <button type="button" data-mode="endless" class="mode"><span class="long">Endless Ascent</span><span class="short">ENDLESS</span></button>
+      </nav>
+      <div class="head-tools">
+        <span id="streak-pill" class="pill">STREAK 0</span>
+        <span id="revision-pill" class="pill">REV 0</span>
+        <button type="button" id="btn-mute" class="tool" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="rig-body">
+      <aside class="rail rail-left">
+        <div id="campaign-panel" class="side-panel">
+          <div class="rail-label">CAMPAIGN SHAFTS</div>
+          <ol id="shaft-list" class="shaft-list"></ol>
+        </div>
+        <div id="daily-panel" class="side-panel hidden">
+          <div class="rail-label">DAILY SHAFT · UTC</div>
+          <div id="daily-date" class="big-mono">----</div>
+          <p class="brief">One seeded shaft per UTC day. Reach the summit, then copy your ascent card.</p>
+          <button type="button" id="btn-share" class="tool accent wide">COPY ASCENT CARD</button>
+          <pre id="share-card" class="share-card">Ascent card appears after the run.</pre>
+        </div>
+        <div id="endless-panel" class="side-panel hidden">
+          <div class="rail-label">ENDLESS ASCENT</div>
+          <p class="brief">The shaft never ends and the magma keeps accelerating. Height in metres is your score.</p>
+          <div class="rail-label">BEST ASCENTS</div>
+          <ol id="board" class="board"></ol>
+        </div>
+        <div class="side-panel controls-help">
+          <div class="rail-label">ONE-BUTTON RIG</div>
+          <ul class="keys">
+            <li><kbd>HOLD</kbd> latch nearest overhead bolt + winch in</li>
+            <li><kbd>RELEASE</kbd> at peak speed to launch upward</li>
+            <li><kbd>CLICK</kbd> / <kbd>SPACE</kbd> / <kbd>TOUCH</kbd></li>
+            <li><kbd>R</kbd> restart shaft</li>
+          </ul>
+        </div>
+      </aside>
+
+      <section class="stage-wrap">
+        <div class="stage-head mono">
+          <span id="shaft-name">01 COLLAR SHAFT</span>
+          <span id="shaft-brief" class="stage-brief"></span>
+        </div>
+        <div class="stage" id="stage">
+          <canvas id="game" data-playable="true" aria-label="GrappleClimb shaft"></canvas>
+          <div class="hud">
+            <div class="gauge"><span class="gauge-k">HEIGHT</span><span id="hud-height" class="gauge-v">0m</span></div>
+            <div class="gauge"><span class="gauge-k">TIME</span><span id="hud-time" class="gauge-v">0.0s</span></div>
+            <div class="gauge"><span class="gauge-k">MAGMA GAP</span><span id="hud-gap" class="gauge-v">--</span></div>
+            <div class="gauge"><span class="gauge-k">PERFECT</span><span id="hud-perfect" class="gauge-v">0</span></div>
+          </div>
+          <div id="overlay" class="overlay">
+            <div class="overlay-card">
+              <div id="overlay-kicker" class="rail-label">READY</div>
+              <h2 id="overlay-title">COLLAR SHAFT</h2>
+              <p id="overlay-text">Hold anywhere to fire the grapple. Release on the upswing to launch.</p>
+              <div id="overlay-stars" class="overlay-stars"></div>
+              <button type="button" id="btn-start" class="tool accent">START CLIMB</button>
+            </div>
+          </div>
+        </div>
+        <div class="stage-foot mono">
+          <span id="hint">HOLD: LATCH + SWING · RELEASE: LAUNCH</span>
+          <span id="par-label">PAR 17s</span>
+          <button type="button" id="btn-restart" class="tool">RESTART</button>
+        </div>
+      </section>
+
+      <aside class="rail rail-right">
+        <div class="side-panel">
+          <div class="rail-label">ASCENT TELEMETRY</div>
+          <dl class="telemetry">
+            <div><dt>SPEED</dt><dd id="tel-speed">0</dd></div>
+            <div><dt>CABLE</dt><dd id="tel-cable">—</dd></div>
+            <div><dt>LATCHES</dt><dd id="tel-latches">0</dd></div>
+            <div><dt>BEST COMBO</dt><dd id="tel-combo">0</dd></div>
+            <div><dt>SUMMIT</dt><dd id="tel-summit">--</dd></div>
+            <div><dt>BEST</dt><dd id="tel-best">--</dd></div>
+          </dl>
+        </div>
+        <div class="side-panel">
+          <div class="rail-label">RELEASE WINDOW</div>
+          <div class="meter"><div id="release-meter" class="meter-fill"></div></div>
+          <p class="brief small">The meter fills as your upward speed builds. Let go near the top for a PERFECT launch.</p>
+        </div>
+        <div class="side-panel legend">
+          <div class="rail-label">SHAFT LEGEND</div>
+          <ul>
+            <li><i class="sw bolt"></i> Steel anchor bolt</li>
+            <li><i class="sw target"></i> Next grapple target</li>
+            <li><i class="sw magma"></i> Rising magma</li>
+            <li><i class="sw summit"></i> Summit gantry</li>
+          </ul>
+        </div>
+      </aside>
+    </main>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

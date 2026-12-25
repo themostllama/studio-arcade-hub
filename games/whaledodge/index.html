@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="WhaleDodge — pilot a retail skiff through a live order-book depth arena. $LLAMA is fictional arcade points, not real crypto." />
+  <title>WhaleDodge — Order-Book Depth Survival Arcade</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%23071017'/%3E%3Cpath d='M3 22 C7 14 12 12 17 15 C20 10 25 11 28 16 C24 18 22 22 17 23 C12 24 7 24 3 22Z' fill='%231a3344' stroke='%2314f195' stroke-width='1'/%3E%3Cpath d='M16 15 L18 8 L20 15' fill='%231a3344' stroke='%2314f195' stroke-width='1'/%3E%3Ccircle cx='9' cy='18' r='1.2' fill='%23f5b841'/%3E%3Crect x='22' y='4' width='3' height='8' fill='%23ff3b5c'/%3E%3Crect x='26' y='6' width='3' height='6' fill='%23ff3b5c'/%3E%3Cpath d='M4 27 H28' stroke='%23f5b841' stroke-width='1' stroke-dasharray='2 2'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="deck-head">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1>WHALE<span>DODGE</span></h1>
+          <p class="brand-sub">SONAR DEPTH BOOK · $LLAMA ARCADE</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="campaign" class="mode active">Depth Campaign</button>
+        <button type="button" data-mode="daily" class="mode">Daily Book</button>
+        <button type="button" data-mode="endless" class="mode">Endless Orderbook</button>
+      </nav>
+      <div class="head-tools">
+        <span class="disclaimer-pill">Fictional Arcade Points · Not Real Crypto</span>
+        <span id="revision-pill" class="pill">REV 0</span>
+        <button type="button" id="btn-mute" class="tool" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="deck">
+      <aside class="rail rail-left">
+        <div class="rail-label" id="left-label">DEPTH CAMPAIGN · 6 WAVES</div>
+        <ol id="wave-list" class="wave-list"></ol>
+        <div id="daily-panel" class="side-panel" hidden>
+          <div class="rail-label">DAILY BOOK · UTC</div>
+          <p id="daily-date" class="mono"></p>
+          <p id="daily-streak" class="mono">STREAK 0</p>
+          <pre id="share-card" class="share-card">Clear today's book to print a ticker scorecard.</pre>
+          <button type="button" id="btn-share" class="tool wide">COPY TICKER CARD</button>
+        </div>
+        <div id="endless-panel" class="side-panel" hidden>
+          <div class="rail-label">ENDLESS ORDERBOOK</div>
+          <p id="endless-best" class="mono">BEST 0</p>
+          <p class="hint">The book never closes. Difficulty climbs every two waves until the skiff is sunk.</p>
+        </div>
+        <div class="legend-block">
+          <div class="rail-label">BOOK KEY</div>
+          <p class="legend"><i class="sw bid"></i>BID DEPTH · EMERALD</p>
+          <p class="legend"><i class="sw ask"></i>SELL-WALL · CRIMSON</p>
+          <p class="legend"><i class="sw gold"></i>$LLAMA CLUSTER</p>
+          <p class="legend"><i class="sw shield"></i>SLIPPAGE SHIELD</p>
+          <p class="legend small">ARROWS / WASD / DRAG TO STEER</p>
+          <p class="legend small">SPACE / DASH TO SLIP THROUGH</p>
+        </div>
+      </aside>
+
+      <section class="stage">
+        <div class="stage-meta">
+          <div>
+            <div id="wave-kicker" class="kicker">WAVE 01 · OPENING BELL</div>
+            <h2 id="wave-name">Opening Bell</h2>
+          </div>
+          <p id="wave-brief" class="brief">Pilot the retail skiff. Dodge sell-walls and whales. Snag $LLAMA clusters.</p>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="arena" width="960" height="540" aria-label="Order-book depth arena"></canvas>
+          <div id="banner" class="banner" hidden></div>
+        </div>
+        <div class="controls">
+          <button type="button" id="btn-restart" class="tool">RESTART</button>
+          <div class="hull-readout mono" id="hull-readout">HULL ●●●</div>
+          <div class="charge-readout mono" id="charge-readout">SLIPPAGE ×1</div>
+          <button type="button" id="btn-dash" class="dash">SLIPPAGE DASH<span>SPACE</span></button>
+        </div>
+        <div class="touch-pad" aria-label="Touch steering">
+          <button type="button" data-dir="up" class="pad">▲</button>
+          <button type="button" data-dir="left" class="pad">◀</button>
+          <button type="button" data-dir="down" class="pad">▼</button>
+          <button type="button" data-dir="right" class="pad">▶</button>
+        </div>
+      </section>
+
+      <aside class="rail rail-right">
+        <div class="rail-label">DEPTH LADDER</div>
+        <canvas id="ladder" width="220" height="280" aria-label="Depth ladder"></canvas>
+        <dl class="stats">
+          <div><dt>SCORE</dt><dd id="stat-score">0</dd></div>
+          <div><dt>WAVE</dt><dd id="stat-wave">1/6</dd></div>
+          <div><dt>$LLAMA</dt><dd id="stat-clusters">0</dd></div>
+          <div><dt>COMBO</dt><dd id="stat-combo">0</dd></div>
+          <div><dt>DASHES</dt><dd id="stat-dashes">0</dd></div>
+          <div><dt>TIME</dt><dd id="stat-time">0.0</dd></div>
+          <div><dt>STARS</dt><dd id="stat-stars">☆☆☆</dd></div>
+          <div><dt>BEST</dt><dd id="stat-best">—</dd></div>
+        </dl>
+        <p class="fineprint">$LLAMA is fictional arcade points. No wallet. No purchase. Not real crypto.</p>
+      </aside>
+    </main>
+
+    <footer class="deck-strip">
+      <span class="mono" id="status-line">BOOK OPEN · STEER THE SKIFF · FICTIONAL ARCADE POINTS · NOT REAL CRYPTO</span>
+      <span class="mono" id="sonar-line">SONAR NOMINAL</span>
+    </footer>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

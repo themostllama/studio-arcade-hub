@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>CubeRoll — Tumbling Die Orientation Puzzle</title>
+  <meta name="description" content="Tumble a six-faced die across a machined walnut table and seat it in the vermilion socket showing the required top face." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%231a1614'/%3E%3Cpath d='M2 26h28' stroke='%235c4033' stroke-width='3'/%3E%3Cpath d='M16 4l11 6-11 6L5 10z' fill='%23f1e6d2' stroke='%23d8dee6' stroke-width='1'/%3E%3Cpath d='M5 10v11l11 6V16z' fill='%23cdbfa6'/%3E%3Cpath d='M27 10v11l-11 6V16z' fill='%23b3a58c'/%3E%3Ccircle cx='16' cy='10' r='1.6' fill='%231a1614'/%3E%3Ccircle cx='9' cy='15' r='1.3' fill='%231a1614'/%3E%3Ccircle cx='12' cy='20' r='1.3' fill='%231a1614'/%3E%3Ccircle cx='21' cy='15.5' r='1.3' fill='%23e63946'/%3E%3Ccircle cx='23.5' cy='19.5' r='1.3' fill='%23e63946'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="top">
+      <div class="brand">
+        <span class="brand-die" aria-hidden="true"></span>
+        <div>
+          <h1>CUBE<span>ROLL</span></h1>
+          <p class="sub">WALNUT &amp; ALUMINUM DIE TABLE · OPPOSITES SUM TO 7</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="campaign" class="mode active"><span class="long">8-Table Campaign</span><span class="short">Campaign</span></button>
+        <button type="button" data-mode="daily" class="mode"><span class="long">Daily Roll</span><span class="short">Daily</span></button>
+        <button type="button" data-mode="endless" class="mode"><span class="long">Endless Tumbler</span><span class="short">Endless</span></button>
+      </nav>
+      <div class="tools">
+        <span id="revision-pill" class="pill">REV 0</span>
+        <button type="button" id="btn-mute" class="btn" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <aside class="rail rail-left">
+        <section id="campaign-panel">
+          <div class="label">TABLES</div>
+          <ol id="table-list" class="table-list"></ol>
+        </section>
+        <section id="daily-panel" hidden>
+          <div class="label">DAILY ROLL · UTC</div>
+          <p id="daily-date" class="mono big"></p>
+          <p id="daily-streak" class="mono">STREAK 0</p>
+          <pre id="share-card" class="share-card">Seat the die in today's socket to stamp a share card.</pre>
+          <button type="button" id="btn-share" class="btn wide">COPY ROLL CARD</button>
+        </section>
+        <section id="endless-panel" hidden>
+          <div class="label">ENDLESS TUMBLER</div>
+          <p id="endless-round" class="mono big">TUMBLER 1</p>
+          <p class="note">Every seated die cuts the next table deeper, up to Par 12.</p>
+          <button type="button" id="btn-next-round" class="btn wide" hidden>NEXT TUMBLER</button>
+        </section>
+        <div class="label">TABLE KEY</div>
+        <ul class="key">
+          <li><i class="k walnut"></i>Walnut floor</li>
+          <li><i class="k alu"></i>Blocked aluminum</li>
+          <li><i class="k fragile"></i>Fragile — cracks when left</li>
+          <li><i class="k goal"></i>Goal socket + top face</li>
+        </ul>
+      </aside>
+
+      <section class="stage">
+        <div class="stage-meta">
+          <div>
+            <div id="board-kicker" class="kicker">TABLE 01</div>
+            <h2 id="board-name">First Tumble</h2>
+          </div>
+          <p id="board-brief" class="brief"></p>
+        </div>
+        <div class="board-wrap">
+          <canvas id="board" width="720" height="640" aria-label="CubeRoll walnut die table"></canvas>
+          <div id="banner" class="banner" hidden></div>
+        </div>
+        <div class="controls">
+          <div class="dpad" aria-label="Tumble controls">
+            <button type="button" class="dbtn" data-dir="N" aria-label="Roll north">▲</button>
+            <button type="button" class="dbtn" data-dir="W" aria-label="Roll west">◀</button>
+            <button type="button" class="dbtn" data-dir="S" aria-label="Roll south">▼</button>
+            <button type="button" class="dbtn" data-dir="E" aria-label="Roll east">▶</button>
+          </div>
+          <div class="actions">
+            <button type="button" id="btn-undo" class="btn">UNDO</button>
+            <button type="button" id="btn-reset" class="btn">RESET</button>
+            <button type="button" id="btn-hint" class="btn hint">HINT</button>
+          </div>
+          <div class="readout mono" id="move-readout">MOVES 0 / PAR 0</div>
+        </div>
+      </section>
+
+      <aside class="rail rail-right">
+        <div class="label">DIE ORIENTATION</div>
+        <canvas id="die" width="260" height="220" aria-label="Projected die faces"></canvas>
+        <div class="net" id="net" aria-label="Unfolded die faces"></div>
+        <div class="goal-card">
+          <div class="label">SEAT IN SOCKET</div>
+          <div class="goal-row"><span class="socket-chip" id="goal-chip"></span><span id="goal-text" class="mono">TOP 0</span></div>
+        </div>
+        <dl class="stats">
+          <div><dt>MOVES</dt><dd id="stat-moves">0</dd></div>
+          <div><dt>PAR</dt><dd id="stat-par">0</dd></div>
+          <div><dt>TOP</dt><dd id="stat-top">1</dd></div>
+          <div><dt>CRACKED</dt><dd id="stat-cracked">0</dd></div>
+          <div><dt>STARS</dt><dd id="stat-stars">☆☆☆</dd></div>
+          <div><dt>BEST</dt><dd id="stat-best">—</dd></div>
+        </dl>
+      </aside>
+    </main>
+
+    <footer class="strip">
+      <span class="mono" id="status-line">ARROW KEYS, SWIPE, OR TAP THE PAD TO TUMBLE THE DIE</span>
+      <span class="mono" id="goal-line">SOCKET OPEN</span>
+    </footer>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>MineSweepX — Zero-Guess Logical Minesweeper</title>
+  <meta name="description" content="A zero-guess logical minesweeper on a brushed titanium and hazard-red instrument deck. Every board is proven deducible." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23121518'/%3E%3Crect x='4' y='4' width='11' height='11' rx='2' fill='%23cbd5e1'/%3E%3Crect x='17' y='4' width='11' height='11' rx='2' fill='%2322e58a'/%3E%3Crect x='4' y='17' width='11' height='11' rx='2' fill='%232a3138'/%3E%3Ccircle cx='22.5' cy='22.5' r='5' fill='%23ef4444'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div class="hazard-strip" aria-hidden="true"></div>
+  <div id="app">
+    <header class="deck-head">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1>MINESWEEP<span>X</span></h1>
+          <p class="brand-sub">TITANIUM SWEEP DECK · ZERO-GUESS LOGIC</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="campaign" class="mode active">Sector Campaign</button>
+        <button type="button" data-mode="daily" class="mode">Daily Field</button>
+        <button type="button" data-mode="endless" class="mode">Endless Sweep</button>
+      </nav>
+      <div class="head-tools">
+        <span id="revision-pill" class="pill">REV 0</span>
+        <button type="button" id="btn-mute" class="tool" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <aside class="rail rail-left">
+        <div id="campaign-panel">
+          <div class="rail-label">SECTORS</div>
+          <ol id="level-list" class="level-list"></ol>
+        </div>
+        <div id="daily-panel" class="side-panel" hidden>
+          <div class="rail-label">UTC DAILY FIELD</div>
+          <p id="daily-date" class="mono"></p>
+          <p id="daily-streak" class="mono">STREAK 0</p>
+          <pre id="share-card" class="share-card">Clear today's field to mint a share card.</pre>
+          <button type="button" id="btn-share" class="tool wide">COPY SHARE CARD</button>
+        </div>
+        <div id="endless-panel" class="side-panel" hidden>
+          <div class="rail-label">ENDLESS SWEEP</div>
+          <p id="endless-round" class="mono">SWEEP 01</p>
+          <p id="endless-best" class="mono">BEST SWEEP 00</p>
+          <p class="hint">Each cleared field drops you into a denser one. Every field is solver-proven zero-guess.</p>
+          <button type="button" id="btn-next-round" class="tool wide" hidden>NEXT SWEEP</button>
+        </div>
+        <div class="rail-label legend-label">DECK KEY</div>
+        <ul class="key-legend">
+          <li><i class="sw plate"></i>UNSWEPT PLATE</li>
+          <li><i class="sw clear"></i>CLEARED PLATE</li>
+          <li><i class="sw flag"></i>HAZARD FLAG</li>
+          <li><i class="sw mine"></i>LIVE MINE</li>
+          <li><i class="sw start"></i>SAFE START</li>
+        </ul>
+      </aside>
+
+      <section class="stage" id="stage" data-playable="true">
+        <div class="instrument">
+          <div class="gauge gauge-mines">
+            <span class="gauge-label">MINES</span>
+            <span id="mine-count" class="gauge-digits red">008</span>
+          </div>
+          <div class="stage-meta">
+            <div id="board-kicker" class="kicker">SECTOR 01</div>
+            <h2 id="board-name">Intake Bay</h2>
+            <p id="board-brief" class="brief"></p>
+          </div>
+          <div class="gauge gauge-time">
+            <span class="gauge-label">TIME</span>
+            <span id="timer" class="gauge-digits green">000</span>
+          </div>
+        </div>
+        <div class="proof-strip mono" id="proof-strip">SOLVER PROOF · PENDING</div>
+        <div class="board-wrap">
+          <div id="board" class="board" role="grid" aria-label="Mine field"></div>
+          <div id="banner" class="banner" hidden></div>
+        </div>
+        <div class="mobile-ledger mono">
+          <span>MINES <b id="m-mines">8</b></span><span>TIME <b id="m-time">0</b></span><span>CLEARED <b id="m-clear">0%</b></span><span id="m-stars">☆☆☆</span>
+        </div>
+        <div class="controls">
+          <div class="seg" role="group" aria-label="Tap mode">
+            <button type="button" id="btn-mode-sweep" class="tool seg-btn active" aria-pressed="true">SWEEP</button>
+            <button type="button" id="btn-mode-flag" class="tool seg-btn" aria-pressed="false">FLAG</button>
+          </div>
+          <button type="button" id="btn-hint" class="tool">LOGIC HINT</button>
+          <button type="button" id="btn-restart" class="tool">RESTART</button>
+        </div>
+        <p id="status-line" class="status-line mono">Tap the emerald SAFE START plate to begin. Right-click or FLAG mode plants hazard flags. Tap a satisfied number to chord-clear.</p>
+      </section>
+
+      <aside class="rail rail-right">
+        <div class="rail-label">SWEEP LEDGER</div>
+        <dl class="ledger mono">
+          <div><dt>CLEARED</dt><dd id="l-clear">0%</dd></div>
+          <div><dt>FLAGS</dt><dd id="l-flags">0</dd></div>
+          <div><dt>CHORDS</dt><dd id="l-chords">0</dd></div>
+          <div><dt>MOVES</dt><dd id="l-moves">0</dd></div>
+          <div><dt>PAR</dt><dd id="l-par">60s</dd></div>
+          <div><dt>RATING</dt><dd id="l-stars">☆☆☆</dd></div>
+        </dl>
+        <div class="rail-label">LOGIC RULES</div>
+        <ul class="rules">
+          <li><b>Gauge rule.</b> A number equals the mines touching it. Flags matched? The rest are safe — tap it to chord.</li>
+          <li><b>Subset rule.</b> If one gauge's unknowns sit inside another's, the difference is decided.</li>
+          <li><b>Tally rule.</b> When the mine counter matches the hidden plates, they are all mines.</li>
+        </ul>
+        <div class="verify-badge mono" id="verify-badge">ZERO-GUESS VERIFIED</div>
+      </aside>
+    </main>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

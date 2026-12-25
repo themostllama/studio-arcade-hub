@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="MagLev — flip your hull polarity to slingshot around boost coils in a Shinkansen-style magnetic test tunnel." />
+  <title>MagLev — Polarity-Flip Magnetic Levitation Speedrunner</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%230c0f14'/%3E%3Cpath d='M2 7 H30 M2 25 H30' stroke='%23dce3ec' stroke-width='1.5'/%3E%3Cpath d='M4 16 C9 6 15 6 18 16' fill='none' stroke='%232589ff' stroke-width='1.6'/%3E%3Cpath d='M14 16 C18 26 24 26 29 16' fill='none' stroke='%23ff3355' stroke-width='1.6'/%3E%3Cpath d='M6 16 L20 12 L27 16 L20 20 Z' fill='%23dce3ec'/%3E%3Ccircle cx='12' cy='16' r='1.6' fill='%232589ff'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="rig-head">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1>MAG<span>LEV</span></h1>
+          <p class="brand-sub">WIND-TUNNEL RIG · POLARITY RUN</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="campaign" class="mode active">Tunnel Campaign</button>
+        <button type="button" data-mode="daily" class="mode">Daily Track</button>
+        <button type="button" data-mode="endless" class="mode">Endless Hyperloop</button>
+      </nav>
+      <div class="head-tools">
+        <span id="revision-pill" class="pill">REV 0</span>
+        <button type="button" id="btn-mute" class="tool" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="rig">
+      <aside class="rail rail-left">
+        <div class="rail-label" id="left-label">TUNNELS</div>
+        <ol id="track-list" class="track-list"></ol>
+        <div id="daily-panel" class="side-panel" hidden>
+          <div class="rail-label">DAILY TRACK · UTC</div>
+          <p id="daily-date" class="mono"></p>
+          <p id="daily-streak" class="mono">STREAK 0</p>
+          <pre id="share-card" class="share-card">Finish today's track to mint a polarity run card.</pre>
+          <button type="button" id="btn-share" class="tool wide">COPY RUN CARD</button>
+        </div>
+        <div id="endless-panel" class="side-panel" hidden>
+          <div class="rail-label">HYPERLOOP SECTORS</div>
+          <p id="endless-round" class="mono">SECTOR 1</p>
+          <p id="endless-best" class="mono">BEST 0</p>
+          <p class="hint">Each sector certifies the next. Density climbs every two sectors.</p>
+        </div>
+        <div class="legend-block">
+          <div class="rail-label">POLE KEY</div>
+          <p class="legend"><i class="sw north"></i>NORTH · COBALT</p>
+          <p class="legend"><i class="sw south"></i>SOUTH · CRIMSON</p>
+          <p class="legend small">OPPOSITE → PULL / SLINGSHOT</p>
+          <p class="legend small">MATCHING → PUSH / REPEL</p>
+        </div>
+      </aside>
+
+      <section class="stage">
+        <div class="stage-meta">
+          <div>
+            <div id="track-kicker" class="kicker">TUNNEL 01 · CERTIFICATION</div>
+            <h2 id="track-name">Shakedown Bore</h2>
+          </div>
+          <p id="track-brief" class="brief"></p>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="tunnel" width="960" height="520" aria-label="Magnetic test tunnel"></canvas>
+          <div id="banner" class="banner" hidden></div>
+        </div>
+        <div class="controls">
+          <button type="button" id="btn-restart" class="tool">RESTART</button>
+          <button type="button" id="btn-hint" class="tool">FLUX HINT</button>
+          <div class="pole-readout mono" id="pole-readout"><i class="sw north"></i>HULL NORTH</div>
+          <button type="button" id="btn-flip" class="flip">FLIP POLARITY<span>SPACE / TAP</span></button>
+        </div>
+      </section>
+
+      <aside class="rail rail-right">
+        <div class="rail-label">VELOCITY TELEMETRY</div>
+        <canvas id="speedo" width="240" height="170" aria-label="Speedometer"></canvas>
+        <dl class="stats">
+          <div><dt>TIME</dt><dd id="stat-time">0.00</dd></div>
+          <div><dt>PAR</dt><dd id="stat-par">0.00</dd></div>
+          <div><dt>DIST</dt><dd id="stat-dist">0%</dd></div>
+          <div><dt>SLINGSHOTS</dt><dd id="stat-sling">0</dd></div>
+          <div><dt>GATES</dt><dd id="stat-gates">0</dd></div>
+          <div><dt>FLIPS</dt><dd id="stat-flips">0</dd></div>
+          <div><dt>STARS</dt><dd id="stat-stars">☆☆☆</dd></div>
+          <div><dt>BEST</dt><dd id="stat-best">—</dd></div>
+        </dl>
+        <div class="rail-label">FLUX TRACE</div>
+        <canvas id="trace" width="240" height="64" aria-label="Lateral flux trace"></canvas>
+      </aside>
+    </main>
+
+    <footer class="rig-strip">
+      <span class="mono" id="status-line">RIG ARMED · TAP / SPACE TO LAUNCH AND FLIP POLARITY</span>
+      <span class="mono" id="flux-line">GUIDEWAY NOMINAL</span>
+    </footer>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

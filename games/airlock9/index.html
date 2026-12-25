@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0e1217" />
+  <meta name="description" content="Airlock9 — slam blast doors, vent fires to vacuum, reroute oxygen and dispatch repair drones across a 9-bay orbital station." />
+  <title>Airlock9 · Orbital Crisis Flight Deck</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230e1217'/%3E%3Crect x='3' y='3' width='26' height='26' fill='none' stroke='%232997ff' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%23f5c518' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='%23ff3b30'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="deck-head">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1>AIRLOCK<span>9</span></h1>
+          <p class="brand-sub">ORBITAL CRISIS FLIGHT DECK</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Game modes">
+        <button class="mode-btn" data-panel="missions" id="tab-missions">CRISIS MISSIONS</button>
+        <button class="mode-btn" data-panel="daily" id="tab-daily">DAILY BREACH</button>
+        <button class="mode-btn" data-panel="endless" id="tab-endless">ENDLESS ORBIT</button>
+      </nav>
+      <div class="head-tools">
+        <div class="clock" id="clock" aria-live="off"><span class="clock-label">MET</span><span id="clock-val">00:00</span></div>
+        <button class="tool-btn" id="btn-pause" title="Pause (Space)">❚❚ PAUSE</button>
+        <button class="tool-btn" id="btn-mute" title="Mute sound" aria-pressed="false">♪ SND</button>
+        <button class="tool-btn" id="btn-menu" title="Mission select">☰ OPS</button>
+      </div>
+    </header>
+
+    <main class="deck">
+      <section class="schematic-wrap" aria-label="Station schematic">
+        <div class="schematic-strip">
+          <span id="shift-name">STANDBY</span>
+          <span class="strip-right" id="shift-status">SELECT A SHIFT</span>
+        </div>
+        <canvas id="stage" data-playable="true" aria-label="Airlock9 station schematic"></canvas>
+        <div class="schematic-foot" id="hint">Doors: tap to slam/open · Yellow latches: tap to vent · Bay: tap to dispatch drone · Pod: tap, then tap safe bay</div>
+        <div class="banner" id="banner" hidden></div>
+      </section>
+
+      <aside class="rail" aria-label="Telemetry">
+        <section class="rail-block">
+          <h2 class="rail-title">STATION TELEMETRY</h2>
+          <div class="gauges">
+            <div class="gauge"><span class="g-label">CREW</span><span class="g-val" id="t-crew">—</span></div>
+            <div class="gauge"><span class="g-label">HULL</span><span class="g-val" id="t-hull">—</span></div>
+            <div class="gauge"><span class="g-label">O2 RSV</span><span class="g-val" id="t-reserve">—</span></div>
+            <div class="gauge"><span class="g-label">HAZARDS</span><span class="g-val" id="t-haz">—</span></div>
+          </div>
+          <div class="scoreline"><span>SCORE <b id="t-score">0</b></span><span id="t-stars" class="stars">☆☆☆</span></div>
+        </section>
+
+        <section class="rail-block" id="bay-panel">
+          <h2 class="rail-title">BAY INSPECTOR <span id="insp-code"></span></h2>
+          <div class="insp" id="insp">
+            <p class="insp-empty">Tap a bay on the schematic to inspect pressure, O2 and crew.</p>
+          </div>
+          <div class="cmd-row">
+            <button class="cmd" id="cmd-drone">DISPATCH DRONE</button>
+            <button class="cmd" id="cmd-scrub">ROUTE SCRUBBER</button>
+            <button class="cmd" id="cmd-escort" disabled>ESCORT POD HERE</button>
+          </div>
+          <div class="tool-select" role="group" aria-label="Tap tool">
+            <span class="ts-label">BAY TAP:</span>
+            <button class="ts-btn active" data-tool="drone" id="tool-drone">DRONE</button>
+            <button class="ts-btn" data-tool="inspect" id="tool-inspect">INSPECT</button>
+            <button class="ts-btn" data-tool="scrubber" id="tool-scrubber">SCRUBBER</button>
+          </div>
+        </section>
+
+        <section class="rail-block fleet">
+          <h2 class="rail-title">DRONES &amp; SCRUBBERS</h2>
+          <div id="fleet" class="fleet-list"></div>
+        </section>
+
+        <section class="rail-block log-block">
+          <h2 class="rail-title">FLIGHT LOG</h2>
+          <ol id="log" class="log"></ol>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="ov-title">
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">FLIGHT DIRECTOR CONSOLE</p>
+          <h2 id="ov-title">AIRLOCK9</h2>
+        </div>
+        <button class="tool-btn" id="ov-close" hidden>✕ RESUME</button>
+      </div>
+      <div class="panel-tabs">
+        <button class="ptab active" data-panel="missions">CRISIS MISSIONS</button>
+        <button class="ptab" data-panel="daily">DAILY BREACH</button>
+        <button class="ptab" data-panel="endless">ENDLESS ORBIT</button>
+        <button class="ptab" data-panel="manual">MANUAL</button>
+      </div>
+      <div class="panel-body" id="panel-body"></div>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

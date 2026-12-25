@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>SudoGrid — Speed-Deduction Sudoku on Drafting Paper</title>
+  <meta name="description" content="Crisp 6x6 and 9x9 Sudoku on Swiss drafting paper. Pencil notes, conflict highlighting, and every grid proven to have one solution." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f5f1e8'/%3E%3Crect x='3' y='3' width='26' height='26' fill='none' stroke='%231d5fa7' stroke-width='2'/%3E%3Cpath d='M12 3v26M21 3v26M3 12h26M3 21h26' stroke='%2316181c' stroke-width='1'/%3E%3Crect x='12' y='12' width='9' height='9' fill='%231d5fa7'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div class="sheet-frame" aria-hidden="true"></div>
+  <div id="app">
+    <header class="head">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i><i></i><i></i></span>
+        <div>
+          <h1>SUDO<span>GRID</span></h1>
+          <p class="brand-sub">DRAFTING SHEET · 6×6 &amp; 9×9 SPEED DEDUCTION</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="campaign" class="mode active">Campaign</button>
+        <button type="button" data-mode="daily" class="mode">Daily Grid</button>
+        <button type="button" data-mode="endless" class="mode">Endless</button>
+      </nav>
+      <div class="head-tools">
+        <span class="timer mono" id="timer" aria-label="Elapsed time">00:00</span>
+        <button type="button" id="btn-pause" class="tool small" aria-pressed="false">PAUSE</button>
+        <button type="button" id="btn-mute" class="tool small" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <aside class="rail rail-left">
+        <div id="campaign-panel">
+          <div class="rail-label"><span>SHEET INDEX</span><span>8 GRIDS</span></div>
+          <ol id="sheet-list" class="sheet-list"></ol>
+        </div>
+        <div id="daily-panel" class="side-panel" hidden>
+          <div class="rail-label"><span>UTC DAILY GRID</span><span id="daily-size"></span></div>
+          <p id="daily-date" class="mono big-date"></p>
+          <p id="daily-streak" class="mono streak-line">STREAK 0</p>
+          <pre id="share-card" class="share-card">Finish today's grid to mint a spoiler-free share card.</pre>
+          <button type="button" id="btn-share" class="tool wide" disabled>COPY SHARE CARD</button>
+        </div>
+        <div id="endless-panel" class="side-panel" hidden>
+          <div class="rail-label"><span>ENDLESS DEDUCTION</span><span id="endless-round-label">ROUND 01</span></div>
+          <p class="hint">Each round digs out more givens. Sizes rotate 9×9, 9×9, 6×6.</p>
+          <p class="mono" id="endless-cleared">CLEARED 0</p>
+          <button type="button" id="btn-next-round" class="tool wide" hidden>NEXT ROUND →</button>
+        </div>
+        <div class="rail-label legend-label"><span>DRAFTING KEY</span></div>
+        <ul class="key-legend">
+          <li><i class="k-given">7</i>PRINTED GIVEN</li>
+          <li><i class="k-entry">4</i>YOUR INK ENTRY</li>
+          <li><i class="k-note"><b>1</b><b>2</b><b></b><b></b><b>5</b><b></b><b></b><b></b><b>9</b></i>PENCIL NOTES</li>
+          <li><i class="k-conflict">3</i>CONFLICT</li>
+        </ul>
+        <div class="proof mono" id="proof-left">UNIQUE SOLUTION · PROVEN</div>
+      </aside>
+
+      <section class="stage" id="stage" data-playable="true">
+        <div class="stage-meta">
+          <div class="meta-left">
+            <div id="board-kicker" class="kicker">SHEET 01 · 6×6</div>
+            <h2 id="board-name">Title Block</h2>
+          </div>
+          <div class="meta-right mono">
+            <span class="diff" id="board-diff">EASY</span>
+            <span id="board-clues">22 GIVENS</span>
+          </div>
+        </div>
+        <p id="board-brief" class="brief"></p>
+
+        <div class="board-wrap">
+          <div class="dim dim-top" aria-hidden="true"><span id="dim-top-label">9 UNITS</span></div>
+          <div class="dim dim-left" aria-hidden="true"><span id="dim-left-label">9 UNITS</span></div>
+          <div id="board" class="board size-9" role="grid" aria-label="Sudoku grid" tabindex="0"></div>
+          <div id="banner" class="banner" hidden></div>
+          <div id="pause-cover" class="pause-cover" hidden><span>PAUSED</span><small>Tap to resume</small></div>
+        </div>
+
+        <div class="title-block mono" aria-hidden="true">
+          <div><small>PROJECT</small><b>SUDOGRID</b></div>
+          <div><small>SHEET</small><b id="tb-sheet">01 / 08</b></div>
+          <div><small>FORMAT</small><b id="tb-format">6×6</b></div>
+          <div><small>CHECK</small><b id="tb-check">1 SOLUTION</b></div>
+          <div><small>SCALE</small><b>1:1</b></div>
+        </div>
+
+        <div class="mobile-bar" id="mobile-bar" aria-label="Sheet picker"></div>
+
+        <div class="ledger mono">
+          <span>TIME <b id="l-time">00:00</b></span>
+          <span>MISTAKES <b id="l-mistakes">0</b></span>
+          <span>HINTS <b id="l-hints">0</b></span>
+          <span>LEFT <b id="l-left">0</b></span>
+          <span id="l-stars">☆☆☆</span>
+        </div>
+      </section>
+
+      <aside class="rail rail-right">
+        <div class="rail-label"><span>INK &amp; PENCIL</span><span id="pencil-state">INK</span></div>
+        <div id="numpad" class="numpad" aria-label="Number pad"></div>
+        <div class="tools-grid">
+          <button type="button" id="btn-undo" class="tool">↶ UNDO</button>
+          <button type="button" id="btn-erase" class="tool">⌫ ERASE</button>
+          <button type="button" id="btn-pencil" class="tool pencil-btn" aria-pressed="false">✎ PENCIL</button>
+          <button type="button" id="btn-hint" class="tool hint-btn">◎ HINT</button>
+        </div>
+        <button type="button" id="btn-reset" class="tool wide">RESET SHEET</button>
+        <div class="rail-label"><span>DEDUCTION LOG</span></div>
+        <ul id="log" class="log mono" aria-live="polite"></ul>
+        <p class="keys mono">KEYS · 1–9 ENTER · N PENCIL · ARROWS MOVE · ⌫ ERASE · U UNDO · H HINT</p>
+      </aside>
+    </main>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

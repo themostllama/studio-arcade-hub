@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="TileForge — pack terrazzo tetromino and pentomino slabs into architectural floorplans. Campaign, Daily Mosaic, Endless Blueprint." />
+  <title>TileForge — Architectural Terrazzo Packing Puzzle</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23161513'/%3E%3Crect x='3' y='3' width='26' height='26' fill='none' stroke='%23d4a24c' stroke-width='1'/%3E%3Cpath d='M6 6h8v5h5v8H6z' fill='%23e6dfd3'/%3E%3Cpath d='M20 6h6v11h-6z' fill='%23c85a32'/%3E%3Cpath d='M20 18h6v8h-12v-4h6z' fill='%231d6b6e'/%3E%3Ccircle cx='9' cy='9' r='.8' fill='%23c85a32'/%3E%3Ccircle cx='12' cy='15' r='.7' fill='%231d6b6e'/%3E%3Ccircle cx='23' cy='22' r='.7' fill='%23d4a24c'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="sheet-head">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1>TILE<span>FORGE</span></h1>
+          <p class="brand-sub">TERRAZZO FLOORPLANS · SLAB No. 04</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="campaign" class="mode active">Campaign</button>
+        <button type="button" data-mode="daily" class="mode">Daily Mosaic</button>
+        <button type="button" data-mode="endless" class="mode">Endless Blueprint</button>
+      </nav>
+      <div class="head-tools">
+        <span id="revision-pill" class="pill">REV 0</span>
+        <button type="button" id="btn-mute" class="tool" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="sheet">
+      <aside class="rail rail-left">
+        <div id="campaign-panel">
+          <div class="rail-label">FLOORPLANS <span class="rail-count">8</span></div>
+          <ol id="floor-list" class="floor-list"></ol>
+        </div>
+        <div id="daily-panel" class="side-panel" hidden>
+          <div class="rail-label">DAILY MOSAIC</div>
+          <p id="daily-date" class="mono"></p>
+          <p id="daily-streak" class="mono">STREAK 0</p>
+          <pre id="share-card" class="share-card">Finish today's mosaic to mint a share card.</pre>
+          <button type="button" id="btn-share" class="tool wide">COPY SHARE CARD</button>
+        </div>
+        <div id="endless-panel" class="side-panel" hidden>
+          <div class="rail-label">ENDLESS BLUEPRINT</div>
+          <p id="endless-round" class="mono">BLUEPRINT 01</p>
+          <p id="endless-cleared" class="mono">CLEARED 0</p>
+          <p class="hint">Seeded, rules-only generation. Every blueprint is reverse-partitioned, so a perfect tiling always exists.</p>
+        </div>
+        <div class="legend">
+          <div class="rail-label">LEGEND</div>
+          <div><i class="swatch recess"></i> Open recess</div>
+          <div><i class="swatch slab"></i> Laid terrazzo slab</div>
+          <div><i class="swatch brass"></i> Brass inlay joint</div>
+        </div>
+      </aside>
+
+      <section class="stage">
+        <div class="stage-meta">
+          <div class="title-block">
+            <div id="floor-kicker" class="kicker">FLOORPLAN 01 · ENTRY NOTCH</div>
+            <h2 id="floor-name">Vestibule Study</h2>
+          </div>
+          <p id="floor-brief" class="brief"></p>
+        </div>
+        <div class="canvas-wrap" id="canvas-wrap">
+          <canvas id="board" aria-label="Architectural floorplan"></canvas>
+          <div id="banner" class="banner" hidden></div>
+        </div>
+        <div class="controls">
+          <button type="button" id="btn-rotate" class="tool">ROTATE <kbd>R</kbd></button>
+          <button type="button" id="btn-flip" class="tool">MIRROR <kbd>F</kbd></button>
+          <button type="button" id="btn-undo" class="tool">UNDO <kbd>Z</kbd></button>
+          <button type="button" id="btn-hint" class="tool">HINT <kbd>H</kbd></button>
+          <button type="button" id="btn-reset" class="tool">RESET</button>
+        </div>
+      </section>
+
+      <aside class="rail rail-right">
+        <div class="rail-label">SLAB TRAY <span id="tray-count" class="rail-count"></span></div>
+        <div id="tray" class="tray" aria-label="Slab tray"></div>
+        <dl class="stats">
+          <div><dt>TIME</dt><dd id="stat-time">00:00</dd></div>
+          <div><dt>PAR</dt><dd id="stat-par">00:00</dd></div>
+          <div><dt>MOVES</dt><dd id="stat-moves">0</dd></div>
+          <div><dt>LAID</dt><dd id="stat-laid">0/0</dd></div>
+          <div><dt>SCORE</dt><dd id="stat-score">0</dd></div>
+          <div><dt>STARS</dt><dd id="stat-stars">☆☆☆</dd></div>
+        </dl>
+        <div class="coverage"><div id="coverage-fill"></div></div>
+        <p id="status" class="status mono">SELECT A SLAB</p>
+      </aside>
+    </main>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

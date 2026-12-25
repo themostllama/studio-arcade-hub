@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>HexCascade — Tri-Hex Kiln Arcade</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23171412'/%3E%3Cpolygon points='16,3 21,6 21,12 16,15 11,12 11,6' fill='%23f2b84b'/%3E%3Cpolygon points='9,14 14,17 14,23 9,26 4,23 4,17' fill='%23e0633c'/%3E%3Cpolygon points='23,14 28,17 28,23 23,26 18,23 18,17' fill='%236ba37d'/%3E%3Cpolygon points='16,17 21,20 21,26 16,29 11,26 11,20' fill='%23ede6d6'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="kiln-head">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><polygon points="16,3 21,6 21,12 16,15 11,12 11,6" fill="#f2b84b"/><polygon points="9,14 14,17 14,23 9,26 4,23 4,17" fill="#e0633c"/><polygon points="23,14 28,17 28,23 23,26 18,23 18,17" fill="#6ba37d"/><polygon points="16,17 21,20 21,26 16,29 11,26 11,20" fill="#ede6d6"/></svg>
+        <div>
+          <h1>HEX<span>CASCADE</span></h1>
+          <p class="brand-sub">TRI-HEX KILN · 3-AXIS AVALANCHE</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="kiln" class="mode active">Kiln Puzzles</button>
+        <button type="button" data-mode="daily" class="mode">Daily Comb</button>
+        <button type="button" data-mode="endless" class="mode">Endless Cascade</button>
+      </nav>
+      <div class="head-tools">
+        <span id="revision-pill" class="pill">REV 0</span>
+        <button type="button" id="btn-mute" class="tool" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="kiln">
+      <aside class="rail rail-left">
+        <div id="kiln-panel">
+          <div class="rail-label">KILN PUZZLES · VERIFIED</div>
+          <ol id="kiln-list" class="kiln-list"></ol>
+        </div>
+        <div id="daily-panel" hidden>
+          <div class="rail-label">DAILY COMB · UTC SEED</div>
+          <p id="daily-date" class="mono big"></p>
+          <p id="daily-streak" class="mono">STREAK 0</p>
+          <pre id="share-card" class="share-card">Fire today's comb to press a share card.</pre>
+          <button type="button" id="btn-share" class="tool wide">COPY COMB CARD</button>
+        </div>
+        <div id="endless-panel" hidden>
+          <div class="rail-label">ENDLESS CASCADE</div>
+          <p class="hint">Seeded bag generator, no AI. Kiln heat rises every 10 clusters: faster drops, bigger chains.</p>
+          <p id="endless-best" class="mono">BEST —</p>
+          <ol id="leaderboard" class="leaderboard"></ol>
+        </div>
+        <div class="rules">
+          <div class="rail-label">FIRING RULES</div>
+          <ul>
+            <li><i class="axis row"></i>Fill a full horizontal row</li>
+            <li><i class="axis dq"></i>Fill a diagonal axis line</li>
+            <li><i class="axis ring"></i>Ring a core with 6 tiles</li>
+            <li><i class="axis fall"></i>Unsupported tiles slide &amp; chain</li>
+          </ul>
+        </div>
+      </aside>
+
+      <section class="stage">
+        <div class="stage-meta">
+          <div>
+            <div id="kicker" class="kicker">KILN 01 · BISQUE SHELF</div>
+            <h2 id="goal-line">Shatter 2 lines or rings in 4 clusters</h2>
+          </div>
+          <div class="temp">
+            <span class="mono" id="temp-label">KILN 860°C</span>
+            <div class="temp-bar"><i id="temp-fill"></i></div>
+          </div>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="well" width="920" height="760" aria-label="Honeycomb kiln well"></canvas>
+          <div id="banner" class="banner" hidden></div>
+        </div>
+        <div class="controls" aria-label="Controls">
+          <button type="button" class="pad" data-act="left" aria-label="Move left">◀</button>
+          <button type="button" class="pad" data-act="ccw" aria-label="Rotate counter-clockwise">⟲</button>
+          <button type="button" class="pad" data-act="cw" aria-label="Rotate clockwise">⟳</button>
+          <button type="button" class="pad" data-act="right" aria-label="Move right">▶</button>
+          <button type="button" class="pad" data-act="down" aria-label="Soft drop">▼</button>
+          <button type="button" class="pad drop" data-act="drop">DROP</button>
+        </div>
+      </section>
+
+      <aside class="rail rail-right">
+        <div class="rail-label">NEXT CLUSTERS</div>
+        <canvas id="next" width="260" height="96" aria-label="Next tri-hex clusters"></canvas>
+        <dl class="stats">
+          <div><dt>SCORE</dt><dd id="stat-score">0</dd></div>
+          <div><dt>CLEARS</dt><dd id="stat-clears">0</dd></div>
+          <div><dt>CHAIN</dt><dd id="stat-chain">x1</dd></div>
+          <div><dt>BEST CHAIN</dt><dd id="stat-bestchain">x1</dd></div>
+          <div><dt>CLUSTERS</dt><dd id="stat-pieces">0</dd></div>
+          <div><dt>LEVEL</dt><dd id="stat-level">1</dd></div>
+        </dl>
+        <div class="axes">
+          <div class="rail-label">AXIS TALLY</div>
+          <div class="axis-row"><span>ROW —</span><b id="ax-row">0</b></div>
+          <div class="axis-row"><span>DIAG \</span><b id="ax-q">0</b></div>
+          <div class="axis-row"><span>DIAG /</span><b id="ax-s">0</b></div>
+          <div class="axis-row"><span>RINGS ◬</span><b id="ax-ring">0</b></div>
+        </div>
+        <div class="session">
+          <button type="button" id="btn-restart" class="tool wide">REFIRE</button>
+          <button type="button" id="btn-hint" class="tool wide">KILN HINT</button>
+        </div>
+        <p class="keys mono">← → MOVE · ↑ X ROTATE · Z CCW · ↓ SOFT · SPACE DROP</p>
+      </aside>
+    </main>
+
+    <footer class="kiln-strip">
+      <span class="mono" id="status-line">KILN LOADED · ROTATE IN 60° STEPS · DROP THE CLUSTER</span>
+      <span class="mono" id="chain-line">AVALANCHE IDLE</span>
+    </footer>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

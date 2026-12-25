@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="SpireBounce — steer a spring-loaded hopper up a brass clockwork shaft, bouncing across drifting lifts, crumbling rust pads and super-springs while collecting Spire Shards." />
+  <title>SpireBounce — Clockwork Spring-Pad Hopper</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2314160f'/%3E%3Crect x='4' y='24' width='24' height='4' fill='%23c8923a'/%3E%3Cpath d='M12 22 l2-4 l4 4 l2-4' stroke='%23c8923a' fill='none' stroke-width='2'/%3E%3Crect x='11' y='6' width='10' height='12' rx='4' fill='%23b9c2c9'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div class="site" id="app">
+    <header class="mast">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <div>
+          <h1>SPIRE<b>BOUNCE</b></h1>
+          <p class="brand-sub">CLOCKWORK SHAFT · SPIRELOCKER LINKED</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="campaign" class="mode active">Campaign</button>
+        <button type="button" data-mode="daily" class="mode">Daily Jump</button>
+        <button type="button" data-mode="endless" class="mode">Endless Sky</button>
+      </nav>
+      <div class="head-tools">
+        <button type="button" id="btn-locker" class="key">LOCKER</button>
+        <button type="button" id="btn-mute" class="key" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="deck">
+      <aside class="panel panel-left">
+        <div class="panel-label" id="left-label">6-ALTITUDE CAMPAIGN</div>
+        <ol id="altitude-list" class="altitude-list"></ol>
+        <div id="daily-panel" class="subpanel" hidden>
+          <p class="mono big" id="daily-date">----</p>
+          <p class="mono" id="daily-goal">GOAL —</p>
+          <p class="mono" id="daily-streak">STREAK 0</p>
+          <pre id="share-card" class="share-card">Finish today's Daily Jump to print a share card.</pre>
+          <button type="button" id="btn-share" class="key wide">COPY SHARE CARD</button>
+        </div>
+        <div id="endless-panel" class="subpanel" hidden>
+          <p class="mono big">ENDLESS SKY</p>
+          <p class="hint">No ceiling. Pads narrow and crosswinds rise the higher you climb.</p>
+          <p class="mono" id="endless-best">BEST 0 m</p>
+        </div>
+        <div class="legend" aria-label="Pad legend">
+          <div><span class="sw sw-solid"></span>Steel spring pad</div>
+          <div><span class="sw sw-moving"></span>Drifting gear-lift</div>
+          <div><span class="sw sw-crumble"></span>Crumbling rust pad</div>
+          <div><span class="sw sw-super"></span>Super-spring launch</div>
+          <div><span class="sw sw-shard"></span>Spire Shard (+1)</div>
+        </div>
+      </aside>
+
+      <section class="stage" id="stage">
+        <div class="stage-meta">
+          <div>
+            <div class="kicker" id="mode-kicker">ALTITUDE 01</div>
+            <h2 id="mode-title">Foundry Floor</h2>
+          </div>
+          <p class="brief" id="mode-brief"></p>
+        </div>
+        <div class="shaft-bezel">
+          <div class="bezel-top mono"><span id="alt-readout">ALT 0 m</span><span id="goal-readout">GOAL 600 m</span><span id="shard-readout">◆ 0</span></div>
+          <div class="canvas-wrap">
+            <canvas id="shaft" width="360" height="640" aria-label="SpireBounce clockwork shaft"></canvas>
+            <div id="banner" class="banner" hidden></div>
+          </div>
+          <div class="bezel-bottom mono"><span>STEER ◀ ▶ · ARROWS / A D · TOUCH SIDES</span></div>
+        </div>
+        <div class="transport">
+          <button type="button" id="btn-left" class="steer-key" aria-label="Steer left">◀ LEFT</button>
+          <button type="button" id="btn-restart" class="key">RESTART</button>
+          <button type="button" id="btn-right" class="steer-key" aria-label="Steer right">RIGHT ▶</button>
+        </div>
+      </section>
+
+      <aside class="panel panel-right">
+        <div class="panel-label">HOPPER LOG</div>
+        <dl class="stats">
+          <div><dt>ALTITUDE</dt><dd id="stat-alt">0 m</dd></div>
+          <div><dt>SCORE</dt><dd id="stat-score">0</dd></div>
+          <div><dt>SHARDS</dt><dd id="stat-shards">0</dd></div>
+          <div><dt>BEST</dt><dd id="stat-best">0</dd></div>
+        </dl>
+        <div class="locker-card" id="locker-card">
+          <div class="panel-label">SPIRELOCKER</div>
+          <div class="locker-shards mono">◆ <span id="locker-shards">0</span> SHARDS BANKED</div>
+          <div class="equipped mono" id="equipped-readout">STEEL · STEEL · STEEL</div>
+          <p class="hint">Skins, trails and badges unlocked in any Spire game work here. Cosmetics never change bounce, speed or hitbox.</p>
+          <button type="button" id="btn-locker-open" class="key wide">OPEN SPIRELOCKER</button>
+        </div>
+        <div class="plate mono" aria-hidden="true"><span>SB-06 · SPRING RATE 640</span><span>SHAFT REV B</span></div>
+      </aside>
+    </main>
+  </div>
+
+  <div id="locker-modal" class="modal" hidden role="dialog" aria-modal="true" aria-label="SpireLocker cosmetic vault">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <div class="panel-label">SPIRELOCKER · SHARED ACROSS 10 SPIRE GAMES</div>
+          <h3>Cosmetic Vault</h3>
+        </div>
+        <button type="button" id="btn-locker-close" class="key">CLOSE</button>
+      </div>
+      <p class="hint">Every pack is a cosmetic reskin of the hopper, its trail and its landing ripple. Bounce height, steering, speed and hitbox stay 100% identical.</p>
+      <div id="pack-grid" class="pack-grid"></div>
+      <div class="all-access" id="all-access"></div>
+      <p class="fineprint">Static demo build: unlock buttons preview packs locally and no payment is charged. Store checkout is connected at launch.</p>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

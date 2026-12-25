@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>DominoWeld — Molten Domino Foundry</title>
+  <meta name="description" content="Drop dual-value metal dominoes into a cast-iron mold, weld matching ingots, and tap molten bars." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%23121010'/%3E%3Crect x='3' y='6' width='12' height='20' rx='1.5' fill='%233a302b' stroke='%239aa6b2' stroke-width='1.5'/%3E%3Crect x='17' y='6' width='12' height='20' rx='1.5' fill='%23ff5e1a' stroke='%23fff1c1' stroke-width='1.5'/%3E%3Cpath d='M15 4v24' stroke='%23fff1c1' stroke-width='1.5' stroke-dasharray='2 2'/%3E%3Ctext x='9' y='20' font-family='monospace' font-size='9' font-weight='700' text-anchor='middle' fill='%23d8dde2'%3E4%3C/text%3E%3Ctext x='23' y='20' font-family='monospace' font-size='9' font-weight='700' text-anchor='middle' fill='%231a0a04'%3E4%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="foundry-head">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i></span>
+        <div>
+          <h1>DOMINO<b>WELD</b></h1>
+          <p class="brand-sub">FOUNDRY No. 6 · MOLD 6×12</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="orders" class="mode active">Foundry Orders</button>
+        <button type="button" data-mode="daily" class="mode">Daily Pour</button>
+        <button type="button" data-mode="endless" class="mode">Endless Smelt</button>
+      </nav>
+      <div class="head-tools">
+        <span id="revision-pill" class="pill">REV 0</span>
+        <button type="button" id="btn-mute" class="tool" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="floor">
+      <aside class="plate plate-left">
+        <div class="plate-label" id="left-label">FOUNDRY ORDERS</div>
+        <ol id="order-list" class="order-list"></ol>
+
+        <div id="daily-panel" class="sub-panel" hidden>
+          <p id="daily-date" class="stamp"></p>
+          <p id="daily-streak" class="stamp dim">STREAK 0</p>
+          <pre id="share-card" class="share-card">Finish today's pour to stamp a share card.</pre>
+          <button type="button" id="btn-share" class="tool wide">COPY POUR CARD</button>
+        </div>
+
+        <div id="endless-panel" class="sub-panel" hidden>
+          <p class="stamp">SEED · SMELT</p>
+          <p class="note">The belt never stops. Gravity speeds up every 10 dominoes. Survive and stack alloy combos.</p>
+          <div class="plate-label small">TOP SMELTS</div>
+          <ol id="leaderboard" class="leaderboard"><li class="dim">No smelts logged yet.</li></ol>
+        </div>
+
+        <div class="sub-panel rules">
+          <div class="plate-label small">WELD RULES</div>
+          <ol class="ladder">
+            <li><span class="chip v2">2</span><span class="chip v2">2</span><em>WELD</em><span class="chip v4">4</span></li>
+            <li><span class="chip v4">4</span><span class="chip v4">4</span><em>WELD</em><span class="chip v8">8</span></li>
+            <li><span class="chip v8">8</span><span class="chip v8">8</span><em>WELD</em><span class="chip v16">16</span></li>
+            <li><span class="chip v16">16</span><span class="chip v16">16</span><em>WELD</em><span class="chip v32">32</span></li>
+            <li><span class="chip v32">32</span><span class="chip v32">32</span><em>WELD</em><span class="chip v64">64</span></li>
+          </ol>
+          <p class="note rule-text">Matching neighbours weld and cascade. Forge a <b>64</b> or fill all 6 columns of a row to tap a molten bar.</p>
+        </div>
+      </aside>
+
+      <section class="stage">
+        <div class="stage-meta">
+          <div>
+            <div id="kicker" class="kicker">ORDER 01 · FIRST POUR</div>
+            <h2 id="challenge-name">First Pour</h2>
+          </div>
+          <div class="goal-box">
+            <span class="goal-label">ORDER</span>
+            <strong id="goal-text">MAKE 4 WELDS</strong>
+            <div class="goal-meter"><i id="goal-fill"></i></div>
+            <span id="goal-progress" class="stamp dim">0 / 4 · 14 DOMINOES LEFT</span>
+          </div>
+        </div>
+
+        <div class="mold-row">
+          <div class="mold-wrap">
+            <canvas id="mold" width="420" height="760" aria-label="Foundry mold"></canvas>
+            <div id="banner" class="banner" hidden></div>
+          </div>
+          <div class="belt">
+            <div class="plate-label small">NEXT ON BELT</div>
+            <canvas id="next" width="120" height="250" aria-label="Next dominoes"></canvas>
+            <div class="belt-stats">
+              <div><span>SCORE</span><b id="m-score">0</b></div>
+              <div><span>BARS</span><b id="m-bars">0</b></div>
+              <div><span>CHAIN</span><b id="m-chain">x0</b></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="controls" aria-label="Controls">
+          <button type="button" class="pad" data-act="left" aria-label="Move left">◀</button>
+          <button type="button" class="pad" data-act="rotate" aria-label="Rotate">⟳</button>
+          <button type="button" class="pad" data-act="right" aria-label="Move right">▶</button>
+          <button type="button" class="pad" data-act="down" aria-label="Soft drop">▼</button>
+          <button type="button" class="pad drop" data-act="drop" aria-label="Hard drop">DROP</button>
+          <button type="button" class="pad" id="btn-pause" data-act="pause" aria-label="Pause">❚❚</button>
+          <button type="button" class="pad" id="btn-restart" data-act="restart" aria-label="Restart">↺</button>
+        </div>
+      </section>
+
+      <aside class="plate plate-right">
+        <div class="plate-label">FURNACE GAUGES</div>
+        <canvas id="gauge" width="260" height="110" aria-label="Heat and chain gauge"></canvas>
+        <dl class="stats">
+          <div><dt>SCORE</dt><dd id="stat-score">0</dd></div>
+          <div><dt>BEST CHAIN</dt><dd id="stat-chain">x0</dd></div>
+          <div><dt>WELDS</dt><dd id="stat-welds">0</dd></div>
+          <div><dt>BARS TAPPED</dt><dd id="stat-bars">0</dd></div>
+          <div><dt>TOP INGOT</dt><dd id="stat-ingot">—</dd></div>
+          <div><dt>DOMINOES</dt><dd id="stat-pieces">0</dd></div>
+          <div><dt>BEST</dt><dd id="stat-best">—</dd></div>
+          <div><dt>STARS</dt><dd id="stat-stars">☆☆☆</dd></div>
+        </dl>
+        <div class="plate-label small">KEYS</div>
+        <p class="note keys"><kbd>LEFT</kbd> <kbd>RIGHT</kbd> move<br><kbd>UP</kbd> <kbd>X</kbd> rotate · <kbd>Z</kbd> rotate back<br><kbd>DOWN</kbd> soft drop · <kbd>SPACE</kbd> hard drop<br><kbd>P</kbd> pause · <kbd>R</kbd> restart<br>Touch: swipe or use the pads, tap mold to rotate</p>
+        <p id="teach" class="note teach"></p>
+      </aside>
+    </main>
+
+    <footer class="tap-strip">
+      <span class="stamp" id="status-line">MOLD READY · DROP MATCHING INGOTS TO WELD</span>
+      <span class="stamp" id="combo-line">CASCADE IDLE</span>
+    </footer>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

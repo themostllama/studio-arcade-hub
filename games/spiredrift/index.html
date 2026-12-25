@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="SpireDrift — zero-G orbital ring-slalom speed-glider. Bank through golden boost rings, chain streaks, dodge debris pylons." />
+  <title>SpireDrift — Zero-G Orbital Ring-Slalom Glider</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23070b0f'/%3E%3Cellipse cx='19' cy='12' rx='8' ry='5' fill='none' stroke='%23f5b841' stroke-width='2'/%3E%3Cpath d='M4 25 L16 17 L28 25 L16 22 Z' fill='%23b9c3cc' stroke='%23e8eef2' stroke-width='0.8'/%3E%3Cpath d='M16 22 L16 29' stroke='%23ff6b2b' stroke-width='1.6'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="deck-head">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1>SPIRE<span>DRIFT</span></h1>
+          <p class="brand-sub">ORBITAL FLIGHT RECORDER · ZERO-G RING SLALOM</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="campaign" class="mode active">Campaign</button>
+        <button type="button" data-mode="daily" class="mode">Daily Orbit</button>
+        <button type="button" data-mode="endless" class="mode">Endless Drift</button>
+      </nav>
+      <div class="head-tools">
+        <span id="shard-pill" class="pill shard">◆ 0</span>
+        <span id="streak-pill" class="pill">STREAK 0</span>
+        <button type="button" id="btn-locker" class="tool">LOCKER</button>
+        <button type="button" id="btn-mute" class="tool" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <aside class="rail rail-left">
+        <div id="campaign-panel">
+          <div class="rail-label">CAMPAIGN · 6 COURSES</div>
+          <ol id="course-list" class="course-list"></ol>
+        </div>
+        <div id="daily-panel" class="side-panel" hidden>
+          <div class="rail-label">UTC DAILY ORBIT</div>
+          <p id="daily-date" class="mono"></p>
+          <p id="daily-best" class="mono">BEST —</p>
+          <p class="note">One seeded orbit per UTC day. Finish it to extend your daily streak.</p>
+        </div>
+        <div id="endless-panel" class="side-panel" hidden>
+          <div class="rail-label">ENDLESS DRIFT</div>
+          <p id="endless-best" class="mono">BEST —</p>
+          <p class="note">The orbit keeps accelerating. Survive on 3 hull points and chase your best chain.</p>
+        </div>
+        <div class="side-panel controls-help">
+          <div class="rail-label">CONTROLS</div>
+          <p class="note">Drag on the flight view to bank. Arrow keys / WASD on desktop. Thread rings dead-centre for a PERFECT 1.5× bonus.</p>
+        </div>
+      </aside>
+
+      <section class="stage-wrap" id="stage">
+        <div class="hud-strip">
+          <div class="hud-cell"><span>SCORE</span><b id="hud-score">0</b></div>
+          <div class="hud-cell"><span>CHAIN</span><b id="hud-chain">×1</b></div>
+          <div class="hud-cell"><span>RINGS</span><b id="hud-rings">0/0</b></div>
+          <div class="hud-cell"><span>HULL</span><b id="hud-hull">▮▮▮</b></div>
+        </div>
+        <div class="canvas-box">
+          <canvas id="flight" width="960" height="600" aria-label="SpireDrift flight view"></canvas>
+          <div id="overlay" class="overlay">
+            <div class="overlay-card">
+              <p class="overlay-kicker" id="ov-kicker">COURSE 01 · LAUNCH RAIL</p>
+              <h2 id="ov-title">SPIREDRIFT</h2>
+              <p id="ov-text" class="overlay-text">Bank through the golden boost rings. Every chained ring builds your streak multiplier.</p>
+              <pre id="ov-share" class="share-card" hidden></pre>
+              <div class="overlay-actions">
+                <button type="button" id="btn-launch" class="primary">LAUNCH</button>
+                <button type="button" id="btn-share" class="secondary" hidden>COPY SHARE CARD</button>
+                <button type="button" id="btn-next" class="secondary" hidden>NEXT COURSE</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="progress-track" aria-hidden="true"><div id="progress-fill"></div></div>
+      </section>
+
+      <aside class="rail rail-right">
+        <div class="side-panel">
+          <div class="rail-label">TELEMETRY</div>
+          <dl class="telemetry">
+            <div><dt>VELOCITY</dt><dd id="tel-vel">0.00</dd></div>
+            <div><dt>BOOST</dt><dd id="tel-boost">IDLE</dd></div>
+            <div><dt>MAX CHAIN</dt><dd id="tel-max">0</dd></div>
+            <div><dt>BEST</dt><dd id="tel-best">—</dd></div>
+          </dl>
+        </div>
+        <div class="side-panel locker-mini">
+          <div class="rail-label">SPIRELOCKER · EQUIPPED</div>
+          <div class="equip-row"><span>WING</span><b id="eq-theme">Standard Steel</b></div>
+          <div class="equip-row"><span>TRAIL</span><b id="eq-trail">Standard Steel</b></div>
+          <div class="equip-row"><span>BADGE</span><b id="eq-badge">Standard Steel</b></div>
+          <p class="note">Cosmetics are shared across every Spire game and never change flight stats.</p>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <div id="locker-modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="locker-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <p class="overlay-kicker">UNIFIED CROSS-GAME VAULT · spire_locker_v1</p>
+          <h2 id="locker-title">SPIRELOCKER</h2>
+        </div>
+        <div class="modal-head-right">
+          <span id="locker-shards" class="pill shard">◆ 0</span>
+          <button type="button" id="btn-locker-close" class="tool">CLOSE</button>
+        </div>
+      </div>
+      <p class="note">Wing, trail and badge can each come from a different owned pack. Every livery is a pure reskin: identical speed, boost, hitbox and scoring.</p>
+      <div id="pack-grid" class="pack-grid"></div>
+      <p class="note fine">Pack prices are catalog labels. Purchases are not processed in this build — unlock packs with Spire Shards earned by flying.</p>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

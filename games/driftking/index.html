@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="description" content="DriftKing — top-down arcade touge drift racer. Two-button drift steering, tire smoke, hairpin apex combo chains, Daily Touge." />
+  <title>DriftKing — Touge Drift Arcade</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23121519'/%3E%3Cpath d='M6 28 C6 16 26 18 26 4' stroke='%23ff2e4c' stroke-width='3' fill='none'/%3E%3Cpath d='M20 6 L27 3 L25 10 Z' fill='%23ffb347'/%3E%3Crect x='12' y='13' width='7' height='12' rx='2' transform='rotate(30 15 19)' fill='%23e8edf2'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="top">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1>DRIFT<span>KING</span></h1>
+          <p class="brand-sub">峠 TOUGE DRIFT ARCADE · 2-BUTTON STEERING</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="campaign" class="mode active">Touge Run</button>
+        <button type="button" data-mode="daily" class="mode">Daily Touge</button>
+        <button type="button" data-mode="endless" class="mode">Endless Drift</button>
+      </nav>
+      <div class="head-tools">
+        <span id="revision-pill" class="pill">REV 0</span>
+        <button type="button" id="btn-mute" class="tool" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="deck">
+      <aside class="rail rail-left">
+        <div class="rail-label" id="left-label">TOUGE STAGES</div>
+        <ol id="track-list" class="track-list"></ol>
+        <div id="daily-panel" class="side-panel" hidden>
+          <div class="rail-label">DAILY TOUGE · UTC</div>
+          <p id="daily-date" class="mono"></p>
+          <p id="daily-streak" class="mono">STREAK 0</p>
+          <pre id="share-card" class="share-card">Finish today's touge to print your apex card.</pre>
+          <button type="button" id="btn-share" class="tool wide">COPY SHARE CARD</button>
+        </div>
+        <div id="endless-panel" class="side-panel" hidden>
+          <div class="rail-label">ENDLESS STAGES</div>
+          <p id="endless-round" class="mono">STAGE 1</p>
+          <p id="endless-best" class="mono">BEST 0</p>
+          <p class="hint">Each cleared stage tightens the mountain.</p>
+        </div>
+        <div class="legend-block">
+          <div class="rail-label">ROAD KEY</div>
+          <p class="legend"><i class="sw apex"></i>AMBER APEX · DRIFT CLIP = CHAIN</p>
+          <p class="legend"><i class="sw hairpin"></i>HAIRPIN APEX · BIG CHAIN</p>
+          <p class="legend"><i class="sw tail"></i>CRIMSON TAIL-LIGHT TRAIL</p>
+          <p class="legend"><i class="sw rail"></i>GUARDRAIL · BREAKS COMBO</p>
+        </div>
+      </aside>
+
+      <section class="stage">
+        <div class="stage-meta">
+          <div class="stage-title">
+            <div id="track-kicker" class="kicker">STAGE 01 · CEDAR GATE</div>
+            <h2 id="track-name">Cedar Gate <span id="track-kanji" class="kanji">杉門</span></h2>
+          </div>
+          <p id="track-brief" class="brief"></p>
+        </div>
+        <div class="canvas-wrap" id="canvas-wrap">
+          <canvas id="road" width="960" height="560" aria-label="Top-down touge drift road"></canvas>
+          <div id="banner" class="banner" hidden></div>
+          <div id="countdown" class="countdown" hidden></div>
+        </div>
+        <div class="controls">
+          <button type="button" id="btn-left" class="steer left" aria-label="Drift left"><span class="arrow">◀</span><span class="lbl">DRIFT LEFT</span><small>← / A</small></button>
+          <div class="mid-controls">
+            <button type="button" id="btn-restart" class="tool">RESTART</button>
+            <div class="readout mono" id="combo-readout">CHAIN x0</div>
+          </div>
+          <button type="button" id="btn-right" class="steer right" aria-label="Drift right"><span class="arrow">▶</span><span class="lbl">DRIFT RIGHT</span><small>→ / D</small></button>
+        </div>
+      </section>
+
+      <aside class="rail rail-right">
+        <div class="rail-label">TELEMETRY</div>
+        <canvas id="gauge" width="220" height="200" aria-label="Speedometer"></canvas>
+        <dl class="stats">
+          <div><dt>SCORE</dt><dd id="stat-score">0</dd></div>
+          <div><dt>DRIFT BANK</dt><dd id="stat-pending">0</dd></div>
+          <div><dt>CHAIN</dt><dd id="stat-chain">x0</dd></div>
+          <div><dt>BEST CHAIN</dt><dd id="stat-best-chain">x0</dd></div>
+          <div><dt>APEX</dt><dd id="stat-apex">0/0</dd></div>
+          <div><dt>PROGRESS</dt><dd id="stat-progress">0%</dd></div>
+          <div><dt>TIME</dt><dd id="stat-time">0.0s</dd></div>
+          <div><dt>STARS</dt><dd id="stat-stars">☆☆☆</dd></div>
+          <div><dt>BEST</dt><dd id="stat-best">—</dd></div>
+        </dl>
+        <div class="rail-label">APEX CHAIN</div>
+        <div id="apex-strip" class="apex-strip" aria-label="Apex chain progress"></div>
+      </aside>
+    </main>
+
+    <footer class="strip">
+      <span class="mono" id="status-line">HOLD LEFT OR RIGHT TO DRIFT · CLIP AMBER APEX MARKERS WHILE SLIDING TO CHAIN</span>
+      <span class="mono hint-keys">KEYBOARD ← → · TOUCH LEFT / RIGHT HALF</span>
+    </footer>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

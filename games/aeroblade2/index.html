@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>AeroBlade 2: Sky-Citadel — 3D Hoverboard Squad &amp; Dreadnought Arena</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23091426'/%3E%3Cpolygon points='16,2 30,22 16,17 2,22' fill='%23e2e8f0' stroke='%2338e8ff' stroke-width='1.6'/%3E%3Cpolygon points='16,8 22,15 16,13 10,15' fill='%23f59e0b'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">◆</span>
+        <div>
+          <h1>AEROBLADE 2</h1>
+          <p class="subtitle">Sky-Citadel · 3D Squad &amp; Dreadnought Arena</p>
+        </div>
+      </div>
+
+      <nav class="mode-tabs" role="tablist" aria-label="Game Modes">
+        <button class="mode-btn active" data-mode="campaign" role="tab">Campaign</button>
+        <button class="mode-btn" data-mode="daily" role="tab">Daily</button>
+        <button class="mode-btn" data-mode="precision-expansion" role="tab">Precision+</button>
+        <button class="mode-btn" data-mode="boss-rush" role="tab">Boss Rush</button>
+        <button class="mode-btn" data-mode="endless" role="tab">Endless</button>
+      </nav>
+
+      <div class="top-actions">
+        <span class="pill" id="streakPill">Streak 0d</span>
+        <span class="pill accent" id="xpPill">0 XP</span>
+        <button class="icon-btn" id="hangarToggleBtn" title="Toggle Hangar & Store">Hangar</button>
+        <button class="icon-btn" id="muteBtn" title="Toggle Audio">SFX ON</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="stage-wrap">
+        <canvas id="stage" data-playable="true" width="900" height="620" aria-label="AeroBlade 2 Sky-Citadel 3D Arena"></canvas>
+
+        <div class="flight-hud">
+          <div class="hud-row">
+            <strong id="arenaNameHud">Sky-Citadel Canyon Approach</strong>
+            <span class="stance-badge" id="stanceBadge">PLASMA + REPEATER</span>
+          </div>
+          <div class="hp-track">
+            <div class="hp-fill" id="playerHpFill" style="width:100%"></div>
+            <span class="hp-label" id="playerHpLabel">ZEPHYR HP 110/110</span>
+          </div>
+          <div class="wingman-row">
+            <span class="wingman-tag" id="wingmanLabel">WINGMAN: SOLIS</span>
+            <div class="wingman-orders">
+              <button class="order-btn active" id="orderFocusBtn" title="Wingman Focus Target (Key 1)">1: Focus</button>
+              <button class="order-btn" id="orderGuardBtn" title="Wingman Guard Me (Key 2)">2: Guard</button>
+            </div>
+          </div>
+          <div class="hud-stats">
+            <span id="scoreHud">0 PTS</span>
+            <span id="objectiveHud">Turrets: 3 · Rivals: 2</span>
+            <span id="timerHud">110s</span>
+          </div>
+        </div>
+
+        <div class="callout-banner" id="calloutBanner" hidden>WINGMAN: FOCUSING PRIMARY TARGET</div>
+        <div class="trial-banner" id="trialBanner" hidden>AD TRIAL ACTIVE</div>
+
+        <div class="controls-hint" id="desktopHint">
+          <span><b>WASD</b> Bank/Pitch</span>
+          <span><b>J / L-Click</b> Left Mount</span>
+          <span><b>K / R-Click</b> Right Mount</span>
+          <span><b>Space</b> Spin</span>
+          <span><b>E</b> Skill</span>
+          <span><b>1/2</b> Wingman</span>
+        </div>
+
+        <div class="mobile-controls" id="mobileControls" aria-label="Touch Controls">
+          <div class="thumb-pad" id="thumbPad">
+            <div class="thumb-knob" id="thumbKnob"></div>
+          </div>
+          <div class="touch-actions">
+            <button class="touch-btn cyan" id="touchLeftBtn">L-FIRE</button>
+            <button class="touch-btn amber" id="touchRightBtn">R-FIRE</button>
+            <button class="touch-btn rose" id="touchSpinBtn">SPIN</button>
+            <button class="touch-btn emerald" id="touchSkillBtn">SKILL</button>
+          </div>
+        </div>
+
+        <div class="result-overlay" id="resultOverlay" hidden>
+          <div class="result-card">
+            <p class="result-kicker" id="resultKicker">CITADEL RAID COMPLETE</p>
+            <h2 id="resultTitle">VICTORY</h2>
+            <p class="result-summary" id="resultSummary">Score 0 · Turrets 0 · Rivals 0</p>
+            <div class="result-actions">
+              <button class="primary-btn" id="nextStageBtn">Next Stage</button>
+              <button class="secondary-btn" id="retryBtn">Replay</button>
+              <button class="secondary-btn" id="shareBtn">Copy Share Card</button>
+            </div>
+            <pre class="share-preview" id="sharePreview" hidden></pre>
+          </div>
+        </div>
+      </section>
+
+      <aside class="hangar-panel" id="hangarPanel" aria-label="Hangar and Storefront">
+        <div class="panel-tabs" role="tablist">
+          <button class="panel-tab active" data-tab="loadout">Loadout</button>
+          <button class="panel-tab" data-tab="riders">Riders (8)</button>
+          <button class="panel-tab" data-tab="cosmetics">Skins</button>
+          <button class="panel-tab gold" data-tab="store">Store (4)</button>
+        </div>
+
+        <div class="panel-body" id="panelBody"></div>
+      </aside>
+    </main>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>ShiftVault — Sliding-Block Vault Escape</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23121519'/%3E%3Crect x='3' y='3' width='26' height='26' rx='2' fill='none' stroke='%23b08d3c' stroke-width='1.6'/%3E%3Crect x='6' y='13' width='12' height='6' rx='1.5' fill='%23eab308'/%3E%3Crect x='20' y='6' width='5' height='12' rx='1.5' fill='%23a8b4c0'/%3E%3Crect x='26' y='12' width='3' height='8' fill='%2310b981'/%3E%3Ccircle cx='9' cy='7' r='1.2' fill='%23b08d3c'/%3E%3Ccircle cx='23' cy='25' r='1.2' fill='%23b08d3c'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="vault-head">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1>SHIFT<span>VAULT</span></h1>
+          <p class="brand-sub">SAFE-DEPOSIT TRAY · SLIDE THE BULLION OUT</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="campaign" class="mode active">Vault Campaign</button>
+        <button type="button" data-mode="daily" class="mode">Daily Tray</button>
+        <button type="button" data-mode="endless" class="mode">Endless Vaults</button>
+      </nav>
+      <div class="head-tools">
+        <span id="revision-pill" class="pill">REV 0</span>
+        <button type="button" id="btn-mute" class="tool" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <aside class="rail rail-left">
+        <div id="campaign-panel">
+          <div class="rail-label">VAULTS</div>
+          <ol id="level-list" class="level-list"></ol>
+        </div>
+        <div id="daily-panel" class="side-panel" hidden>
+          <div class="rail-label">DAILY TRAY</div>
+          <p id="daily-date" class="mono"></p>
+          <p id="daily-streak" class="mono">STREAK 0</p>
+          <pre id="share-card" class="share-card">Open today's tray to mint a share card.</pre>
+          <button type="button" id="btn-share" class="tool wide">COPY SHARE CARD</button>
+        </div>
+        <div id="endless-panel" class="side-panel" hidden>
+          <div class="rail-label">ENDLESS VAULTS</div>
+          <p id="endless-round" class="mono">VAULT 1</p>
+          <p class="hint">Each opened vault leads to a deeper tray. Par climbs as you descend.</p>
+          <button type="button" id="btn-next-round" class="tool wide" hidden>NEXT VAULT</button>
+        </div>
+        <div class="rail-label legend-label">TRAY KEY</div>
+        <ul class="key-legend">
+          <li><i class="sw gold"></i>BULLION KEY-BAR</li>
+          <li><i class="sw steel"></i>STEEL BLOCKER</li>
+          <li><i class="sw brass"></i>STEEL TRUCK (3)</li>
+          <li><i class="sw emerald"></i>EXIT CHUTE</li>
+        </ul>
+      </aside>
+
+      <section class="stage" id="stage" data-playable="true">
+        <div class="stage-meta">
+          <div>
+            <div id="board-kicker" class="kicker">VAULT 01</div>
+            <h2 id="board-name">Teller Window</h2>
+          </div>
+          <p id="board-brief" class="brief"></p>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="tray" width="720" height="720" aria-label="Safe-deposit sliding tray"></canvas>
+          <div id="banner" class="banner" hidden></div>
+        </div>
+        <div class="mobile-ledger mono" aria-hidden="false">
+          <span>MOVES <b id="m-moves">0</b></span><span>PAR <b id="m-par">0</b></span><span>TO EXIT <b id="m-exit">0</b></span><span id="m-stars">☆☆☆</span>
+        </div>
+        <div class="controls">
+          <button type="button" id="btn-undo" class="tool">UNDO</button>
+          <button type="button" id="btn-reset" class="tool">RESET</button>
+          <button type="button" id="btn-hint" class="tool hint-btn">VAULT HINT</button>
+          <span class="mono readout" id="move-readout">MOVES 0 / PAR 0</span>
+        </div>
+      </section>
+
+      <aside class="rail rail-right">
+        <div class="rail-label">VAULT LEDGER</div>
+        <dl class="stats">
+          <div><dt>MOVES</dt><dd id="stat-moves">0</dd></div>
+          <div><dt>PAR</dt><dd id="stat-par">0</dd></div>
+          <div><dt>BARS</dt><dd id="stat-bars">0</dd></div>
+          <div><dt>TO EXIT</dt><dd id="stat-exit">0</dd></div>
+          <div><dt>STARS</dt><dd id="stat-stars">☆☆☆</dd></div>
+          <div><dt>BEST</dt><dd id="stat-best">—</dd></div>
+        </dl>
+        <div class="rail-label">RULES</div>
+        <p class="rules">Drag a bar along its own axis. One slide of any distance counts as one move. Guide the gold key-bar to the emerald chute on the right.</p>
+        <p class="rules mono small">BFS-VERIFIED · EXACT PAR · ZERO AI</p>
+      </aside>
+    </main>
+
+    <footer class="status-strip">
+      <span class="mono" id="status-line">DRAG A BAR ALONG ITS AXIS · ARROWS NUDGE THE SELECTED BAR</span>
+      <span class="mono" id="lock-line">VAULT SEALED</span>
+    </footer>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

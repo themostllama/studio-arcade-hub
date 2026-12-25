@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="StackSplit — drop divisor blades onto falling composite numbers on a vintage Curta calculator." />
+  <title>StackSplit — Curta Divisor Slicer</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23151412'/%3E%3Crect x='4' y='5' width='24' height='13' rx='2' fill='%230b0907' stroke='%233a332b'/%3E%3Ctext x='16' y='15.5' font-family='monospace' font-size='10' font-weight='700' text-anchor='middle' fill='%23ff9f1c'%3E12%3C/text%3E%3Cpath d='M6 25 L26 21' stroke='%233b82f6' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='8' cy='27.5' r='1.6' fill='%23efe9dc'/%3E%3Ccircle cx='14' cy='27.5' r='1.6' fill='%23efe9dc'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="deck-head">
+      <div class="brand">
+        <span class="crank" aria-hidden="true"></span>
+        <div>
+          <h1>STACK<span>SPLIT</span></h1>
+          <p class="brand-sub">CURTA ARITHMOMETER · DIVISOR SLICER</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="challenge" class="mode active">Factor Challenges</button>
+        <button type="button" data-mode="daily" class="mode">Daily Quotient</button>
+        <button type="button" data-mode="endless" class="mode">Endless Calculus</button>
+      </nav>
+      <div class="head-tools">
+        <span id="revision-pill" class="pill">REV 0</span>
+        <button type="button" id="btn-mute" class="key small" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="deck">
+      <aside class="panel panel-left">
+        <div class="plate-label" id="left-label">FACTOR CHALLENGES</div>
+        <ol id="challenge-list" class="challenge-list"></ol>
+
+        <div id="daily-panel" class="sub-panel" hidden>
+          <p id="daily-date" class="nixie-line"></p>
+          <p id="daily-streak" class="mono">STREAK 0</p>
+          <pre id="share-card" class="share-card">Clear today's quotient to mint a share card.</pre>
+          <button type="button" id="btn-share" class="key wide">COPY SHARE CARD</button>
+        </div>
+
+        <div id="endless-panel" class="sub-panel" hidden>
+          <p class="mono" id="endless-level">LEVEL 1</p>
+          <p class="hint">Survive the rising tempo. The factor-balanced bag always feeds a blade for every prime on the board.</p>
+          <div class="plate-label">LEDGER · TOP RUNS</div>
+          <ol id="leaderboard" class="ledger"></ol>
+        </div>
+
+        <div class="sub-panel rules">
+          <div class="plate-label">RULES PLATE</div>
+          <ul>
+            <li><b class="blade-ink">Blade ÷p</b> on a multiple divides it: 12 ÷ 3 → 4</li>
+            <li>Twin numbers cancel: 15 on 15</li>
+            <li>Twin blades cancel: ÷3 on ÷3</li>
+            <li>Any block cut to <b class="amber">1</b> vaporizes</li>
+            <li>Falls trigger chain-gravity combos</li>
+          </ul>
+        </div>
+      </aside>
+
+      <section class="stage">
+        <div class="stage-meta">
+          <div>
+            <div id="puzzle-kicker" class="kicker">CHALLENGE 01</div>
+            <h2 id="puzzle-name">First Quotient</h2>
+          </div>
+          <p id="puzzle-brief" class="brief"></p>
+        </div>
+
+        <div class="machine">
+          <div class="machine-top">
+            <span class="screw"></span>
+            <div class="register" aria-label="Result register">
+              <span class="reg-label">QUOTIENT</span>
+              <span id="reg-quotient" class="nixie">—</span>
+            </div>
+            <div class="register">
+              <span class="reg-label">CHAIN</span>
+              <span id="reg-chain" class="nixie">x1</span>
+            </div>
+            <div class="register">
+              <span class="reg-label">LEFT</span>
+              <span id="reg-left" class="nixie">0</span>
+            </div>
+            <span class="screw"></span>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="well" width="420" height="760" aria-label="Six by twelve arithmetic column"></canvas>
+            <div id="banner" class="banner" hidden></div>
+          </div>
+        </div>
+
+        <div class="controls" id="controls">
+          <button type="button" id="btn-left" class="key pad" aria-label="Move left">◀</button>
+          <button type="button" id="btn-drop" class="key pad drop" aria-label="Drop">DROP</button>
+          <button type="button" id="btn-right" class="key pad" aria-label="Move right">▶</button>
+          <button type="button" id="btn-undo" class="key">UNDO</button>
+          <button type="button" id="btn-hint" class="key">HINT</button>
+          <button type="button" id="btn-reset" class="key">RESET</button>
+        </div>
+      </section>
+
+      <aside class="panel panel-right">
+        <div class="plate-label">FEED TAPE</div>
+        <div class="tape-row">
+          <div class="tape-slot now"><span class="slot-label">NOW</span><span id="piece-now" class="tape-piece">—</span></div>
+          <ol id="tape-next" class="tape-next" aria-label="Next pieces"></ol>
+        </div>
+
+        <div class="plate-label">FACTOR CENSUS</div>
+        <div id="census" class="census"></div>
+        <p id="bag-note" class="mono bag-note">BAG BALANCED</p>
+
+        <div class="plate-label">REGISTERS</div>
+        <dl class="stats">
+          <div><dt>SCORE</dt><dd id="stat-score">0</dd></div>
+          <div><dt>DROPS</dt><dd id="stat-drops">0</dd></div>
+          <div><dt>PAR</dt><dd id="stat-par">—</dd></div>
+          <div><dt>BEST CHAIN</dt><dd id="stat-chain">x1</dd></div>
+          <div><dt>SLICED</dt><dd id="stat-cleared">0</dd></div>
+          <div><dt>STARS</dt><dd id="stat-stars">☆☆☆</dd></div>
+        </dl>
+        <div class="plate-label">PAPER TAPE</div>
+        <ol id="paper-tape" class="paper-tape"></ol>
+      </aside>
+    </main>
+
+    <footer class="deck-foot">
+      <span class="mono" id="status-line">◀ ▶ MOVE · SPACE DROP · U UNDO · R RESET</span>
+      <span class="mono" id="combo-line">CARRIAGE IDLE</span>
+    </footer>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

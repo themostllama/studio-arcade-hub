@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#121417" />
+  <title>WaveBounce — One-Ping Acoustic Echo Puzzle</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23121417'/%3E%3Cpath d='M2 6 L7 2 L7 10 Z M2 16 L7 12 L7 20 Z M2 26 L7 22 L7 30 Z' fill='%23262b31'/%3E%3Cpath d='M4 24 L15 24 L24 12' fill='none' stroke='%2338e8ff' stroke-width='1.6'/%3E%3Cpath d='M15 17 L15 27' stroke='%23c9d1d9' stroke-width='2.4' transform='rotate(45 15 24)'/%3E%3Cpath d='M22 6 L22 12 M26 6 L26 12 M22 12 Q24 15 26 12 M24 14 L24 18' fill='none' stroke='%23f2c14e' stroke-width='1.6'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="deck-head">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1>WAVE<span>BOUNCE</span></h1>
+          <p class="brand-sub">ANECHOIC CHAMBER · ONE PING</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="campaign" class="mode active">Studio Campaign</button>
+        <button type="button" data-mode="daily" class="mode">Daily Echo</button>
+        <button type="button" data-mode="endless" class="mode">Endless Reverb</button>
+      </nav>
+      <div class="head-tools">
+        <span id="revision-pill" class="pill mono">REV 0</span>
+        <button type="button" id="btn-mute" class="tool" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="deck">
+      <aside class="rail rail-left">
+        <div class="rail-label" id="left-label">STUDIO CHAMBERS</div>
+        <ol id="chamber-list" class="chamber-list"></ol>
+        <div id="daily-panel" class="side-panel" hidden>
+          <p id="daily-date" class="mono"></p>
+          <p id="daily-streak" class="mono">STREAK 0</p>
+          <pre id="share-card" class="share-card">Ring every fork in today's echo to mint a chord card.</pre>
+          <button type="button" id="btn-share" class="tool wide">COPY CHORD CARD</button>
+        </div>
+        <div id="endless-panel" class="side-panel" hidden>
+          <p id="endless-round" class="mono">ROUND 1</p>
+          <p id="endless-best" class="mono">BEST ROUND 0</p>
+          <p class="hint">Each cleared round folds in more baffles and forks.</p>
+        </div>
+        <div class="legend-block">
+          <div class="rail-label">LEGEND</div>
+          <p><i class="lg baffle"></i>Titanium baffle · tap to turn 45°</p>
+          <p><i class="lg locked"></i>Bolted baffle · fixed</p>
+          <p><i class="lg fork"></i>Brass tuning fork</p>
+          <p><i class="lg wave"></i>Coherent wavefront</p>
+        </div>
+      </aside>
+
+      <section class="stage">
+        <div class="stage-meta">
+          <div>
+            <div id="chamber-kicker" class="kicker">STUDIO 01</div>
+            <h2 id="chamber-name">First Harmonic</h2>
+          </div>
+          <p id="chamber-brief" class="brief"></p>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="chamber" width="1000" height="620" aria-label="Anechoic chamber"></canvas>
+          <div id="banner" class="banner" hidden></div>
+        </div>
+        <div class="controls">
+          <button type="button" id="btn-reset" class="tool">RESET</button>
+          <button type="button" id="btn-hint" class="tool">TUNE HINT</button>
+          <button type="button" id="btn-next" class="tool" hidden>NEXT CHAMBER</button>
+          <div class="turn-readout mono" id="turn-readout">TURNS 0 · PAR 0</div>
+          <button type="button" id="btn-ping" class="ping">PING</button>
+        </div>
+      </section>
+
+      <aside class="rail rail-right">
+        <div class="rail-label">dB / Hz TELEMETRY</div>
+        <canvas id="meter" width="280" height="132" aria-label="Decibel and frequency telemetry"></canvas>
+        <dl class="stats">
+          <div><dt>FORKS</dt><dd id="stat-forks">0/0</dd></div>
+          <div><dt>PEAK Hz</dt><dd id="stat-hz">—</dd></div>
+          <div><dt>BOUNCES</dt><dd id="stat-bounces">0</dd></div>
+          <div><dt>dB SPL</dt><dd id="stat-db">—</dd></div>
+          <div><dt>TURNS</dt><dd id="stat-turns">0</dd></div>
+          <div><dt>PAR</dt><dd id="stat-par">0</dd></div>
+          <div><dt>SCORE</dt><dd id="stat-score">0</dd></div>
+          <div><dt>STARS</dt><dd id="stat-stars">☆☆☆</dd></div>
+        </dl>
+        <ol id="chord" class="chord" aria-label="Harmonic chord"></ol>
+      </aside>
+    </main>
+
+    <footer class="meter-strip">
+      <span class="mono" id="status-line">CHAMBER ARMED · ROTATE BAFFLES · FIRE ONE PING</span>
+      <span class="mono" id="chord-line">CHORD SILENT</span>
+    </footer>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

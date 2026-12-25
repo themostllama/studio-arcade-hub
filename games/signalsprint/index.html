@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SignalSprint — Precision PCB Circuit Puzzle</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <link rel="icon" href="data:," />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div class="pcb-grid-bg" aria-hidden="true"></div>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-fiducial" aria-hidden="true"></span>
+        <div class="brand-text">
+          <div class="brand-row">
+            <h1>SIGNALSPRINT</h1>
+            <span class="silkscreen-rev">PCB-CAD // REV 1.0</span>
+          </div>
+          <p class="tagline">PRECISION TRACE ROUTING &amp; OVERLOAD TELEMETRY</p>
+        </div>
+      </div>
+
+      <nav class="mode-tabs" role="tablist" aria-label="Game Modes">
+        <button id="tab-campaign" class="mode-tab active" role="tab" aria-selected="true" data-mode="campaign">
+          <span class="switch-led"></span>
+          <span>CAMPAIGN</span>
+          <span id="badge-stars" class="tab-pill">0/30★</span>
+        </button>
+        <button id="tab-daily" class="mode-tab" role="tab" aria-selected="false" data-mode="daily">
+          <span class="switch-led"></span>
+          <span>DAILY</span>
+          <span id="badge-streak" class="tab-pill">🔥0</span>
+        </button>
+        <button id="tab-endless" class="mode-tab" role="tab" aria-selected="false" data-mode="endless">
+          <span class="switch-led"></span>
+          <span>ENDLESS RUSH</span>
+        </button>
+      </nav>
+
+      <div class="top-actions">
+        <button id="btn-sound" class="switch-btn" title="Toggle Synth SFX" aria-label="Toggle Sound">SFX:ON</button>
+        <button id="btn-hint" class="switch-btn" title="Highlight Misaligned Trace (H)" aria-label="Hint">PROBE [H]</button>
+        <button id="btn-reset" class="switch-btn" title="Reset Current Board" aria-label="Reset">RST</button>
+      </div>
+    </header>
+
+    <main class="main-grid">
+      <section class="stage-column">
+        <!-- Oscilloscope Telemetry Strip -->
+        <div class="telemetry-strip" aria-label="Live Voltage Telemetry">
+          <div class="tel-item">
+            <span class="tel-lbl">BUS RAIL</span>
+            <span id="tel-voltage" class="tel-val gold">5.00 V</span>
+          </div>
+          <div class="tel-item">
+            <span class="tel-lbl">LOAD</span>
+            <span id="tel-current" class="tel-val phosphor">120 mA</span>
+          </div>
+          <div class="tel-item">
+            <span class="tel-lbl">LIVE TRACES</span>
+            <span id="tel-traces" class="tel-val">01 NODES</span>
+          </div>
+          <div class="tel-item tel-status">
+            <span class="tel-lbl">STATUS</span>
+            <span id="tel-status" class="tel-val amber">ROUTING</span>
+          </div>
+        </div>
+
+        <!-- Precision Instrument HUD -->
+        <div class="hud-bar">
+          <div class="hud-card hud-title-card">
+            <span id="hud-mode-label" class="hud-kicker">CAMPAIGN // L01</span>
+            <strong id="hud-board-name">Spark Ignition</strong>
+          </div>
+          <div class="hud-card">
+            <span class="hud-kicker">CORES LOCKED</span>
+            <strong id="hud-cores" class="hud-val gold">0 / 1</strong>
+          </div>
+          <div class="hud-card">
+            <span class="hud-kicker">OPS / PAR</span>
+            <strong id="hud-moves" class="hud-val">0 / 5</strong>
+          </div>
+          <div class="hud-card" id="hud-combo-card" hidden>
+            <span class="hud-kicker">MULTIPLIER</span>
+            <strong id="hud-combo" class="hud-val phosphor">x1</strong>
+          </div>
+          <div class="hud-card" id="hud-score-card" hidden>
+            <span class="hud-kicker">SCORE</span>
+            <strong id="hud-score" class="hud-val gold">0</strong>
+          </div>
+          <div class="hud-card hud-timer-card">
+            <span class="hud-kicker">THERMAL LIMIT</span>
+            <strong id="hud-timer" class="hud-val amber">45.0s</strong>
+          </div>
+        </div>
+
+        <!-- Segmented Overload Bar -->
+        <div class="overload-track" role="progressbar" aria-label="Overload Gauge" aria-valuemin="0" aria-valuemax="100">
+          <div id="overload-fill" class="overload-fill" style="width: 100%"></div>
+        </div>
+
+        <!-- Precision PCB Viewport -->
+        <div class="board-frame" id="board-frame">
+          <div class="pcb-corner tl" aria-hidden="true"></div>
+          <div class="pcb-corner tr" aria-hidden="true"></div>
+          <div class="pcb-corner bl" aria-hidden="true"></div>
+          <div class="pcb-corner br" aria-hidden="true"></div>
+          <canvas id="circuit-canvas" aria-label="SignalSprint Circuit Grid"></canvas>
+          <div id="board-banner" class="board-banner" hidden>
+            <div class="banner-card">
+              <div id="banner-kicker" class="banner-kicker">CIRCUIT CONTINUITY VERIFIED</div>
+              <h2 id="banner-title">HIGH-VOLTAGE SURGE</h2>
+              <div id="banner-stars" class="banner-stars">⭐⭐⭐</div>
+              <p id="banner-stats" class="banner-stats"></p>
+              <pre id="banner-share-preview" class="share-preview" hidden></pre>
+              <div class="banner-actions">
+                <button id="btn-copy-share" class="btn btn-secondary" hidden>COPY SHARE CARD</button>
+                <button id="btn-banner-primary" class="btn btn-primary">NEXT SECTOR →</button>
+                <button id="btn-banner-secondary" class="btn btn-ghost">REPLAY</button>
+              </div>
+              <div id="copy-toast" class="copy-toast" aria-live="polite"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="controls-strip">
+          <span><strong>CLICK / TAP</strong> ROTATE 90° CW</span>
+          <span><strong>SHIFT+CLICK / R-CLICK</strong> CCW</span>
+          <span><strong>ARROWS + R / SPACE</strong> KEYBOARD</span>
+          <span><strong>H</strong> PROBE HINT</span>
+        </div>
+      </section>
+
+      <aside class="side-column">
+        <!-- Campaign Panel -->
+        <section id="panel-campaign" class="side-panel">
+          <div class="panel-head">
+            <h2>SECTOR SCHEMATICS</h2>
+            <span id="campaign-stars-summary" class="pill-gold">0 / 30 ★</span>
+          </div>
+          <p class="panel-sub">10 escalating PCB layouts from 4×4 single-bus warmups to 6×6 quad-core multilayer boards with via bridges &amp; keepout zones.</p>
+          <div id="campaign-list" class="level-grid"></div>
+        </section>
+
+        <!-- Daily Panel -->
+        <section id="panel-daily" class="side-panel" hidden>
+          <div class="panel-head">
+            <h2>DAILY SCHEMATIC</h2>
+            <span id="daily-date-pill" class="pill-amber">----</span>
+          </div>
+          <p class="panel-sub">Deterministic 5×5 date-seeded board. Match Par for 3 stars, preserve your streak, and export a clean grid share card.</p>
+          <div class="daily-metrics">
+            <div class="metric-box">
+              <span class="hud-kicker">STREAK</span>
+              <strong id="daily-streak-val" class="phosphor">🔥 0</strong>
+            </div>
+            <div class="metric-box">
+              <span class="hud-kicker">SOLVED</span>
+              <strong id="daily-total-val" class="gold">0</strong>
+            </div>
+          </div>
+          <div id="daily-card-box" class="daily-card-box" hidden>
+            <div class="panel-head">
+              <h3>DAILY SHARE CARD</h3>
+              <button id="btn-panel-copy-share" class="btn btn-mini">COPY</button>
+            </div>
+            <pre id="panel-share-text" class="share-preview"></pre>
+            <div id="panel-copy-toast" class="copy-toast" aria-live="polite"></div>
+          </div>
+          <div class="daily-history-wrap">
+            <h3>RECENT LOG</h3>
+            <ul id="daily-history-list" class="history-list"></ul>
+          </div>
+        </section>
+
+        <!-- Endless Rush Panel -->
+        <section id="panel-endless" class="side-panel" hidden>
+          <div class="panel-head">
+            <h2>ENDLESS RUSH</h2>
+            <span id="rush-round-pill" class="pill-phosphor">SECTOR #01</span>
+          </div>
+          <p class="panel-sub">Chain rapid-fire boards back-to-back. Each continuity lock refills thermal headroom (+10s) and climbs multiplier up to <strong>x5</strong>.</p>
+          <div class="rush-controls">
+            <label class="tag-label" for="player-tag-input">OPERATOR CALLSIGN</label>
+            <div class="tag-row">
+              <input id="player-tag-input" class="tag-input" type="text" maxlength="16" value="VOLT" placeholder="CALLSIGN" />
+              <button id="btn-start-rush" class="btn btn-primary btn-sm">NEW RUSH</button>
+            </div>
+          </div>
+          <div class="leaderboard-wrap">
+            <div class="panel-head">
+              <h3>HIGH SCORES</h3>
+              <span class="hud-kicker">LOCAL SQLITE</span>
+            </div>
+            <ol id="leaderboard-list" class="leaderboard-list"></ol>
+          </div>
+        </section>
+
+        <!-- Schematic Legend -->
+        <section class="side-panel legend-panel">
+          <h3>SILKSCREEN LEGEND</h3>
+          <div class="legend-grid">
+            <div class="legend-item"><span class="dot dot-source"></span><span>VCC Power Rail</span></div>
+            <div class="legend-item"><span class="dot dot-core"></span><span>Target Core Pad</span></div>
+            <div class="legend-item"><span class="dot dot-live"></span><span>Live Gold Trace</span></div>
+            <div class="legend-item"><span class="dot dot-copper"></span><span>Unpowered Copper</span></div>
+            <div class="legend-item"><span class="dot dot-bridge"></span><span>2-Layer Via Bridge</span></div>
+            <div class="legend-item"><span class="dot dot-blocker"></span><span>Keepout Firewall</span></div>
+          </div>
+        </section>
+      </aside>
+    </main>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

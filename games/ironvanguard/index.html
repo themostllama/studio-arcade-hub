@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="description" content="IronVanguard — a Contra-style 8-way aiming run-and-gun fortress assault. Grab S/L/R weapon pods, drop through steel catwalks, and destroy the twin-cannon fortress core.">
+<title>IronVanguard — 8-Way Run-and-Gun Fortress Assault</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230c1418'/%3E%3Cpath d='M4 26 L16 4 L28 26 L22 26 L16 14 L10 26 Z' fill='%23485460' stroke='%23f5b841' stroke-width='1.5'/%3E%3Crect x='13' y='17' width='6' height='6' fill='%232997ff'/%3E%3Crect x='18' y='19' width='11' height='2.5' fill='%23ff5a1f'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./styles.css">
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+<div class="rig" id="rig">
+  <header class="deck-head">
+    <div class="brand">
+      <span class="insignia" aria-hidden="true"></span>
+      <div class="brand-text">
+        <h1>IRON<span>VANGUARD</span></h1>
+        <p>8-WAY RUN-AND-GUN · FORTRESS ASSAULT UNIT IV</p>
+      </div>
+    </div>
+    <nav class="modes" aria-label="Game modes">
+      <button class="mode active" data-mode="campaign" id="mode-campaign"><b>01</b><span>ASSAULT CAMPAIGN</span></button>
+      <button class="mode" data-mode="daily" id="mode-daily"><b>02</b><span>DAILY RUN</span></button>
+      <button class="mode" data-mode="endless" id="mode-endless"><b>03</b><span>ENDLESS GAUNTLET</span></button>
+    </nav>
+    <div class="tools">
+      <button class="tool" id="btn-pause" title="Pause (P)">PAUSE</button>
+      <button class="tool" id="btn-mute" title="Mute (M)">SOUND ON</button>
+    </div>
+  </header>
+
+  <main class="deck">
+    <aside class="panel panel-left">
+      <section class="mod">
+        <div class="mod-head"><span>MISSION TELEMETRY</span><i class="lamp" id="lamp-live"></i></div>
+        <div class="tele">
+          <div><span>SCORE</span><b id="t-score">000000</b></div>
+          <div><span>LIVES</span><b id="t-lives">3</b></div>
+          <div><span>KILLS</span><b id="t-kills">0</b></div>
+          <div><span>TIME</span><b id="t-time">0:00</b></div>
+        </div>
+      </section>
+      <section class="mod">
+        <div class="mod-head"><span id="select-title">STAGE SELECT</span></div>
+        <div id="stage-list" class="stage-list"></div>
+        <div id="mode-info" class="mode-info" hidden></div>
+      </section>
+      <section class="mod">
+        <div class="mod-head"><span>WEAPON RACK</span></div>
+        <ul class="rack-list">
+          <li data-w="rifle"><i class="tag">—</i><span>STANDARD RIFLE</span><em>single tracer</em></li>
+          <li data-w="spread"><i class="tag s">S</i><span>SPREAD SHOT</span><em>5-way fan</em></li>
+          <li data-w="laser"><i class="tag l">L</i><span>PIERCING LASER</span><em>punches through</em></li>
+          <li data-w="rapid"><i class="tag r">R</i><span>RAPID PLASMA</span><em>high cyclic rate</em></li>
+        </ul>
+      </section>
+    </aside>
+
+    <section class="screen-bay">
+      <div class="screen-bezel">
+        <div class="bezel-strip top"><i></i><i></i><i></i><i></i><span id="screen-label">JUNGLE BRIDGE</span><i></i><i></i><i></i><i></i></div>
+        <div class="screen" id="screen">
+          <canvas id="game" width="480" height="270" aria-label="IronVanguard battlefield"></canvas>
+          <div class="overlay" id="overlay">
+            <div class="overlay-card" id="overlay-card"></div>
+          </div>
+        </div>
+        <div class="bezel-strip bottom"><span>◀ ▶ MOVE</span><span>▲ AIM UP</span><span>▼ CROUCH / DROP</span><span>Z / K JUMP</span><span>X / J FIRE</span></div>
+      </div>
+      <div class="touch" id="touch" aria-label="Touch controls">
+        <div class="dpad" id="dpad">
+          <button class="db up" data-k="up" aria-label="Aim up">▲</button>
+          <button class="db left" data-k="left" aria-label="Left">◀</button>
+          <button class="db mid" aria-hidden="true" tabindex="-1"></button>
+          <button class="db right" data-k="right" aria-label="Right">▶</button>
+          <button class="db down" data-k="down" aria-label="Crouch">▼</button>
+        </div>
+        <div class="actions">
+          <button class="ab jump" data-k="jump" aria-label="Jump">JUMP<small>▼+JUMP DROP</small></button>
+          <button class="ab fire" data-k="fire" aria-label="Fire">FIRE<small>HOLD AUTO</small></button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel panel-right">
+      <section class="mod">
+        <div class="mod-head"><span>FIELD BRIEF</span></div>
+        <p class="brief" id="brief"></p>
+      </section>
+      <section class="mod">
+        <div class="mod-head"><span>FORTRESS CORE</span></div>
+        <div class="boss-readout" id="boss-readout">
+          <div class="br"><span>CANNON A</span><div class="bar"><i id="bar-c1"></i></div></div>
+          <div class="br"><span>CANNON B</span><div class="bar"><i id="bar-c2"></i></div></div>
+          <div class="br"><span>CORE</span><div class="bar core"><i id="bar-core"></i></div></div>
+          <p class="boss-note" id="boss-note">Core shielded until both cannons are destroyed.</p>
+        </div>
+      </section>
+      <section class="mod">
+        <div class="mod-head"><span>SERVICE RECORD</span></div>
+        <div class="record" id="record"></div>
+      </section>
+    </aside>
+  </main>
+</div>
+<script type="module" src="./app.js"></script>
+</body>
+</html>

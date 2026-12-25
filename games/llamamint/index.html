@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>LlamaMint — Hydraulic Coin-Press Arcade</title>
+  <meta name="description" content="Slam the hydraulic die onto clean gold blanks and kick counterfeits into the scrap chute. Fictional Arcade Points · Not Real Crypto." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2313110e'/%3E%3Crect x='6' y='3' width='20' height='5' fill='%23d4a24c'/%3E%3Crect x='13' y='8' width='6' height='8' fill='%23d4a24c'/%3E%3Ccircle cx='16' cy='22' r='7' fill='%23eab308' stroke='%23d4a24c' stroke-width='1.5'/%3E%3Cpath d='M13 22h6M16 19v6' stroke='%2313110e' stroke-width='1.2'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="mint-head">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1>LLAMA<span>MINT</span></h1>
+          <p class="brand-sub">SOVEREIGN PRESS · FICTIONAL $LLAMA ARCADE POINTS</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="campaign" class="mode active">Mint Campaign</button>
+        <button type="button" data-mode="daily" class="mode">Daily Strike</button>
+        <button type="button" data-mode="endless" class="mode">Endless Bullion</button>
+      </nav>
+      <div class="head-tools">
+        <span id="revision-pill" class="pill">REV 0</span>
+        <button type="button" id="btn-mute" class="tool" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <p class="disclaimer" id="disclaimer">Fictional Arcade Points · Not Real Crypto</p>
+
+    <main class="deck">
+      <aside class="rail rail-left">
+        <div class="rail-label" id="left-label">6-SHIFT MINT CAMPAIGN</div>
+        <ol id="shift-list" class="shift-list"></ol>
+        <div id="daily-panel" class="side-panel" hidden>
+          <p id="daily-date" class="mono"></p>
+          <p id="daily-streak" class="mono">STREAK 0</p>
+          <pre id="share-card" class="share-card">Finish today's strike to mint a $LLAMA ticker card.</pre>
+          <button type="button" id="btn-share" class="tool wide">COPY TICKER CARD</button>
+        </div>
+        <div id="endless-panel" class="side-panel" hidden>
+          <p class="mono">ENDLESS BULLION</p>
+          <p class="hint">The belt speeds up as the run goes on. Three jams ends the shift.</p>
+        </div>
+        <p class="howto">Space or tap STRIKE to slam the die on clean gold in the strike zone. Press X, right-click, or REJECT to kick cracked and lead counterfeits into the scrap chute.</p>
+      </aside>
+
+      <section class="stage" id="stage" data-playable="true">
+        <div class="stage-meta">
+          <div>
+            <div id="shift-kicker" class="kicker">SHIFT 01 · APPRENTICE DIE</div>
+            <h2 id="shift-name">Apprentice Die</h2>
+          </div>
+          <p id="shift-brief" class="brief"></p>
+        </div>
+        <div class="press-wrap">
+          <canvas id="press" width="860" height="520" aria-label="Hydraulic coin press and mint conveyor"></canvas>
+          <div id="banner" class="banner" hidden></div>
+        </div>
+        <div class="controls">
+          <button type="button" id="btn-strike" class="strike">STRIKE <span>SPACE</span></button>
+          <button type="button" id="btn-reject" class="reject">REJECT <span>X</span></button>
+          <button type="button" id="btn-start" class="tool">PULL LEVER</button>
+        </div>
+      </section>
+
+      <aside class="rail rail-right">
+        <div class="rail-label">PRESS LEDGER</div>
+        <dl class="stats">
+          <div><dt>$LLAMA PTS</dt><dd id="stat-score">0</dd></div>
+          <div><dt>COMBO</dt><dd id="stat-combo">x1</dd></div>
+          <div><dt>MINTED</dt><dd id="stat-minted">0</dd></div>
+          <div><dt>REJECTED</dt><dd id="stat-rejected">0</dd></div>
+          <div><dt>JAMS</dt><dd id="stat-jams">0</dd></div>
+          <div><dt>QUOTA</dt><dd id="stat-quota">0</dd></div>
+        </dl>
+        <div class="meter">
+          <div class="meter-label">JAM TOLERANCE</div>
+          <div class="jam-track" aria-hidden="true"><i id="jam-fill"></i></div>
+        </div>
+        <div class="legend">
+          <div><i class="swatch gold"></i> Clean gold — strike</div>
+          <div><i class="swatch cracked"></i> Cracked blank — reject</div>
+          <div><i class="swatch lead"></i> Lead blank — reject</div>
+        </div>
+        <p class="ledger-note">$LLAMA is an in-game arcade score. No wallet, no purchase, no real crypto.</p>
+      </aside>
+    </main>
+
+    <footer class="status-strip">
+      <span class="mono" id="status-line">PULL THE LEVER · STRIKE GOLD · REJECT COUNTERFEITS</span>
+      <span class="mono" id="zone-line">STRIKE ZONE CLEAR</span>
+    </footer>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

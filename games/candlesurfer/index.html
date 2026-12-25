@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="CandleSurfer — surf a kinetic sled across a procedural candlestick chart. $LLAMA is Fictional Arcade Points · Not Real Crypto." />
+  <title>CandleSurfer — Candlestick Chart Wave Rider</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23090d10'/%3E%3Cpath d='M2 26 H30 M2 8 H30' stroke='%23ffb347' stroke-width='0.8' opacity='0.6'/%3E%3Cpath d='M8 6 V26' stroke='%2310f5a0' stroke-width='1.4'/%3E%3Crect x='5.5' y='12' width='5' height='9' fill='%2310f5a0'/%3E%3Cpath d='M20 4 V24' stroke='%23ff3b5c' stroke-width='1.4'/%3E%3Crect x='17.5' y='8' width='5' height='10' fill='%23ff3b5c'/%3E%3Cpath d='M3 12 L12 10 L15 12 L12 13 Z' fill='%23ffb347'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app">
+    <div class="tape" aria-hidden="true"><div class="tape-track" id="tape"></div></div>
+    <header class="term-head">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1>CANDLE<span>SURFER</span></h1>
+          <p class="brand-sub">$LLAMA TERMINAL · FICTIONAL ARCADE POINTS · NOT REAL CRYPTO</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="campaign" class="mode active">Market Campaign</button>
+        <button type="button" data-mode="daily" class="mode">Daily Chart</button>
+        <button type="button" data-mode="endless" class="mode">Endless Volatility</button>
+      </nav>
+      <div class="head-tools">
+        <span id="revision-pill" class="pill">REV 0</span>
+        <button type="button" id="btn-mute" class="tool" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="term">
+      <aside class="rail rail-left">
+        <div class="rail-label" id="left-label">SESSIONS</div>
+        <ol id="session-list" class="session-list"></ol>
+        <div id="daily-panel" class="side-panel" hidden>
+          <div class="rail-label">DAILY CHART · UTC</div>
+          <p id="daily-date" class="mono"></p>
+          <p id="daily-streak" class="mono">STREAK 0</p>
+          <pre id="share-card" class="share-card">Finish today's chart to print a ticker scorecard.</pre>
+          <button type="button" id="btn-share" class="tool wide">COPY TICKER CARD</button>
+        </div>
+        <div id="endless-panel" class="side-panel" hidden>
+          <div class="rail-label">VOLATILITY WAVES</div>
+          <p id="endless-round" class="mono">WAVE 1</p>
+          <p id="endless-best" class="mono">BEST 0</p>
+          <p class="hint">Each cleared wave rolls the next, wilder chart.</p>
+        </div>
+        <div class="legend-block">
+          <div class="rail-label">CHART KEY</div>
+          <p class="legend"><i class="sw bull"></i>BULL CANDLE · RIDE THE TOP</p>
+          <p class="legend"><i class="sw rail"></i>GREEN WICK RAIL · GRIND</p>
+          <p class="legend"><i class="sw bear"></i>BEAR CANDLE</p>
+          <p class="legend"><i class="sw gap"></i>RED LIQUIDATION GAP · JUMP</p>
+          <p class="legend"><i class="sw ring"></i>$LLAMA RING · CHAIN MULT</p>
+        </div>
+      </aside>
+
+      <section class="stage">
+        <div class="stage-meta">
+          <div>
+            <div id="track-kicker" class="kicker">SESSION 01 · OPENING BELL</div>
+            <h2 id="track-name">Opening Bell</h2>
+          </div>
+          <p id="track-brief" class="brief"></p>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="chart" width="960" height="520" aria-label="Scrolling candlestick chart"></canvas>
+          <div id="banner" class="banner" hidden></div>
+        </div>
+        <div class="controls">
+          <button type="button" id="btn-restart" class="tool">RESTART</button>
+          <button type="button" id="btn-hint" class="tool">LINE HINT</button>
+          <div class="readout mono" id="mult-readout">MULT x1</div>
+          <button type="button" id="btn-jump" class="jump">JUMP / BOOST<span>SPACE · TAP · HOLD</span></button>
+        </div>
+      </section>
+
+      <aside class="rail rail-right">
+        <div class="rail-label">POSITION BLOTTER</div>
+        <dl class="stats">
+          <div><dt>$LLAMA PTS</dt><dd id="stat-score">0</dd></div>
+          <div><dt>PAR</dt><dd id="stat-par">0</dd></div>
+          <div><dt>PROGRESS</dt><dd id="stat-dist">0%</dd></div>
+          <div><dt>RINGS</dt><dd id="stat-rings">0</dd></div>
+          <div><dt>CHAIN</dt><dd id="stat-chain">x1</dd></div>
+          <div><dt>GRIND</dt><dd id="stat-grind">0.0s</dd></div>
+          <div><dt>JUMPS</dt><dd id="stat-jumps">0</dd></div>
+          <div><dt>STARS</dt><dd id="stat-stars">☆☆☆</dd></div>
+          <div><dt>BEST</dt><dd id="stat-best">—</dd></div>
+        </dl>
+        <div class="rail-label">PRICE LADDER</div>
+        <canvas id="ladder" width="240" height="120" aria-label="Price ladder"></canvas>
+      </aside>
+    </main>
+
+    <footer class="term-strip">
+      <span class="mono" id="status-line">TERMINAL ARMED · TAP / SPACE TO RIDE · HOLD TO BOOST</span>
+      <span class="mono disclaimer">$LLAMA = FICTIONAL ARCADE POINTS · NOT REAL CRYPTO · NO WALLETS · NO PURCHASES</span>
+    </footer>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

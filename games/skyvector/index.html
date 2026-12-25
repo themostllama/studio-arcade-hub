@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="SkyVector — TRACON radar vectoring and ILS approach game. Drag vectors, manage altitude and speed, keep 3 NM separation." />
+  <title>SkyVector — TRACON Radar Vectoring</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2307120e'/%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%231d5a40' stroke-width='1.5'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%231d5a40' stroke-width='1'/%3E%3Cpath d='M16 16 L27 7' stroke='%2329f29c' stroke-width='1.5'/%3E%3Crect x='9' y='20' width='3' height='3' fill='%2329f29c'/%3E%3Cpath d='M12 21.5 L17 21.5' stroke='%2329f29c' stroke-width='1'/%3E%3Ccircle cx='22' cy='22' r='3.5' fill='none' stroke='%23ffb830' stroke-width='1.2'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div class="brand-text">
+          <h1>SKY<span>VECTOR</span></h1>
+          <p class="brand-sub" id="facility-label">MILLER TRACON · KMLR</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="campaign" class="mode active">Campaign</button>
+        <button type="button" data-mode="daily" class="mode">Daily Approach</button>
+        <button type="button" data-mode="endless" class="mode">Endless Traffic</button>
+      </nav>
+      <div class="head-tools">
+        <span id="clock" class="pill mono">T+00:00</span>
+        <button type="button" id="btn-pause" class="tool">PAUSE</button>
+        <button type="button" id="btn-mute" class="tool" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="deck">
+      <aside class="panel panel-left" id="panel-left">
+        <div class="panel-label" id="left-label">AIRSPACE CAMPAIGN</div>
+        <ol id="airport-list" class="airport-list"></ol>
+        <div id="daily-panel" class="side-block" hidden>
+          <p id="daily-date" class="mono big"></p>
+          <p id="daily-airport" class="mono"></p>
+          <p id="daily-streak" class="mono">STREAK 0</p>
+          <pre id="share-card" class="share-card">Finish today's approach to mint a share card.</pre>
+          <button type="button" id="btn-share" class="tool wide">COPY SHARE CARD</button>
+        </div>
+        <div id="endless-panel" class="side-block" hidden>
+          <p id="endless-wave" class="mono big">WAVE 1</p>
+          <p class="hint">Waves escalate. Three separation losses ends the run.</p>
+          <p id="endless-best" class="mono">BEST 0</p>
+        </div>
+        <div class="panel-label strips-label">FLIGHT STRIPS</div>
+        <ol id="strips" class="strips" aria-label="Flight strips"></ol>
+      </aside>
+
+      <section class="scope-col">
+        <div class="scope-meta">
+          <div>
+            <div id="scenario-kicker" class="kicker">SECTOR 01 · SINGLE STRIP</div>
+            <h2 id="scenario-name">Single Strip</h2>
+          </div>
+          <p id="scenario-brief" class="brief"></p>
+        </div>
+        <div class="scope-wrap">
+          <canvas id="scope" width="900" height="900" aria-label="TRACON radar scope"></canvas>
+          <div id="banner" class="banner" hidden></div>
+          <div id="result" class="result" hidden>
+            <div class="result-card">
+              <div id="result-kicker" class="kicker">SHIFT COMPLETE</div>
+              <h3 id="result-title">Sector clear</h3>
+              <p id="result-stars" class="stars">★★★</p>
+              <dl class="result-stats">
+                <div><dt>SCORE</dt><dd id="result-score">0</dd></div>
+                <div><dt>LANDED</dt><dd id="result-landed">0</dd></div>
+                <div><dt>LOSSES</dt><dd id="result-losses">0</dd></div>
+              </dl>
+              <pre id="result-share" class="share-card" hidden></pre>
+              <div class="result-actions">
+                <button type="button" id="btn-retry" class="tool">RETRY</button>
+                <button type="button" id="btn-next" class="fire">NEXT SECTOR</button>
+              </div>
+              <p id="result-verify" class="mono verify"></p>
+            </div>
+          </div>
+        </div>
+        <div class="radio mono" id="radio-log" aria-live="polite">TRACON ONLINE · DRAG FROM A TARGET TO VECTOR</div>
+      </section>
+
+      <aside class="panel panel-right">
+        <div class="panel-label">SELECTED TRACK</div>
+        <div id="selected" class="selected">
+          <div class="sel-head">
+            <span id="sel-callsign" class="sel-cs">— — —</span>
+            <span id="sel-type" class="tag">NO TRACK</span>
+          </div>
+          <dl class="sel-grid mono">
+            <div><dt>ALT</dt><dd id="sel-alt">—</dd></div>
+            <div><dt>A-ALT</dt><dd id="sel-aalt">—</dd></div>
+            <div><dt>SPD</dt><dd id="sel-spd">—</dd></div>
+            <div><dt>HDG</dt><dd id="sel-hdg">—</dd></div>
+            <div><dt>RWY</dt><dd id="sel-rwy">—</dd></div>
+            <div><dt>FUEL</dt><dd id="sel-fuel">—</dd></div>
+          </dl>
+        </div>
+
+        <div class="ctl-group">
+          <div class="ctl-label">ALTITUDE <span class="mono dim">×1000 FT</span></div>
+          <div class="ctl-row">
+            <button type="button" class="step" data-alt="-1000" aria-label="Descend 1000 feet">▼ DESC</button>
+            <span id="alt-readout" class="readout mono">—</span>
+            <button type="button" class="step" data-alt="1000" aria-label="Climb 1000 feet">▲ CLMB</button>
+          </div>
+        </div>
+        <div class="ctl-group">
+          <div class="ctl-label">SPEED <span class="mono dim">KNOTS</span></div>
+          <div class="ctl-row">
+            <button type="button" class="step" data-spd="-10" aria-label="Reduce speed 10 knots">− 10</button>
+            <span id="spd-readout" class="readout mono">—</span>
+            <button type="button" class="step" data-spd="10" aria-label="Increase speed 10 knots">+ 10</button>
+          </div>
+        </div>
+        <div class="ctl-group" id="rwy-group">
+          <div class="ctl-label">ASSIGN RUNWAY</div>
+          <div class="ctl-row" id="rwy-buttons"></div>
+        </div>
+        <div class="ctl-group">
+          <div class="ctl-label">HEADING</div>
+          <div class="ctl-row hdg-row">
+            <button type="button" class="step" data-hdg="-10" aria-label="Turn left 10 degrees">◀ 10</button>
+            <span id="hdg-readout" class="readout mono">—</span>
+            <button type="button" class="step" data-hdg="10" aria-label="Turn right 10 degrees">10 ▶</button>
+          </div>
+          <button type="button" id="btn-approach" class="approach">CLEAR ILS <span id="approach-rwy">27</span></button>
+        </div>
+
+        <div class="panel-label">SECTOR STATUS</div>
+        <dl class="stats mono">
+          <div><dt>LANDED</dt><dd id="stat-landed">0/0</dd></div>
+          <div><dt>SCORE</dt><dd id="stat-score">0</dd></div>
+          <div><dt>SEP LOSS</dt><dd id="stat-loss">0/2</dd></div>
+          <div><dt>TRACKS</dt><dd id="stat-tracks">0</dd></div>
+          <div><dt>GO-ARND</dt><dd id="stat-ga">0</dd></div>
+          <div><dt>TIME</dt><dd id="stat-time">0</dd></div>
+        </dl>
+        <p class="legend mono"><i class="sw em"></i>TRACK <i class="sw am"></i>CAUTION <i class="sw cr"></i>CONFLICT <i class="sw lf"></i>LOW FUEL</p>
+        <button type="button" id="btn-restart" class="tool wide">RESTART SECTOR</button>
+      </aside>
+    </main>
+
+    <footer class="statusbar mono">
+      <span id="status-line">VECTOR INBOUND TRAFFIC ONTO THE LOCALIZER · MAINTAIN 3 NM / 1,000 FT</span>
+      <span id="wind-line">WIND 280/08</span>
+    </footer>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

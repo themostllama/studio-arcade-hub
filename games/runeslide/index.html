@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>RuneSlide — Basalt Lock-Matrix Puzzle</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%23121417'/%3E%3Crect x='3' y='3' width='26' height='26' fill='none' stroke='%23e5b94c' stroke-width='1.5'/%3E%3Cpath d='M3 12h26M3 21h26M12 3v26M21 3v26' stroke='%23e5b94c' stroke-width='0.8' opacity='0.7'/%3E%3Ccircle cx='7.5' cy='7.5' r='2.4' fill='none' stroke='%23e8e4da' stroke-width='1.2'/%3E%3Cpath d='M16.5 5.5l3 4.5h-6z' fill='%232dd4bf'/%3E%3Cpath d='M23 16.5l3 3-3 3-3-3z' fill='none' stroke='%23e5b94c' stroke-width='1.2'/%3E%3Cpath d='M5 25.5h5M7.5 23v5' stroke='%23e8e4da' stroke-width='1.2'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="mono-head">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1>RUNE<span>SLIDE</span></h1>
+          <p class="brand-sub">BASALT LOCK-MATRIX · ROWS &amp; COLUMNS WRAP</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="campaign" class="mode active">Monolith Campaign</button>
+        <button type="button" data-mode="daily" class="mode">Daily Sigil</button>
+        <button type="button" data-mode="endless" class="mode">Endless Scramble</button>
+      </nav>
+      <div class="head-tools">
+        <span id="revision-pill" class="pill">REV 0</span>
+        <button type="button" id="btn-mute" class="tool" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <aside class="rail rail-left">
+        <div id="campaign-panel">
+          <div class="rail-label">MONOLITHS</div>
+          <ol id="level-list" class="level-list"></ol>
+        </div>
+        <div id="daily-panel" class="side-panel" hidden>
+          <div class="rail-label">DAILY SIGIL</div>
+          <p id="daily-date" class="mono"></p>
+          <p id="daily-streak" class="mono">STREAK 0</p>
+          <pre id="share-card" class="share-card">Restore today's sigil to carve a share card.</pre>
+          <button type="button" id="btn-share" class="tool wide">COPY SIGIL CARD</button>
+        </div>
+        <div id="endless-panel" class="side-panel" hidden>
+          <div class="rail-label">ENDLESS SCRAMBLE</div>
+          <p id="endless-round" class="mono">SCRAMBLE 1</p>
+          <p class="hint">Each restored sigil deepens the next scramble. Depth climbs to 24 shifts.</p>
+          <button type="button" id="btn-next-round" class="tool wide" hidden>NEXT SCRAMBLE</button>
+        </div>
+        <div class="rail-label legend-label">GLYPHS</div>
+        <ul class="glyph-legend" id="glyph-legend"></ul>
+      </aside>
+
+      <section class="stage">
+        <div class="stage-meta">
+          <div>
+            <div id="matrix-kicker" class="kicker">MONOLITH 01</div>
+            <h2 id="matrix-name">First Groove</h2>
+          </div>
+          <p id="matrix-brief" class="brief"></p>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="monolith" width="760" height="640" aria-label="Basalt lock matrix"></canvas>
+          <div id="banner" class="banner" hidden></div>
+        </div>
+        <div class="controls">
+          <button type="button" id="btn-undo" class="tool">UNDO</button>
+          <button type="button" id="btn-reset" class="tool">RESET</button>
+          <button type="button" id="btn-hint" class="tool hint-btn">RUNE HINT</button>
+          <span class="mono readout" id="move-readout">MOVES 0 / PAR 0</span>
+        </div>
+      </section>
+
+      <aside class="rail rail-right">
+        <div class="rail-label">TARGET SIGIL</div>
+        <canvas id="target" width="240" height="240" aria-label="Alabaster target sigil preview"></canvas>
+        <p id="target-name" class="mono target-name"></p>
+        <dl class="stats">
+          <div><dt>MOVES</dt><dd id="stat-moves">0</dd></div>
+          <div><dt>PAR</dt><dd id="stat-par">0</dd></div>
+          <div><dt>ALIGNED</dt><dd id="stat-aligned">0/16</dd></div>
+          <div><dt>LOCKS</dt><dd id="stat-locks">0</dd></div>
+          <div><dt>STARS</dt><dd id="stat-stars">☆☆☆</dd></div>
+          <div><dt>BEST</dt><dd id="stat-best">—</dd></div>
+        </dl>
+        <p class="legend"><i class="sw gold"></i>INLAY <i class="sw jade"></i>LOCKED LINE <i class="sw alabaster"></i>TARGET</p>
+      </aside>
+    </main>
+
+    <footer class="status-strip">
+      <span class="mono" id="status-line">DRAG A ROW OR COLUMN · OR TAP THE CARVED ARROWS</span>
+      <span class="mono" id="lock-line">SIGIL UNSET</span>
+    </footer>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

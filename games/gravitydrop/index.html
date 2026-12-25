@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>GravityDrop — Dual-Well Stereo Drop Arcade</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%230c1114'/%3E%3Crect x='2.5' y='2.5' width='12' height='27' rx='1.5' fill='none' stroke='%2322e58a' stroke-width='1.4'/%3E%3Crect x='17.5' y='2.5' width='12' height='27' rx='1.5' fill='none' stroke='%23ffb347' stroke-width='1.4'/%3E%3Crect x='4.5' y='20' width='3' height='3' fill='%2322e58a'/%3E%3Crect x='7.5' y='23' width='3' height='3' fill='%2322e58a'/%3E%3Crect x='4.5' y='23' width='3' height='3' fill='%2322e58a'/%3E%3Crect x='4.5' y='26' width='3' height='3' fill='%2322e58a'/%3E%3Crect x='21.5' y='20' width='3' height='3' fill='%23ffb347'/%3E%3Crect x='24.5' y='20' width='3' height='3' fill='%23ffb347'/%3E%3Crect x='24.5' y='23' width='3' height='3' fill='%23ffb347'/%3E%3Crect x='24.5' y='26' width='3' height='3' fill='%23ffb347'/%3E%3Cpath d='M3 12h11M18 12h11' stroke='%23bfe9d6' stroke-width='0.7' opacity='0.6'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="deck-head">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1>GRAVITY<span>DROP</span></h1>
+          <p class="brand-sub">DUAL-CHANNEL STEREO DECK · 7×14 WELLS</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="challenge" class="mode active">Stereo Challenges</button>
+        <button type="button" data-mode="daily" class="mode">Daily Dual</button>
+        <button type="button" data-mode="endless" class="mode">Endless Sync</button>
+      </nav>
+      <div class="head-tools">
+        <span id="revision-pill" class="pill">REV 0</span>
+        <button type="button" id="btn-mute" class="tool" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <aside class="rail rail-left">
+        <div id="challenge-panel">
+          <div class="rail-label">STEREO CHALLENGES</div>
+          <ol id="challenge-list" class="challenge-list"></ol>
+        </div>
+        <div id="daily-panel" class="side-panel" hidden>
+          <div class="rail-label">DAILY DUAL</div>
+          <p id="daily-date" class="mono"></p>
+          <p id="daily-streak" class="mono">STREAK 0</p>
+          <pre id="share-card" class="share-card">Lock today's dual well to print a share card.</pre>
+          <button type="button" id="btn-share" class="tool wide">COPY SHARE CARD</button>
+        </div>
+        <div id="endless-panel" class="side-panel" hidden>
+          <div class="rail-label">ENDLESS SYNC</div>
+          <p class="hint">Real-time gravity on both channels. Survive as long as the stack allows; every Stereo Overdrive multiplies your score.</p>
+          <div class="rail-label">TOP SIGNALS</div>
+          <ol id="leaderboard" class="leaderboard"></ol>
+        </div>
+        <div class="rail-label">NEXT IN BAG</div>
+        <canvas id="next-canvas" width="220" height="120" aria-label="Next pieces"></canvas>
+        <div class="rail-label">CONTROLS</div>
+        <ul class="keys">
+          <li><kbd>←</kbd><kbd>→</kbd> shift pair</li>
+          <li><kbd>↑</kbd><kbd>X</kbd> rotate · <kbd>Z</kbd> counter</li>
+          <li><kbd>M</kbd> sync / invert</li>
+          <li><kbd>↓</kbd> soft · <kbd>Space</kbd> drop</li>
+        </ul>
+      </aside>
+
+      <section class="stage">
+        <div class="stage-top">
+          <div class="objective">
+            <span id="obj-title" class="obj-title">CHALLENGE 01 · PHASE CHECK</span>
+            <span id="obj-goal" class="obj-goal">CLEAR 4 LINES (BOTH WELLS)</span>
+          </div>
+          <div class="phase" aria-label="Phase meter">
+            <span class="phase-label">PHASE</span>
+            <div class="phase-track"><div id="phase-needle" class="phase-needle"></div><span class="phase-center"></span></div>
+            <span id="phase-readout" class="phase-readout">SYNC 0°</span>
+          </div>
+        </div>
+        <div class="scope">
+          <div class="mobile-next" aria-label="Next pieces"><span>NEXT</span><canvas id="next-canvas-m" width="220" height="60"></canvas><span id="mobile-teach"></span></div>
+          <canvas id="scope-canvas" width="760" height="640" aria-label="Dual oscilloscope wells"></canvas>
+          <div id="banner" class="banner" hidden></div>
+        </div>
+        <div class="touch" aria-label="Touch controls">
+          <button type="button" data-act="left" aria-label="Move left">◀</button>
+          <button type="button" data-act="rotate" aria-label="Rotate">⟳</button>
+          <button type="button" data-act="right" aria-label="Move right">▶</button>
+          <button type="button" data-act="toggle" id="touch-toggle" aria-label="Toggle sync or invert">SYNC</button>
+          <button type="button" data-act="soft" aria-label="Soft drop">▼</button>
+          <button type="button" data-act="drop" class="drop" aria-label="Hard drop">DROP</button>
+        </div>
+      </section>
+
+      <aside class="rail rail-right">
+        <div class="rail-label">SIGNAL</div>
+        <dl class="stats">
+          <div><dt>SCORE</dt><dd id="stat-score">0</dd></div>
+          <div><dt>DROPS</dt><dd id="stat-drops">0 / –</dd></div>
+          <div><dt>PAR</dt><dd id="stat-par">–</dd></div>
+          <div><dt>LINES L</dt><dd id="stat-ll" class="emerald">0</dd></div>
+          <div><dt>LINES R</dt><dd id="stat-lr" class="amber">0</dd></div>
+          <div><dt>OVERDRIVE</dt><dd id="stat-od">×0</dd></div>
+        </dl>
+        <div class="rail-label">STEREO WINDOW</div>
+        <div id="stereo-window" class="stereo-window" aria-label="Last three drops"></div>
+        <p id="stereo-note" class="hint">Clear both channels within 3 drops to trigger Stereo Overdrive.</p>
+        <div class="rail-label">MIRROR MODE</div>
+        <button type="button" id="btn-mode" class="mode-toggle" aria-pressed="false">
+          <span class="mode-sync">SYNC</span><span class="mode-inv">INVERT</span>
+        </button>
+        <p id="mode-note" class="hint">SYNC: both channels move together.</p>
+        <div class="actions">
+          <button type="button" id="btn-restart" class="tool wide">RESTART</button>
+          <button type="button" id="btn-hint" class="tool wide">SOLVER HINT</button>
+          <button type="button" id="btn-undo" class="tool wide">UNDO DROP</button>
+        </div>
+        <p id="status" class="status" role="status"></p>
+      </aside>
+    </main>
+
+    <footer class="deck-foot">
+      <span>CH L · EMERALD</span>
+      <span id="foot-seed" class="mono">7-BAG · SEED —</span>
+      <span>CH R · AMBER</span>
+    </footer>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VoltWire — High-Voltage Grid Dispatch</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23141814'/%3E%3Crect x='2' y='2' width='28' height='28' fill='none' stroke='%23d97736' stroke-width='2'/%3E%3Cpath d='M18 4 L9 18 H15 L13 28 L23 13 H17 Z' fill='%23ffb347'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./styles.css">
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+<div class="panel" id="panel">
+  <header class="bezel-top">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <div>
+        <h1>VOLTWIRE</h1>
+        <p class="brand-sub">MUNICIPAL DISPATCH · 60 HZ BUS CONTROL</p>
+      </div>
+    </div>
+    <nav class="mode-bank" aria-label="Game modes">
+      <button class="mode-key active" data-mode="campaign" id="mode-campaign">SECTOR CAMPAIGN</button>
+      <button class="mode-key" data-mode="daily" id="mode-daily">DAILY GRID</button>
+      <button class="mode-key" data-mode="endless" id="mode-endless">ENDLESS SURGE</button>
+    </nav>
+    <div class="top-tools">
+      <button class="tool-key" id="btn-pause" title="Pause (P)">PAUSE</button>
+      <button class="tool-key" id="btn-restart" title="Restart (R)">RESTART</button>
+      <button class="tool-key" id="btn-mute" title="Mute (M)">SOUND ON</button>
+    </div>
+  </header>
+
+  <main class="deck">
+    <aside class="rail rail-left">
+      <div class="plate">
+        <div class="plate-title">GRID FREQUENCY</div>
+        <canvas id="gauge-freq" class="gauge" width="200" height="130" aria-label="Frequency gauge"></canvas>
+      </div>
+      <div class="plate">
+        <div class="plate-title">STABILITY</div>
+        <canvas id="gauge-stab" class="gauge" width="200" height="130" aria-label="Stability gauge"></canvas>
+      </div>
+      <div class="plate nixie-stack">
+        <div class="nixie-row"><span class="nixie-label">DEMAND MW</span><span class="nixie" id="nx-demand">000.0</span></div>
+        <div class="nixie-row"><span class="nixie-label">SERVED MW</span><span class="nixie" id="nx-served">000.0</span></div>
+        <div class="nixie-row"><span class="nixie-label">EFFICIENCY</span><span class="nixie" id="nx-eff">100.0%</span></div>
+        <div class="nixie-row"><span class="nixie-label" id="nx-time-label">SHIFT TIME</span><span class="nixie" id="nx-time">00:00</span></div>
+      </div>
+      <div class="plate sector-plate">
+        <div class="plate-title">SECTOR SELECT</div>
+        <div id="level-list" class="level-list"></div>
+        <div id="daily-info" class="daily-info" hidden></div>
+        <div id="endless-info" class="daily-info" hidden></div>
+      </div>
+    </aside>
+
+    <section class="stage-wrap">
+      <div class="stage-head">
+        <div>
+          <div class="stage-kicker" id="stage-kicker">SECTOR 01 / 06</div>
+          <h2 id="stage-title">Substation Alpha</h2>
+        </div>
+        <div class="stage-status" id="stage-status">LIVE</div>
+      </div>
+      <div class="scope" id="scope">
+        <canvas id="grid" aria-label="Power grid schematic"></canvas>
+        <div class="banner" id="banner" hidden></div>
+      </div>
+      <div class="ticker" id="ticker">Click a junction to rotate routing · breakers toggle · capacitors cycle HOLD → CHARGE → DISCHARGE</div>
+    </section>
+
+    <aside class="rail rail-right">
+      <div class="plate">
+        <div class="plate-title">SELECTED EQUIPMENT</div>
+        <div id="inspect" class="inspect">Tap any junction, breaker or capacitor on the schematic.</div>
+        <div class="inspect-actions" id="inspect-actions"></div>
+      </div>
+      <div class="plate">
+        <div class="plate-title">DISTRICT LOAD</div>
+        <div id="districts" class="districts"></div>
+      </div>
+      <div class="plate">
+        <div class="plate-title">EVENT RECORDER</div>
+        <ol id="events" class="events"></ol>
+      </div>
+      <div class="plate">
+        <div class="plate-title">DISPATCH LOG</div>
+        <div id="records" class="records"></div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="bezel-bottom">
+    <span>KEYS: TAB SELECT · ENTER/SPACE ACTUATE · Q/E ROTATE · C CHARGE · D DISCHARGE · H HOLD · P PAUSE · R RESTART · M MUTE</span>
+    <span id="rev-label">REV 0</span>
+  </footer>
+</div>
+<script type="module" src="./app.js"></script>
+</body>
+</html>

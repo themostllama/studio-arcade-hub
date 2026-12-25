@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>AeroBlade — 3D Aerial Hoverboard &amp; Twin-Blade Combat</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230c1a2b'/%3E%3Cpolygon points='16,3 28,22 16,18 4,22' fill='%23dce3ec' stroke='%2322e5ff' stroke-width='1.5'/%3E%3Cline x1='2' y1='10' x2='30' y2='10' stroke='%23ff3355' stroke-width='2.4'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">▲</span>
+        <div>
+          <h1>AEROBLADE</h1>
+          <p class="subtitle">3D Hoverboard &amp; Arrow-Blade Sky Arena</p>
+        </div>
+      </div>
+
+      <nav class="mode-tabs" role="tablist" aria-label="Game Modes">
+        <button class="mode-btn active" data-mode="campaign" role="tab">Campaign</button>
+        <button class="mode-btn" data-mode="daily" role="tab">Daily Duel</button>
+        <button class="mode-btn" data-mode="endless" role="tab">Endless</button>
+        <button class="mode-btn" data-mode="duel2p" role="tab">2P Local</button>
+      </nav>
+
+      <div class="top-actions">
+        <span class="pill" id="streakPill">Streak 0d</span>
+        <span class="pill accent" id="xpPill">0 XP</span>
+        <button class="icon-btn" id="hangarToggleBtn" title="Toggle Hangar & Armory">Hangar</button>
+        <button class="icon-btn" id="muteBtn" title="Toggle Audio">SFX ON</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="stage-wrap">
+        <canvas id="stage" data-playable="true" width="900" height="620" aria-label="AeroBlade 3D Sky Arena"></canvas>
+
+        <!-- Top-left compact live flight telemetry -->
+        <div class="flight-hud">
+          <div class="hud-row">
+            <span class="hud-label" id="arenaTitle">Arena 1 // Helios Spire</span>
+            <span class="hud-badge" id="stanceBadge">BLADE + XBOW</span>
+          </div>
+          <div class="hp-bar-wrap">
+            <div class="hp-fill" id="hpFill" style="width:100%"></div>
+            <span class="hp-text" id="hpText">HP 110/110</span>
+          </div>
+          <div class="hud-metrics">
+            <span id="scoreText">0 PTS</span>
+            <span id="objectiveText">Rivals: 3</span>
+            <span id="timerText">0.0s</span>
+          </div>
+        </div>
+
+        <!-- Bottom-center desktop key hint -->
+        <div class="controls-strip" id="desktopHints">
+          <span><b>WASD</b> Bank/Pitch</span>
+          <span><b>J / L-Click</b> Left Mount</span>
+          <span><b>K / R-Click</b> Right Mount</span>
+          <span><b>Space</b> Spin-Slash</span>
+          <span><b>E</b> Rider Ability</span>
+        </div>
+
+        <!-- Mobile phone-friendly virtual thumb-stick & action buttons -->
+        <div class="touch-controls" id="touchControls">
+          <div class="thumb-zone" id="thumbZone" aria-label="Flight Stick">
+            <div class="thumb-base">
+              <div class="thumb-knob" id="thumbKnob"></div>
+            </div>
+          </div>
+          <div class="touch-actions">
+            <button class="t-btn cyan" id="btnTouchLeft">L-FIRE</button>
+            <button class="t-btn gold" id="btnTouchRight">R-FIRE</button>
+            <button class="t-btn crimson" id="btnTouchSpin">SPIN</button>
+            <button class="t-btn mint" id="btnTouchAbility">SKILL</button>
+          </div>
+        </div>
+
+        <!-- Victory / Defeat overlay -->
+        <div class="overlay hidden" id="resultOverlay">
+          <div class="overlay-card">
+            <div class="overlay-kicker" id="resultKicker">SKY ARENA CLEARED</div>
+            <h2 id="resultTitle">VICTORY</h2>
+            <div class="stars-row" id="resultStars">★★★</div>
+            <p class="result-stats" id="resultStats"></p>
+            <pre class="share-preview" id="sharePreview"></pre>
+            <div class="overlay-btns">
+              <button class="primary-btn" id="nextArenaBtn">Next Arena</button>
+              <button class="secondary-btn" id="retryBtn">Fly Again</button>
+              <button class="secondary-btn" id="shareBtn">Copy Share Card</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right-side Live Hangar & 3-Category Cosmetic Armory -->
+      <aside class="hangar-panel" id="hangarPanel">
+        <div class="hangar-tabs">
+          <button class="h-tab active" data-htab="loadout">Loadout</button>
+          <button class="h-tab" data-htab="riders">Riders (6)</button>
+          <button class="h-tab" data-htab="armory">Cosmetics</button>
+        </div>
+
+        <!-- Tab 1: Campaign Arena + Dual-Side Weapon Mounts -->
+        <div class="h-pane active" id="pane-loadout">
+          <div class="section-head">
+            <span>SOLO CAMPAIGN ARENA</span>
+            <span class="tag-mini" id="arenaKindTag">DUEL</span>
+          </div>
+          <div class="arena-grid" id="arenaSelector"></div>
+
+          <div class="section-head">
+            <span>LEFT MOUNT (J / L-CLICK)</span>
+          </div>
+          <div class="weapon-grid" id="leftWeaponGrid"></div>
+
+          <div class="section-head">
+            <span>RIGHT MOUNT (K / R-CLICK)</span>
+          </div>
+          <div class="weapon-grid" id="rightWeaponGrid"></div>
+
+          <div class="stance-callout" id="twinCallout">
+            Equip <b>Plasma Blade</b> on both mounts to unlock <b>Dual-Ended Twin-Blade</b> 360° spin-duel stance!
+          </div>
+        </div>
+
+        <!-- Tab 2: 6 Balanced Hoverboard Riders -->
+        <div class="h-pane" id="pane-riders">
+          <div class="fair-note">All 6 riders share the same balanced competitive power budget. 4 Free Core + 2 Featured earnable via XP or optional Hero Pass.</div>
+          <div class="rider-list" id="riderList"></div>
+        </div>
+
+        <!-- Tab 3: 3-Category 100% Stat-Identical Cosmetic Armory -->
+        <div class="h-pane" id="pane-armory">
+          <div class="fair-note" id="fairPlayBanner">
+            <b>100% Stat-Identical Cosmetics</b> — $2.99 Novelty Armory Pack (Zero Stat Advantage). Preview any skin live!
+          </div>
+          <div class="section-head"><span>1. RIDER SKINS</span></div>
+          <div class="cosmetic-grid" id="riderSkinGrid"></div>
+
+          <div class="section-head"><span>2. HOVERBOARD DECK &amp; TRAIL</span></div>
+          <div class="cosmetic-grid" id="boardSkinGrid"></div>
+
+          <div class="section-head"><span>3. NOVELTY WEAPON &amp; ARROW SKINS</span></div>
+          <div class="dual-skin-row">
+            <div>
+              <div class="mini-label">Left Mount Skin</div>
+              <div class="cosmetic-grid" id="leftSkinGrid"></div>
+            </div>
+            <div>
+              <div class="mini-label">Right Mount Skin</div>
+              <div class="cosmetic-grid" id="rightSkinGrid"></div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

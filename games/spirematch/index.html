@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SpireMatch — 60-Second Crystal Swap Combo Blitz</title>
+<meta name="description" content="Swap hardware crystal tiles in a 60-second tactical blitz. Chain 3/4/5-match cascades, forge Line Drivers, Cross Relays and Prism Cores, and trigger Overdrive Blasts.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='6' fill='%2315191d'/%3E%3Crect x='5' y='5' width='54' height='54' rx='3' fill='none' stroke='%233a434c' stroke-width='3'/%3E%3Cpolygon points='22,10 34,17 34,31 22,38 10,31 10,17' fill='%23c9d3da'/%3E%3Cpolygon points='42,26 54,33 54,47 42,54 30,47 30,33' fill='%23e0a33a'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./styles.css">
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+<div class="rail" aria-hidden="true"></div>
+<header class="topbar">
+  <div class="brand">
+    <span class="badge-glyph" id="badgeGlyph" aria-hidden="true">⬢</span>
+    <div>
+      <h1>SPIREMATCH</h1>
+      <p class="sub">SPIRE CRYSTAL FOUNDRY · 60s SWAP BLITZ</p>
+    </div>
+  </div>
+  <nav class="modes" aria-label="Game modes">
+    <button class="mode active" data-mode="campaign">CAMPAIGN</button>
+    <button class="mode" data-mode="daily">DAILY BLITZ</button>
+    <button class="mode" data-mode="endless">ENDLESS SWAP</button>
+  </nav>
+  <div class="tools">
+    <button id="lockerBtn" class="icon-btn">LOCKER · <span id="shardCount">0</span> ◆</button>
+    <button id="mute" class="icon-btn" aria-pressed="false" title="Toggle sound">SOUND ON</button>
+  </div>
+</header>
+
+<main class="deck">
+  <aside class="panel left">
+    <div class="plate">
+      <div class="plate-label" id="boardLabel">CAMPAIGN 01 · SPIRE GATE</div>
+      <p class="teach" id="teach"></p>
+      <div class="stars-row" id="starRow" aria-label="Star thresholds"></div>
+    </div>
+    <div class="board-list" id="boardList" aria-label="Campaign boards"></div>
+    <div class="readouts">
+      <div class="ro"><span class="k">BEST CASCADE</span><span class="v" id="bestCascade">x0</span></div>
+      <div class="ro"><span class="k">SPECIALS FORGED</span><span class="v" id="specials">0</span></div>
+      <div class="ro"><span class="k">OVERDRIVE BLASTS</span><span class="v" id="blasts">0</span></div>
+      <div class="ro" id="rivetRo"><span class="k">RIVETS LEFT</span><span class="v" id="rivets">0</span></div>
+      <div class="ro"><span class="k">STREAK</span><span class="v" id="streak">0d</span></div>
+    </div>
+  </aside>
+
+  <section class="stage">
+    <div class="hud">
+      <div class="hud-cell timer"><span class="k" id="clockLabel">TIME</span><span class="v" id="clock">60.0</span></div>
+      <div class="hud-cell score"><span class="k">SCORE</span><span class="v" id="score">0</span></div>
+      <div class="hud-cell od">
+        <span class="k">OVERDRIVE</span>
+        <div class="od-meter" id="odMeter" role="meter" aria-valuemin="0" aria-valuemax="100"><div class="od-fill" id="odFill"></div><div class="od-ticks" aria-hidden="true"></div></div>
+      </div>
+    </div>
+    <div class="board-wrap">
+      <canvas id="board" width="640" height="640" aria-label="SpireMatch crystal board"></canvas>
+      <div class="combo-pop" id="comboPop" aria-live="polite"></div>
+      <div class="overlay" id="overlay">
+        <div class="overlay-card">
+          <p class="ov-kicker" id="ovKicker">CAMPAIGN 01</p>
+          <h2 id="ovTitle">SPIRE GATE</h2>
+          <p id="ovText"></p>
+          <div class="ov-stars" id="ovStars"></div>
+          <pre class="share-card" id="shareCard" hidden></pre>
+          <div class="ov-actions">
+            <button id="startBtn" class="primary">START BLITZ</button>
+            <button id="shareBtn" class="secondary" hidden>COPY SHARE CARD</button>
+            <button id="nextBtn" class="secondary" hidden>NEXT BOARD</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="hint">Tap a crystal, then an adjacent one — or swipe. Match 4 = Line Driver · L/T = Cross Relay · Match 5 = Prism Core.</p>
+  </section>
+
+  <aside class="panel right">
+    <div class="plate">
+      <div class="plate-label">FORGE LEGEND</div>
+      <ul class="legend">
+        <li><span class="lg lg-line"></span>Line Driver — sweeps a row or column</li>
+        <li><span class="lg lg-cross"></span>Cross Relay — blasts row + column</li>
+        <li><span class="lg lg-prism"></span>Prism Core — purges one color</li>
+        <li><span class="lg lg-rivet"></span>Rivet — cracks from adjacent matches</li>
+      </ul>
+    </div>
+    <div class="plate locker-mini">
+      <div class="plate-label">SPIRELOCKER</div>
+      <p class="locker-eq" id="lockerEq"></p>
+      <p class="fine">Cosmetics only — every pack is a stat-identical reskin shared across all 10 Spire games.</p>
+    </div>
+    <div class="plate">
+      <div class="plate-label">SESSION</div>
+      <div class="ro"><span class="k">SWAPS</span><span class="v" id="swaps">0</span></div>
+      <div class="ro"><span class="k">BEST SCORE</span><span class="v" id="bestScore">0</span></div>
+    </div>
+  </aside>
+</main>
+
+<div class="drawer" id="drawer" hidden>
+  <div class="drawer-card" role="dialog" aria-label="SpireLocker cosmetic vault">
+    <div class="drawer-head">
+      <h2>SPIRELOCKER</h2>
+      <span class="shards">◆ <span id="drawerShards">0</span> SPIRE SHARDS</span>
+      <button id="drawerClose" class="icon-btn">CLOSE</button>
+    </div>
+    <p class="fine">Unified vault key <code>spire_locker_v1</code>. Anything unlocked here works in every Spire game. 100% cosmetic — identical scoring, timing and boards.</p>
+    <div class="pack-grid" id="packGrid"></div>
+    <div class="equip-rows" id="equipRows"></div>
+  </div>
+</div>
+
+<script type="module" src="./app.js"></script>
+</body>
+</html>

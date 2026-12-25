@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>GravitySynth V2 — Musical Physics Rhythm Game, Daily Beat &amp; Sandbox</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <link rel="icon" href="data:," />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <h1>GRAVITY<span class="brand-accent">SYNTH</span></h1>
+        <span class="version-pill">V2</span>
+      </div>
+
+      <nav class="mode-switch" aria-label="Mode">
+        <button id="btn-mode-game" class="mode-btn active" type="button">Campaign</button>
+        <button id="btn-mode-daily" class="mode-btn mode-btn-daily" type="button">
+          <span class="daily-spark" aria-hidden="true"></span>Daily Beat
+        </button>
+        <button id="btn-mode-sandbox" class="mode-btn" type="button">Sandbox</button>
+      </nav>
+
+      <div class="audio-controls">
+        <label class="sr-only" for="kit-select">Sound Kit</label>
+        <select id="kit-select" class="kit-select" aria-label="Sound Kit">
+          <option value="drop-d-rock">Drop-D Rock</option>
+          <option value="lofi-chill">Lo-Fi Chill</option>
+          <option value="arcade-chiptune">Arcade Chiptune</option>
+        </select>
+        <span class="note-readout" title="Live synth note triggered">
+          <span class="note-prefix">NOTE</span>
+          <span id="live-note-badge" class="note-badge">READY</span>
+        </span>
+        <button id="btn-mute" class="icon-btn" type="button" aria-label="Toggle Mute" title="Mute / Unmute">SFX ON</button>
+      </div>
+    </header>
+
+    <main class="main-layout">
+      <section class="stage-column">
+        <!-- Campaign & Daily Beat HUD -->
+        <div id="game-hud" class="hud-bar">
+          <div class="hud-top-row">
+            <div id="level-pills" class="level-pills" aria-label="Levels"></div>
+            <div id="daily-banner-pill" class="daily-banner-pill hidden">
+              <span class="daily-tag">DAILY BEAT</span>
+              <strong id="daily-date-label">2026-12-24</strong>
+              <span id="daily-streak-badge" class="streak-pill">🔥 0d</span>
+            </div>
+            <div class="hud-metrics">
+              <div class="metric-card">
+                <span class="metric-label">GATES</span>
+                <span id="hud-gates" class="metric-value gates-green">0/2</span>
+              </div>
+              <div class="metric-card">
+                <span class="metric-label">SCORE</span>
+                <span id="hud-score" class="metric-value">0</span>
+              </div>
+              <div id="combo-card" class="metric-card combo-card">
+                <span class="metric-label">COMBO</span>
+                <span id="hud-combo" class="metric-value">x1</span>
+              </div>
+              <div class="metric-card">
+                <span class="metric-label">PIECES</span>
+                <span id="hud-pieces" class="metric-value">0/3</span>
+              </div>
+              <div class="metric-card">
+                <span class="metric-label">STARS</span>
+                <span id="hud-total-stars" class="metric-value stars-gold">★ 0/15</span>
+              </div>
+            </div>
+          </div>
+          <div class="hud-sub-row">
+            <div class="level-brief">
+              <strong id="level-title">Level 1: First Groove</strong>
+              <span id="level-subtitle">Drag 1 angled ramp below Gate 1 to bounce marbles across into Gate 2.</span>
+            </div>
+            <div class="hud-actions">
+              <button id="btn-hint" class="small-btn" type="button" title="Toggle par-piece hint blueprint (H)">Hint</button>
+              <button id="btn-retry-level" class="small-btn" type="button" title="Retry level (R)">Retry</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sandbox Preset Bar -->
+        <div id="sandbox-hud" class="hud-bar hidden">
+          <div class="hud-top-row">
+            <div class="sandbox-title-group">
+              <strong id="sandbox-active-name">Drop-D Breakdown</strong>
+              <span id="sandbox-active-desc" class="muted-text">Click or drag on the obsidian arena to sculpt your groove.</span>
+            </div>
+            <div id="preset-buttons" class="preset-buttons"></div>
+          </div>
+        </div>
+
+        <!-- Obsidian Physics Canvas Arena -->
+        <div class="canvas-frame">
+          <canvas id="synth-canvas" width="900" height="560"></canvas>
+
+          <!-- Level / Daily Complete Celebration Overlay -->
+          <div id="victory-overlay" class="victory-overlay hidden" role="dialog" aria-label="Level Complete">
+            <div class="victory-card">
+              <div id="victory-badge" class="victory-badge">LEVEL COMPLETE</div>
+              <h2 id="victory-title">First Groove Cleared!</h2>
+              <div id="victory-stars" class="victory-stars">★ ★ ★</div>
+              <div class="victory-stats">
+                <div><span class="v-label">SCORE</span><strong id="victory-score">0</strong></div>
+                <div><span class="v-label">MAX COMBO</span><strong id="victory-combo">x1</strong></div>
+                <div><span class="v-label">PIECES</span><strong id="victory-pieces">1</strong></div>
+              </div>
+              <pre id="victory-share-preview" class="share-preview"></pre>
+              <div class="victory-actions">
+                <button id="btn-copy-share" class="share-btn" type="button">Copy Share Card</button>
+                <button id="btn-next-level" class="primary-btn" type="button">Next Level →</button>
+                <button id="btn-replay-level" class="small-btn" type="button">Replay</button>
+              </div>
+              <div id="victory-copy-toast" class="copy-toast" aria-live="polite"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive Tool & Transport Dock -->
+        <div class="tool-dock">
+          <div class="tool-group" role="toolbar" aria-label="Placement Tools">
+            <button class="tool-btn active" data-tool="ramp" type="button" title="Drag to draw musical ramp (1)">
+              <span class="tool-swatch swatch-cyan"></span>Ramp
+            </button>
+            <button class="tool-btn" data-tool="pad" type="button" title="Click to place bouncy drum pad (2)">
+              <span class="tool-swatch swatch-amber"></span>Drum Pad
+            </button>
+            <button class="tool-btn" data-tool="splitter" type="button" title="Click to place harmonic splitter (3)">
+              <span class="tool-swatch swatch-magenta"></span>Splitter
+            </button>
+            <button class="tool-btn" data-tool="erase" type="button" title="Click any player piece to erase (4)">
+              <span class="tool-swatch swatch-red"></span>Erase
+            </button>
+          </div>
+
+          <div class="transport-group">
+            <button id="btn-play-pause" class="small-btn" type="button" title="Pause / Play (Space)">Pause</button>
+            <button id="btn-slowmo" class="small-btn" type="button" title="Toggle 0.5x slow motion">0.5x</button>
+            <button id="btn-undo" class="small-btn" type="button" title="Undo last piece (Z)">Undo</button>
+            <button id="btn-clear" class="small-btn" type="button" title="Clear all player pieces">Clear</button>
+            <label class="bpm-control" for="bpm-slider">
+              <span>BPM</span>
+              <input id="bpm-slider" type="range" min="60" max="180" value="112" />
+              <strong id="bpm-value">112</strong>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- Side Panel: Campaign High Scores / Daily Beat Card / SQLite Gallery -->
+      <aside class="side-panel">
+        <div id="panel-game" class="panel-card">
+          <div class="panel-header">
+            <h2>Campaign Progress</h2>
+            <span id="panel-stars-pill" class="pill-gold">0 / 15 ★</span>
+          </div>
+          <div id="level-board" class="level-board"></div>
+
+          <h3 class="sub-heading">Top Groove Runs</h3>
+          <div id="leaderboard-list" class="leaderboard-list">
+            <div class="empty-note">Clear any level to post your first high score!</div>
+          </div>
+        </div>
+
+        <div id="panel-daily" class="panel-card hidden">
+          <div class="panel-header">
+            <h2>Daily Beat Challenge</h2>
+            <span id="daily-panel-streak" class="pill-magenta">🔥 0d Streak</span>
+          </div>
+          <div id="daily-status-box" class="daily-status-box">
+            <div class="daily-status-line">
+              <span class="muted-text">Today's Seed</span>
+              <strong id="daily-panel-date">2026-12-24</strong>
+            </div>
+            <div class="daily-status-line">
+              <span class="muted-text">Best Clear</span>
+              <strong id="daily-panel-best">Not cleared yet</strong>
+            </div>
+          </div>
+          <pre id="daily-share-preview" class="share-preview"></pre>
+          <button id="btn-daily-copy-share" class="share-btn full-width" type="button">Copy Daily Share Card</button>
+          <div id="daily-copy-toast" class="copy-toast" aria-live="polite"></div>
+
+          <h3 class="sub-heading">Recent Daily Clears</h3>
+          <div id="daily-history-list" class="leaderboard-list">
+            <div class="empty-note">Solve today's Daily Beat to start your streak!</div>
+          </div>
+        </div>
+
+        <div id="panel-sandbox" class="panel-card hidden">
+          <div class="panel-header">
+            <h2>Saved Grooves</h2>
+            <span class="pill-cyan">SQLite</span>
+          </div>
+          <form id="save-contraption-form" class="save-form">
+            <input id="contraption-name-input" type="text" maxlength="64" placeholder="Name your contraption..." required />
+            <div class="save-form-row">
+              <button id="btn-save-contraption" class="primary-btn" type="submit">Save Groove</button>
+              <button id="btn-export-json" class="small-btn" type="button">Export JSON</button>
+            </div>
+          </form>
+          <div id="save-status" class="status-toast" aria-live="polite"></div>
+          <div id="gallery-list" class="gallery-list"></div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

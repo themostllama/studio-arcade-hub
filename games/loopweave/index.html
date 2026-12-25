@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="LoopWeave: trace one closed circuit around the numbered cells of a cyanotype blueprint. Rules-based generative puzzles, zero AI." />
+  <title>LoopWeave — Cyanotype Circuit Blueprint Puzzle</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230a2239'/%3E%3Cpath d='M0 8h32M0 16h32M0 24h32M8 0v32M16 0v32M24 0v32' stroke='%23f0f7ff' stroke-opacity='.12'/%3E%3Cpath d='M8 8h16v16H8z' fill='none' stroke='%2338e8ff' stroke-width='2.4'/%3E%3Cg fill='%23fbbf24'%3E%3Ccircle cx='8' cy='8' r='2.2'/%3E%3Ccircle cx='24' cy='8' r='2.2'/%3E%3Ccircle cx='8' cy='24' r='2.2'/%3E%3Ccircle cx='24' cy='24' r='2.2'/%3E%3C/g%3E%3Ctext x='16' y='19.5' font-family='monospace' font-size='8' fill='%23f0f7ff' text-anchor='middle'%3E3%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="sheet-head">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1>LOOP<span>WEAVE</span></h1>
+          <p class="brand-sub">CYANOTYPE CIRCUIT SHEET · ONE CLOSED LOOP</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="campaign" class="mode active">Blueprint Campaign</button>
+        <button type="button" data-mode="daily" class="mode">Daily Circuit</button>
+        <button type="button" data-mode="endless" class="mode">Endless Loop</button>
+      </nav>
+      <div class="head-tools">
+        <span id="revision-pill" class="pill">REV 0</span>
+        <button type="button" id="btn-mute" class="tool" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <aside class="rail rail-left">
+        <div id="campaign-panel">
+          <div class="rail-label">BLUEPRINT INDEX</div>
+          <ol id="level-list" class="level-list"></ol>
+        </div>
+        <div id="daily-panel" class="side-panel" hidden>
+          <div class="rail-label">DAILY CIRCUIT</div>
+          <p id="daily-date" class="mono"></p>
+          <p id="daily-streak" class="mono">STREAK 0</p>
+          <pre id="share-card" class="share-card">Close today's circuit to draft a share card.</pre>
+          <button type="button" id="btn-share" class="tool wide">COPY CIRCUIT CARD</button>
+        </div>
+        <div id="endless-panel" class="side-panel" hidden>
+          <div class="rail-label">ENDLESS LOOP</div>
+          <p id="endless-round" class="mono">LOOP 01</p>
+          <p class="hint">Each closed circuit unrolls a new sheet. Sheets grow from 5×5 to 7×7 dots and shed clues as you go.</p>
+          <button type="button" id="btn-next-round" class="tool wide" hidden>NEXT LOOP</button>
+        </div>
+        <div class="rail-label legend-label">DRAFTING KEY</div>
+        <ul class="key-legend">
+          <li><i class="k-line"></i>Loop edge</li>
+          <li><i class="k-cross"></i>Ruled out (X)</li>
+          <li><i class="k-pin"></i>Vertex pin</li>
+          <li><i class="k-num">2</i>Edges on loop</li>
+        </ul>
+      </aside>
+
+      <section class="stage">
+        <div class="stage-meta">
+          <div>
+            <div id="sheet-kicker" class="kicker">BLUEPRINT 01</div>
+            <h2 id="sheet-name">Foundation Line</h2>
+          </div>
+          <p id="sheet-brief" class="brief"></p>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="sheet" width="720" height="640" aria-label="Cyanotype blueprint grid"></canvas>
+          <div id="banner" class="banner" hidden></div>
+        </div>
+        <div class="controls">
+          <div class="ink" role="group" aria-label="Pen">
+            <button type="button" id="pen-line" class="tool pen active" aria-pressed="true">LINE</button>
+            <button type="button" id="pen-cross" class="tool pen" aria-pressed="false">X MARK</button>
+          </div>
+          <button type="button" id="btn-undo" class="tool">UNDO</button>
+          <button type="button" id="btn-reset" class="tool">RESET</button>
+          <button type="button" id="btn-hint" class="tool hint-btn">DRAFT HINT</button>
+          <span class="mono readout" id="move-readout">EDGES 0 / 0</span>
+        </div>
+      </section>
+
+      <aside class="rail rail-right">
+        <div class="rail-label">SHEET DATA</div>
+        <dl class="stats">
+          <div><dt>GRID</dt><dd id="stat-grid">5×5</dd></div>
+          <div><dt>CLUES</dt><dd id="stat-clues">0</dd></div>
+          <div><dt>LOOP EDGES</dt><dd id="stat-edges">0</dd></div>
+          <div><dt>SATISFIED</dt><dd id="stat-sat">0/0</dd></div>
+          <div><dt>MARKS</dt><dd id="stat-marks">0</dd></div>
+          <div><dt>HINTS</dt><dd id="stat-hints">0</dd></div>
+          <div><dt>STARS</dt><dd id="stat-stars">☆☆☆</dd></div>
+          <div><dt>BEST</dt><dd id="stat-best">—</dd></div>
+        </dl>
+        <div class="title-block">
+          <div class="tb-row"><span>PROJECT</span><b>LOOPWEAVE</b></div>
+          <div class="tb-row"><span>SHEET</span><b id="tb-sheet">LW-01</b></div>
+          <div class="tb-row"><span>SCALE</span><b id="tb-scale">1:1</b></div>
+          <div class="tb-row"><span>CHECK</span><b id="tb-check">OPEN</b></div>
+        </div>
+        <p class="rules">Draw edges between amber pins. Each number is how many of its cell's four edges the loop uses. The finished loop is one closed circuit with no branches.</p>
+      </aside>
+    </main>
+
+    <footer class="status-strip">
+      <span class="mono" id="status-line">TAP AN EDGE TO DRAW · TAP AGAIN TO ERASE · SWITCH TO X TO RULE EDGES OUT</span>
+      <span class="mono" id="loop-line">CIRCUIT OPEN</span>
+    </footer>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

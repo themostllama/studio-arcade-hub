@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>BunkerBlitz — Rangefinder Artillery Duel</title>
+  <meta name="description" content="Turn-based wind-driven ballistic artillery duel on destructible ridges. Pass-and-play, room-code online, or Daily Ridge vs the Ballistic Bot." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230d1512'/%3E%3Cpath d='M3 25 L10 17 L15 21 L22 11 L29 25 Z' fill='%233e5c4a'/%3E%3Ccircle cx='16' cy='16' r='11' fill='none' stroke='%23eab308' stroke-width='1.4'/%3E%3Cpath d='M16 2 v7 M16 23 v7 M2 16 h7 M23 16 h7' stroke='%23eab308' stroke-width='1.2'/%3E%3Ccircle cx='23' cy='9' r='2.2' fill='%23ff5a1f'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="top">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1>BUNKER<span>BLITZ</span></h1>
+          <p class="brand-sub">RANGEFINDER MK-IV · BALLISTIC FIRE CONTROL</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="bot" class="mode active">VS BOT</button>
+        <button type="button" data-mode="daily" class="mode">DAILY RIDGE</button>
+        <button type="button" data-mode="local" class="mode">2P LOCAL</button>
+        <button type="button" data-mode="online" class="mode">ONLINE</button>
+      </nav>
+      <div class="head-tools">
+        <span id="revision-pill" class="pill">TURN 01</span>
+        <button type="button" id="btn-mute" class="tool" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="deck">
+      <aside class="rail rail-left">
+        <div class="rail-label" id="left-label">FIRE CONTROL</div>
+        <div class="turn-card" id="turn-card">
+          <div class="turn-kicker" id="turn-kicker">ALPHA TO FIRE</div>
+          <div class="turn-name" id="turn-name">VS BALLISTIC BOT</div>
+        </div>
+
+        <div class="dial-block">
+          <div class="dial-head"><span>ELEVATION</span><output id="angle-out" class="mono big">45°</output></div>
+          <div class="stepper">
+            <button type="button" class="tool step" data-adj="angle" data-d="-5">−5</button>
+            <button type="button" class="tool step" data-adj="angle" data-d="-1">−1</button>
+            <input type="range" id="angle" min="5" max="88" step="1" value="45" aria-label="Barrel elevation angle" />
+            <button type="button" class="tool step" data-adj="angle" data-d="1">+1</button>
+            <button type="button" class="tool step" data-adj="angle" data-d="5">+5</button>
+          </div>
+        </div>
+
+        <div class="dial-block">
+          <div class="dial-head"><span>CHARGE</span><output id="power-out" class="mono big">70%</output></div>
+          <div class="stepper">
+            <button type="button" class="tool step" data-adj="power" data-d="-5">−5</button>
+            <button type="button" class="tool step" data-adj="power" data-d="-1">−1</button>
+            <input type="range" id="power" min="5" max="100" step="1" value="70" aria-label="Propellant charge power" />
+            <button type="button" class="tool step" data-adj="power" data-d="1">+1</button>
+            <button type="button" class="tool step" data-adj="power" data-d="5">+5</button>
+          </div>
+        </div>
+
+        <div class="shells" role="radiogroup" aria-label="Shell type">
+          <button type="button" class="shell active" data-shell="he" role="radio" aria-checked="true"><b>HE</b><span>Standard HE</span><i class="mono" data-ammo="he">∞</i></button>
+          <button type="button" class="shell" data-shell="cluster" role="radio" aria-checked="false"><b>CL</b><span>Cluster Split</span><i class="mono" data-ammo="cluster">2</i></button>
+          <button type="button" class="shell" data-shell="buster" role="radio" aria-checked="false"><b>BB</b><span>Bunker-Buster</span><i class="mono" data-ammo="buster">2</i></button>
+        </div>
+
+        <button type="button" id="btn-fire" class="fire">FIRE</button>
+
+        <div id="online-panel" class="side-panel" hidden>
+          <div class="rail-label">ROOM LINK</div>
+          <div class="room-row">
+            <button type="button" id="btn-create" class="tool">CREATE ROOM</button>
+            <input id="room-input" maxlength="4" placeholder="CODE" aria-label="4-letter room code" autocomplete="off" spellcheck="false" />
+            <button type="button" id="btn-join" class="tool">JOIN</button>
+          </div>
+          <p id="room-status" class="mono hint">Create a room and share the 4-letter code.</p>
+        </div>
+      </aside>
+
+      <section class="stage" id="stage">
+        <div class="stage-meta">
+          <div class="crew crew-a">
+            <span class="crew-tag">ALPHA</span>
+            <div class="armor-track"><i id="armor-a"></i></div>
+            <span class="mono" id="armor-a-val">100</span>
+          </div>
+          <div class="wind-gauge" id="wind-gauge" aria-label="Wind">
+            <span class="mono" id="wind-label">WIND</span>
+            <div class="wind-bar"><i id="wind-needle"></i><b></b></div>
+            <span class="mono" id="wind-val">0</span>
+          </div>
+          <div class="crew crew-b">
+            <span class="mono" id="armor-b-val">100</span>
+            <div class="armor-track"><i id="armor-b"></i></div>
+            <span class="crew-tag">BRAVO</span>
+          </div>
+        </div>
+        <div class="scope-wrap">
+          <canvas id="field" width="1000" height="560" aria-label="Rangefinder view of the ridge battlefield"></canvas>
+          <div id="banner" class="banner" hidden></div>
+        </div>
+        <div class="stage-foot mono">
+          <span id="range-readout">RNG — · BRG —</span>
+          <span id="ridge-label">SKIRMISH RIDGE</span>
+          <button type="button" id="btn-new" class="tool small">NEW RIDGE</button>
+        </div>
+      </section>
+
+      <aside class="rail rail-right">
+        <div class="rail-label">SPOTTER LOG</div>
+        <ol id="log" class="log mono"></ol>
+        <div id="daily-panel" class="side-panel" hidden>
+          <div class="rail-label">DAILY RIDGE</div>
+          <p id="daily-date" class="mono"></p>
+          <p id="daily-streak" class="mono">STREAK 0</p>
+          <pre id="share-card" class="share-card">Finish today's ridge to mint a spotter card.</pre>
+          <button type="button" id="btn-share" class="tool wide">COPY SPOTTER CARD</button>
+        </div>
+        <p class="howto">Dial elevation and charge, read the wind, and lob shells over the ridge. Craters chew the terrain and drop turrets. Cluster splits at apex; Bunker-Buster digs deep. Keys: ← → angle, ↑ ↓ charge, 1-3 shells, Space fire.</p>
+      </aside>
+    </main>
+
+    <footer class="status-strip mono">
+      <span id="status-line">SET ELEVATION · READ THE WIND · FIRE</span>
+      <span id="contact-line">SPOTTER STANDING BY</span>
+    </footer>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

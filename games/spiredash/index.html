@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="SpireDash — fast 3-lane isometric hover-runner. Dodge barriers, leap energy gaps, grab Spire Shards, and reskin your rider from the cross-game SpireLocker." />
+  <title>SpireDash — Isometric Sky-Grid Hover Runner</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230d1a1c'/%3E%3Cpath d='M16 3 L27 27 L16 21 L5 27 Z' fill='%23d98b2b'/%3E%3Cpath d='M16 9 L21 23 L16 20 L11 23 Z' fill='%239fe3ff'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div class="site" id="app">
+    <header class="mast">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1>SPIRE<span>DASH</span></h1>
+          <p class="brand-sub">SKY-GRID TRANSIT · LANE AUTHORITY 03</p>
+        </div>
+      </div>
+      <nav class="modes" aria-label="Modes">
+        <button type="button" data-mode="campaign" class="mode active">Campaign</button>
+        <button type="button" data-mode="daily" class="mode">Daily Dash</button>
+        <button type="button" data-mode="endless" class="mode">Endless</button>
+      </nav>
+      <div class="head-tools">
+        <button type="button" id="btn-locker" class="key locker-key"><span class="shard-dot" aria-hidden="true"></span>SPIRELOCKER <b id="head-shards">0</b></button>
+        <button type="button" id="btn-mute" class="key" aria-pressed="false">SOUND ON</button>
+      </div>
+    </header>
+
+    <main class="deck">
+      <aside class="panel panel-left">
+        <div class="panel-label" id="left-label">6-STAGE CAMPAIGN</div>
+        <ol id="stage-list" class="stage-list"></ol>
+        <div id="daily-panel" class="subpanel" hidden>
+          <p class="mono big" id="daily-date">----</p>
+          <p class="mono" id="daily-best">BEST —</p>
+          <p class="mono" id="daily-streak">STREAK 0</p>
+          <pre id="share-card" class="share-card">Finish today's Daily Dash to print a share card.</pre>
+          <button type="button" id="btn-share" class="key wide">COPY SHARE CARD</button>
+        </div>
+        <div id="endless-panel" class="subpanel" hidden>
+          <p class="mono big">ENDLESS RUN</p>
+          <p class="hint">No finish gate. The deck accelerates until you clip a barrier or drop into a gap.</p>
+          <p class="mono" id="endless-best">BEST 0</p>
+        </div>
+        <div class="plate" aria-hidden="true">
+          <span>GRID SD-03</span>
+          <span>ISOMETRIC · 3 LANES</span>
+        </div>
+      </aside>
+
+      <section class="stage" id="stage">
+        <div class="stage-meta">
+          <div>
+            <div class="kicker" id="mode-kicker">STAGE 01</div>
+            <h2 id="mode-title">Dockside Launch</h2>
+          </div>
+          <p class="brief" id="mode-brief"></p>
+        </div>
+        <div class="site-bezel">
+          <div class="bezel-top mono"><span id="speed-readout">SPD 15.0</span><span id="dist-readout">0 m</span><span id="lane-readout">LANE 2</span></div>
+          <canvas id="sky" width="540" height="720" aria-label="SpireDash isometric sky-grid"></canvas>
+          <div id="banner" class="banner" hidden></div>
+          <div id="overlay" class="overlay">
+            <p class="overlay-kicker mono" id="overlay-kicker">READY</p>
+            <p class="overlay-title" id="overlay-title">SPIREDASH</p>
+            <p class="overlay-text" id="overlay-text">Swipe or use arrows to change lanes. Swipe up, tap, or press Space to leap gaps.</p>
+            <button type="button" id="btn-launch" class="launch-key">LAUNCH</button>
+          </div>
+        </div>
+        <div class="transport">
+          <button type="button" id="btn-left" class="pad-key" aria-label="Move left">◀</button>
+          <button type="button" id="btn-jump" class="jump-key">LEAP <small>SWIPE ↑ / SPACE</small></button>
+          <button type="button" id="btn-right" class="pad-key" aria-label="Move right">▶</button>
+          <button type="button" id="btn-restart" class="key">RESTART</button>
+        </div>
+      </section>
+
+      <aside class="panel panel-right">
+        <div class="panel-label">RUN TELEMETRY</div>
+        <dl class="stats">
+          <div><dt>SCORE</dt><dd id="stat-score">0</dd></div>
+          <div><dt>SHARDS</dt><dd id="stat-shards">0</dd></div>
+          <div><dt>LEAPS</dt><dd id="stat-leaps">0</dd></div>
+          <div><dt>DODGES</dt><dd id="stat-dodges">0</dd></div>
+        </dl>
+        <div class="goal">
+          <div class="panel-label" id="goal-label">DISTANCE TO GATE</div>
+          <div class="goal-bar"><i id="goal-fill"></i></div>
+          <p class="mono" id="goal-text">0%</p>
+        </div>
+        <div class="panel-label">EQUIPPED · SPIRELOCKER</div>
+        <div class="equipped" id="equipped-card">
+          <span class="eq-swatch" id="eq-swatch" aria-hidden="true"></span>
+          <div>
+            <p class="mono" id="eq-name">STANDARD STEEL</p>
+            <p class="hint" id="eq-note">Cosmetic only · identical stats</p>
+          </div>
+        </div>
+        <div class="legend">
+          <span><i class="sw sw-barrier"></i>BARRIER · DODGE</span>
+          <span><i class="sw sw-gap"></i>ENERGY GAP · LEAP</span>
+          <span><i class="sw sw-shard"></i>SPIRE SHARD</span>
+        </div>
+        <p class="keys-hint mono">← → LANES · ↑ / SPACE LEAP · SWIPE ON MOBILE</p>
+      </aside>
+    </main>
+  </div>
+
+  <div id="locker-modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="locker-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <p class="panel-label">UNIFIED CROSS-GAME VAULT</p>
+          <h2 id="locker-title">SPIRELOCKER</h2>
+        </div>
+        <p class="mono shard-bank"><span class="shard-dot" aria-hidden="true"></span><b id="locker-shards">0</b> SHARDS</p>
+        <button type="button" id="btn-locker-close" class="key">CLOSE</button>
+      </div>
+      <p class="hint">Anything you unlock here works in every Spire game. Every pack is cosmetic only: hover-runner skin, trail particles, and chime palette change, gameplay stats never do.</p>
+      <div id="pack-grid" class="pack-grid"></div>
+      <p class="mono locker-foot" id="locker-foot">KEY spire_locker_v1 · STORED ON THIS DEVICE</p>
+    </div>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
