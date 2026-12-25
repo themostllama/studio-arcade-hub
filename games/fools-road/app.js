@@ -1,7 +1,4 @@
 import {
-  MAJOR_ARCANA_TOTAL,
-  POLLACK_ACTS,
-  POLLACK_COLUMNS,
   SYMBOLS,
   MAJOR_ARCANA,
   SYMBOLS_BY_ID,
@@ -10,17 +7,11 @@ import {
 } from "./shared/data.mjs";
 import {
   SAVE_KEY,
-  ATLAS_COORDS,
   createInitialState,
   serializeState,
   hydrateState,
-  travelToAct,
   travelToCardLandmark,
   toggleOctaveSight,
-  getColumnSightline,
-  selectPilgrimage,
-  getPilgrimageStatus,
-  visitCurrentPilgrimageStop,
   getCardGateStatus,
   enterBossGate,
   applySymbolToBoss,
@@ -29,14 +20,13 @@ import {
   getSpellOrientation,
   getSpellFace,
   getJourneySummary,
+  getCardMeta,
+  collectSceneSymbol,
 } from "./shared/engine.mjs";
 import { WorldRenderer } from "./renderer.js";
 
-// Gentle Web Audio harp/chime synthesizer (zero external audio files needed)
 class TarotAudio {
-  constructor() {
-    this.ctx = null;
-  }
+  constructor() { this.ctx = null; }
   play(freqs, muted) {
     if (muted) return;
     try {
@@ -46,18 +36,16 @@ class TarotAudio {
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
         osc.type = "triangle";
-        osc.frequency.setValueAtTime(f, now + idx * 0.06);
-        gain.gain.setValueAtTime(0.0001, now + idx * 0.06);
-        gain.gain.exponentialRampToValueAtTime(0.09, now + idx * 0.06 + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.06 + 0.42);
+        osc.frequency.setValueAtTime(f, now + idx * 0.055);
+        gain.gain.setValueAtTime(0.0001, now + idx * 0.055);
+        gain.gain.exponentialRampToValueAtTime(0.085, now + idx * 0.055 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.055 + 0.38);
         osc.connect(gain);
         gain.connect(this.ctx.destination);
-        osc.start(now + idx * 0.06);
-        osc.stop(now + idx * 0.06 + 0.45);
+        osc.start(now + idx * 0.055);
+        osc.stop(now + idx * 0.055 + 0.42);
       });
-    } catch {
-      // ignore autoplay block
-    }
+    } catch { /* ignore autoplay */ }
   }
 }
 
@@ -65,601 +53,361 @@ const audio = new TarotAudio();
 let state = hydrateState(localStorage.getItem(SAVE_KEY));
 const canvas = document.getElementById("world-canvas");
 const renderer = new WorldRenderer(canvas);
+let calloutTimer = null;
 
 function save() {
-  try {
-    localStorage.setItem(SAVE_KEY, serializeState(state));
-  } catch {
-    // ignore storage quota
+  try { localStorage.setItem(SAVE_KEY, serializeState(state)); } catch {}
+}
+
+function showCallout(text, reversed = false) {
+  const el = document.getElementById("spell-callout");
+  el.textContent = text;
+  el.classList.toggle("reversed", reversed);
+  el.classList.remove("hidden");
+  clearTimeout(calloutTimer);
+  calloutTimer = setTimeout(() => el.classList.add("hidden"), 2400);
+}
+
+function enterScene(cardId) {
+  state.currentSceneCardId = cardId;
+  state.viewMode = "scene";
+  state.activeBoss = null;
+  if (cardId !== "fool" && CARDS_BY_ID[cardId]) {
+    travelToCardLandmark(state, cardId);
+    if (state.onboardingStep < 3) state.onboardingStep = 3;
   }
+  renderer.walkFoolTo(0.24);
+  audio.play([392, 523.25], state.muted);
+  save();
+  renderUI();
 }
 
-function showForgedModal(card, colStatus) {
-  document.getElementById("forged-numeral").textContent = card.numeral;
-  document.getElementById("forged-name").textContent = `${card.numeral} ${card.name} Forged!`;
-  document.getElementById("forged-meaning").textContent = card.unifiedMeaning;
-  document.getElementById("forged-echo").innerHTML =
-    `<strong>Column ${colStatus.col} (${colStatus.name}) · ${colStatus.forgedCount}/3 Octaves Lit</strong><br/>${colStatus.octaveArc}`;
-  document.getElementById("forged-modal").classList.remove("hidden");
+function openRadialWorld() {
+  state.viewMode = "world";
+  state.activeBoss = null;
+  if (state.onboardingStep === 1) state.onboardingStep = 2;
+  audio.play([330, 440, 587.33], state.muted);
+  save();
+  renderUI();
 }
 
-function renderHUD() {
+function renderUI() {
   const summary = getJourneySummary(state);
-  document.getElementById("hud-forged").textContent = `${summary.forgedCount}/${summary.totalCards}`;
   document.getElementById("hud-bindle").textContent = `${summary.bindleCount}/${summary.totalSymbols}`;
+  document.getElementById("hud-forged").textContent = `${summary.forgedCount}/${summary.totalCards}`;
   document.getElementById("btn-mute").textContent = state.muted ? "🔇" : "🔊";
 
-  // Octave Tabs
-  document.querySelectorAll(".octave-btn").forEach((btn) => {
-    btn.classList.toggle("active", Number(btn.dataset.act) === state.activeAct);
-  });
+  const isWorld = state.viewMode === "world";
+  document.getElementById("toggle-view-txt").textContent = isWorld ? "Enter Scene" : "Radial World";
 
-  // Octave Sight Button
+  const meta = getCardMeta(state.currentSceneCardId || "fool");
+  document.getElementById("scene-numeral").textContent = isWorld ? "✦" : (meta?.numeral || "0");
+  document.getElementById("scene-name").textContent = isWorld
+    ? "3-Octave Mandala"
+    : (meta ? meta.name : "The Fool");
+
   const sightBtn = document.getElementById("btn-sight");
   sightBtn.classList.toggle("active", state.octaveSightCol !== null);
 
-  // Whisper text
-  document.getElementById("whisper-text").textContent = state.lastEvent;
-
-  // Toggle Exploration vs Boss HUD
-  const inBoss = Boolean(state.activeBoss);
-  document.getElementById("pilgrimage-strip").classList.toggle("hidden", inBoss || state.octaveSightCol !== null);
-  document.getElementById("landmark-card").classList.toggle("hidden", inBoss);
-  document.getElementById("boss-hud").classList.toggle("hidden", !inBoss);
-
-  if (inBoss) {
-    renderBossHUD();
+  // Floating Card Gate Pill (only inside matrix card scenes I-XXI when not in boss fight)
+  const gatePill = document.getElementById("gate-pill");
+  if (!isWorld && !state.activeBoss && meta && meta.id !== "fool") {
+    const gate = getCardGateStatus(state, meta.id);
+    gatePill.classList.remove("hidden");
+    const pipsEl = document.getElementById("gate-pips");
+    pipsEl.innerHTML = meta.requiredSymbols
+      .map((sid) => `<span class="gate-pip ${state.bindle.includes(sid) ? "done" : ""}" title="${SYMBOLS_BY_ID[sid]?.name || sid}"></span>`)
+      .join("");
+    const bossBtn = document.getElementById("btn-enter-boss");
+    bossBtn.className = "boss-btn" + (gate.forged ? " forged" : (gate.unlocked ? " unlocked" : ""));
+    bossBtn.disabled = !gate.unlocked && !gate.forged;
+    bossBtn.textContent = gate.forged
+      ? "★ Forged"
+      : (gate.unlocked ? "⚔ Awaken Boss" : `${gate.collectedCount}/${gate.requiredCount} Relics`);
   } else {
-    renderPilgrimageStrip();
-    renderLandmarkCard();
+    gatePill.classList.add("hidden");
   }
 
-  renderBindleStrip();
-  renderSpellStrip();
-}
+  // Boss HUD
+  const bossHud = document.getElementById("boss-hud");
+  if (state.activeBoss) {
+    const card = CARDS_BY_ID[state.activeBoss.cardId];
+    const phase = card.phases[state.activeBoss.phaseIndex];
+    const reqSym = SYMBOLS_BY_ID[phase.symbolId];
+    bossHud.classList.remove("hidden");
+    document.getElementById("boss-name").textContent = `${card.numeral} ${card.name}`;
+    document.getElementById("boss-spirit").textContent = `♥ ${state.spirit}/${state.maxSpirit}`;
+    document.getElementById("boss-phase-pill").textContent = `${state.activeBoss.phaseIndex + 1}/${card.phases.length}`;
+    document.getElementById("boss-cue").textContent = state.activeBoss.revealedSymbolId
+      ? `Wield: ${SYMBOLS_BY_ID[state.activeBoss.revealedSymbolId]?.name}`
+      : `Wield: ${reqSym?.name || phase.symbolId}`;
+    document.getElementById("boss-phase-dots").innerHTML = card.phases
+      .map((_, i) => `<span class="phase-dot ${i < state.activeBoss.phaseIndex ? "done" : (i === state.activeBoss.phaseIndex ? "current" : "")}"></span>`)
+      .join("");
+  } else {
+    bossHud.classList.add("hidden");
+  }
 
-function renderPilgrimageStrip() {
-  const sym = SYMBOLS_BY_ID[state.activeSymbolId] || SYMBOLS[0];
-  const p = getPilgrimageStatus(state, sym.id);
-  document.getElementById("pilgrimage-badge").textContent = `${sym.recurrence}/${MAJOR_ARCANA_TOTAL}`;
-  document.getElementById("pilgrimage-name").textContent = sym.name;
-
-  const stopsEl = document.getElementById("pilgrimage-stops");
-  stopsEl.innerHTML = "";
-  sym.stops.forEach((stop, idx) => {
-    const done = idx < p.completedStops || p.earned;
-    const current = !p.earned && idx === p.completedStops;
-    const chip = document.createElement("button");
-    chip.type = "button";
-    chip.className = "stop-chip" + (done ? " done" : current ? " current" : "");
-    chip.dataset.stopIdx = String(idx);
-    chip.innerHTML = `<strong>${done ? "✓" : `Stop ${idx + 1}/${sym.stops.length}`} · ${stop.numeral} ${stop.cardName}</strong><span>${stop.placement}</span>`;
-    chip.addEventListener("click", () => {
-      if (current) {
-        triggerPilgrimageStop();
-      } else if (!done) {
-        state.lastEvent = `Visit stops in ascending Major Arcana order! Next: Stop ${p.completedStops + 1}/${sym.stops.length} (${p.currentStop.numeral} ${p.currentStop.cardName}).`;
-        renderHUD();
-      }
-    });
-    stopsEl.appendChild(chip);
-  });
-}
-
-function renderLandmarkCard() {
-  const card = CARDS_BY_ID[state.focusedCardId] || MAJOR_ARCANA[0];
-  const gate = getCardGateStatus(state, card.id);
-  const act = POLLACK_ACTS[card.row - 1];
-
-  document.getElementById("lm-col-tag").textContent = `Col ${card.col} · Octave ${act.roman}`;
-  document.getElementById("lm-title").textContent = `${card.numeral} ${card.name}`;
-
-  const badge = document.getElementById("lm-gate-badge");
-  badge.className = "gate-badge " + (gate.forged ? "forged" : gate.unlocked ? "unlocked" : "locked");
-  badge.textContent = gate.forged
-    ? "FORGED ★"
-    : gate.unlocked
-      ? `${gate.collectedCount}/${gate.requiredCount} UNLOCKED`
-      : `${gate.collectedCount}/${gate.requiredCount} Pieces`;
-
-  const piecesEl = document.getElementById("lm-pieces");
-  piecesEl.innerHTML = "";
-  card.requiredSymbols.forEach((symId) => {
-    const sym = SYMBOLS_BY_ID[symId];
-    const have = state.bindle.includes(symId);
-    const pill = document.createElement("button");
-    pill.type = "button";
-    pill.className = "piece-pill" + (have ? " have" : "");
-    pill.textContent = (have ? "✦ " : "○ ") + sym.name;
-    pill.title = have ? "In The Fool's Bindle" : "Click to start this Symbol Pilgrimage";
-    pill.addEventListener("click", () => {
-      if (!have) {
-        selectPilgrimage(state, symId);
-        save();
-        renderHUD();
-      }
-    });
-    piecesEl.appendChild(pill);
-  });
-
-  const bossBtn = document.getElementById("btn-enter-boss");
-  bossBtn.classList.toggle("sealed", !gate.unlocked);
-  bossBtn.textContent = gate.forged
-    ? "Reforge Archetype Boss"
-    : gate.unlocked
-      ? "Enter Archetype Boss Gate!"
-      : `Boss Gate Sealed (${gate.collectedCount}/${gate.requiredCount})`;
-}
-
-function renderBossHUD() {
-  const boss = state.activeBoss;
-  const card = CARDS_BY_ID[boss.cardId];
-  const phase = card.phases[boss.phaseIndex];
-  const act = POLLACK_ACTS[card.row - 1];
-
-  document.getElementById("boss-octave-tag").textContent = `Column ${card.col} · Octave ${act.roman}`;
-  document.getElementById("boss-name").textContent = `${card.numeral} ${card.name} — ${card.bossTitle}`;
-  document.getElementById("boss-spirit").textContent =
-    `Spirit ${state.spirit}/${state.maxSpirit}` + (state.ward > 0 ? ` · Ward ${state.ward}` : "");
-  document.getElementById("boss-phase-pill").textContent = `Phase ${boss.phaseIndex + 1}/${boss.totalPhases}`;
-  document.getElementById("boss-evolution").textContent = card.octaveEvolution;
-  document.getElementById("boss-challenge").textContent = phase ? phase.challenge : "";
-
-  const dotsEl = document.getElementById("boss-phase-dots");
-  dotsEl.innerHTML = "";
-  card.phases.forEach((_, idx) => {
-    const dot = document.createElement("span");
-    dot.className = "phase-dot" + (idx < boss.phaseIndex ? " done" : idx === boss.phaseIndex ? " active" : "");
-    dotsEl.appendChild(dot);
-  });
-}
-
-function renderBindleStrip() {
-  const strip = document.getElementById("bindle-strip");
-  const hint = document.getElementById("bindle-hint");
-  strip.innerHTML = "";
-
+  // Bindle Strip
+  const bindleStrip = document.getElementById("bindle-strip");
+  document.getElementById("bindle-hint").textContent = state.activeBoss
+    ? "Tap relic to strike Boss"
+    : "Tap glowing objects in scene";
   if (state.bindle.length === 0) {
-    hint.textContent = "Complete a Symbol Pilgrimage to bind your first relic";
-    const empty = document.createElement("div");
-    empty.className = "bindle-empty";
-    empty.textContent = "Your Bindle is empty — tap Stop 1 above or walk to the glowing shrine on the road!";
-    strip.appendChild(empty);
+    bindleStrip.innerHTML = `<span class="bindle-empty">Empty — tap glowing tarot objects above!</span>`;
+  } else {
+    const reqId = state.activeBoss
+      ? CARDS_BY_ID[state.activeBoss.cardId]?.phases[state.activeBoss.phaseIndex]?.symbolId
+      : null;
+    bindleStrip.innerHTML = state.bindle.map((sid) => {
+      const sym = SYMBOLS_BY_ID[sid];
+      const pulse = state.activeBoss && sid === reqId ? " pulse" : "";
+      return `<button class="relic-chip${pulse}" data-relic-id="${sid}">❖ ${sym.name}</button>`;
+    }).join("");
+  }
+
+  // Minor Arcana 3-Slot Spell Hand
+  const spellStrip = document.getElementById("spell-strip");
+  spellStrip.innerHTML = state.spellHand.map((spId) => {
+    const sp = SPELLS_BY_ID[spId];
+    if (!sp) return "";
+    const orient = getSpellOrientation(state, spId);
+    const face = getSpellFace(spId, orient);
+    return `
+      <div class="spell-card" data-spell-id="${spId}" data-orientation="${orient}" role="button" tabindex="0">
+        <div class="spell-top">
+          <span class="spell-glyph">${sp.glyph}</span>
+          <button class="flip-btn" data-flip-id="${spId}" title="Flip Upright / Reversed">↻</button>
+        </div>
+        <div class="spell-title">${sp.name.replace("Ace of ", "")}</div>
+        <div class="spell-orient">${orient === "reversed" ? "REV · " : ""}${face.effectLabel}</div>
+      </div>
+    `;
+  }).join("");
+}
+
+function renderCodex() {
+  const list = document.getElementById("codex-list");
+  list.innerHTML = SYMBOLS.map((sym) => {
+    const earned = state.bindle.includes(sym.id);
+    const prog = Math.min(sym.stops.length, state.pilgrimageProgress[sym.id] || 0);
+    const nextStop = earned ? null : (sym.stops[prog] || sym.stops[0]);
+    const targetCardId = nextStop
+      ? (nextStop.cardIndex === 0 ? "fool" : MAJOR_ARCANA.find((c) => c.cardIndex === nextStop.cardIndex)?.id || "magician")
+      : "fool";
+    return `
+      <button class="codex-item ${earned ? "earned" : ""}" data-jump-card="${targetCardId}">
+        <strong>${earned ? "✓ " : "❖ "}${sym.name}</strong>
+        <span>${earned ? "In Bindle" : `${prog}/${sym.stops.length} · Next: ${nextStop?.numeral} ${nextStop?.cardName}`}</span>
+      </button>
+    `;
+  }).join("");
+}
+
+// Canvas Pointer & Click Interactions
+function getCanvasCoords(ev) {
+  const rect = canvas.getBoundingClientRect();
+  return { x: ev.clientX - rect.left, y: ev.clientY - rect.top, rect };
+}
+
+canvas.addEventListener("pointermove", (ev) => {
+  const { x, y, rect } = getCanvasCoords(ev);
+  renderer.setPointer(x / rect.width, y / rect.height);
+  renderer.updateHover(x, y);
+});
+
+canvas.addEventListener("click", (ev) => {
+  const { x, y, rect } = getCanvasCoords(ev);
+  const hit = renderer.hitTest(x, y);
+
+  if (state.viewMode === "world") {
+    if (hit && hit.kind === "landmark" && hit.cardId) {
+      enterScene(hit.cardId);
+    }
     return;
   }
 
-  hint.textContent = state.activeBoss
-    ? "Tap the harmonizing Bindle relic to meet the Archetype's phase!"
-    : `${state.bindle.length}/18 relics bound · tap any relic to view its deck recurrence`;
+  // Inside a Card Scene:
+  if (hit && hit.kind === "object") {
+    const cardId = state.currentSceneCardId || "fool";
+    const res = collectSceneSymbol(state, cardId, hit.symbolId);
+    if (res.ok) {
+      const bindleRect = document.getElementById("bindle-strip").getBoundingClientRect();
+      const endX = bindleRect.left + Math.min(80, bindleRect.width * 0.35) - rect.left;
+      const endY = bindleRect.top + bindleRect.height * 0.5 - rect.top;
 
-  // Order Bindle items strictly by descending recurrence
-  const sorted = [...state.bindle].sort((a, b) => SYMBOLS_BY_ID[b].recurrence - SYMBOLS_BY_ID[a].recurrence);
-  sorted.forEach((symId) => {
-    const sym = SYMBOLS_BY_ID[symId];
-    const btn = document.createElement("button");
-    btn.type = "button";
-    const highlighted = state.activeBoss && state.activeBoss.revealedSymbolId === symId;
-    btn.className = "relic-btn" + (highlighted ? " highlighted" : "");
-    btn.dataset.symbolId = symId;
-    btn.innerHTML = `<span class="relic-dot" style="background:${sym.color}"></span><span>${sym.name}</span><span class="relic-rec">${sym.recurrence}/22</span>`;
-    btn.addEventListener("click", () => {
-      if (state.activeBoss) {
-        const res = applySymbolToBoss(state, symId);
-        if (res.matched) {
-          audio.play(res.forged ? [392, 493.88, 587.33, 783.99] : [440, 554.37], state.muted);
-          renderer.spawnBurst(0.5, 0.54, sym.color, res.forged ? 46 : 24);
-          if (res.forged) showForgedModal(res.card, res.columnStatus);
-        } else {
-          audio.play([220, 196], state.muted);
-        }
-        save();
-        renderHUD();
+      if (res.alreadyEarned) {
+        renderer.spawnBurst(hit.x, hit.y, "#52e0c6", 12);
+        renderer.spawnFloatingLabel(hit.x, hit.y - 18, `✓ ${res.symbol.name}`, "#8af0e4");
+        audio.play([523.25], state.muted);
+      } else if (res.alreadySpottedHere) {
+        renderer.spawnBurst(hit.x, hit.y, "#52e0c6", 14);
+        const nxt = res.nextStop ? `Next: ${res.nextStop.numeral} ${res.nextStop.cardName}` : "Collected";
+        renderer.spawnFloatingLabel(hit.x, hit.y - 18, nxt, "#7ae7ff");
+        audio.play([440, 523.25], state.muted);
       } else {
-        state.lastEvent = `${sym.name} (${sym.recurrence}/22 Major Arcana): ${sym.actionSummary}`;
-        renderHUD();
+        renderer.spawnBurst(hit.x, hit.y, res.symbol.color, 28);
+        renderer.spawnFlyingRelic(hit.x, hit.y, endX, endY, hit.symbolId, res.symbol.color);
+        if (res.finished) {
+          renderer.spawnFloatingLabel(hit.x, hit.y - 22, `+ Bindle: ${res.symbol.name}!`, "#ffe896");
+          audio.play([523.25, 659.25, 783.99, 1046.5], state.muted);
+        } else {
+          renderer.spawnFloatingLabel(hit.x, hit.y - 22, `${res.symbol.name} (${res.progress}/${res.totalStops})`, "#ffe896");
+          audio.play([440, 554.37, 659.25], state.muted);
+        }
+        if (state.onboardingStep === 0) state.onboardingStep = 1;
       }
-    });
-    strip.appendChild(btn);
-  });
-}
-
-let pendingCast = null;
-
-function showSpellCallout(callout) {
-  const el = document.getElementById("spell-callout");
-  if (!el || !callout) return;
-  el.textContent = callout.text;
-  el.classList.toggle("reversed", callout.orientation === "reversed");
-  el.classList.remove("hidden");
-  el.classList.remove("pop");
-  void el.offsetWidth;
-  el.classList.add("pop");
-  clearTimeout(showSpellCallout._t);
-  showSpellCallout._t = setTimeout(() => el.classList.add("hidden"), 3200);
-}
-
-function doFlip(spellId) {
-  const res = flipSpell(state, spellId);
-  if (!res.ok) return;
-  audio.play(res.orientation === "reversed" ? [349.23, 261.63] : [392, 523.25], state.muted);
-  save();
-  renderHUD();
-}
-
-function doCast(spellId) {
-  const res = castMinorSpell(state, spellId);
-  if (!res.ok) return;
-  const sp = SPELLS_BY_ID[spellId];
-  audio.play(res.orientation === "reversed" ? [311.13, 233.08, 196] : [523.25, 659.25, 783.99], state.muted);
-  renderer.spawnSpellTrail(res.orientation === "reversed" ? "#c4513f" : sp.color);
-  showSpellCallout(res.callout);
-  if (res.bossResult?.forged) {
-    showForgedModal(res.bossResult.card, res.bossResult.columnStatus);
-  }
-  if (res.visitResult?.ok) {
-    renderer.spawnBurst(state.foolX, 0.7, sp.color, 22);
-  }
-  save();
-  renderHUD();
-}
-
-function renderSpellStrip() {
-  const strip = document.getElementById("spell-strip");
-  strip.innerHTML = "";
-  state.spellHand.forEach((spellId) => {
-    const sp = SPELLS_BY_ID[spellId];
-    if (!sp) return;
-    const orientation = getSpellOrientation(state, spellId);
-    const face = getSpellFace(spellId, orientation);
-    const reversed = orientation === "reversed";
-
-    const slot = document.createElement("div");
-    slot.className = "spell-slot" + (reversed ? " reversed" : " upright");
-    slot.dataset.spellId = sp.id;
-
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "spell-card " + orientation + (state.focusedSpellId === spellId ? " focused" : "");
-    btn.dataset.spellId = sp.id;
-    btn.dataset.orientation = orientation;
-    btn.title = `${sp.name} — ${reversed ? "REVERSED" : "UPRIGHT"} ${face.kind}: ${face.meaning} (Right-click or double-tap to flip)`;
-    btn.style.borderColor = reversed ? "#c4513f" : sp.color;
-    btn.innerHTML = `
-      <span class="spell-glyph" aria-hidden="true">${sp.glyph || "✦"}</span>
-      <span class="spell-copy">
-        <span class="spell-orient">${reversed ? "REVERSED · " : "UPRIGHT · "}${face.kind}</span>
-        <span class="spell-name">${sp.name}</span>
-        <span class="spell-eff">${face.effectLabel}</span>
-      </span>`;
-
-    btn.addEventListener("focus", () => { state.focusedSpellId = spellId; });
-    btn.addEventListener("pointerenter", () => { state.focusedSpellId = spellId; });
-    btn.addEventListener("click", (e) => {
-      // Double-tap flips instead of casting: wait briefly to see if a second tap arrives.
-      state.focusedSpellId = spellId;
-      if (pendingCast && pendingCast.id === spellId) {
-        clearTimeout(pendingCast.timer);
-        pendingCast = null;
-        doFlip(spellId);
-        return;
-      }
-      if (pendingCast) {
-        clearTimeout(pendingCast.timer);
-        const prev = pendingCast.id;
-        pendingCast = null;
-        doCast(prev);
-      }
-      const timer = setTimeout(() => {
-        pendingCast = null;
-        doCast(spellId);
-      }, 260);
-      pendingCast = { id: spellId, timer };
-    });
-    btn.addEventListener("dblclick", (e) => {
-      e.preventDefault();
-    });
-    btn.addEventListener("contextmenu", (e) => {
-      e.preventDefault();
-      doFlip(spellId);
-    });
-
-    const flip = document.createElement("button");
-    flip.type = "button";
-    flip.className = "spell-flip";
-    flip.dataset.flipId = sp.id;
-    flip.setAttribute("aria-label", `Flip ${sp.name}`);
-    flip.title = "Flip 180° between Upright and Reversed (F)";
-    flip.textContent = "↻ FLIP";
-    flip.addEventListener("click", (e) => {
-      e.stopPropagation();
-      doFlip(spellId);
-    });
-
-    slot.appendChild(btn);
-    slot.appendChild(flip);
-    strip.appendChild(slot);
-  });
-}
-
-function triggerPilgrimageStop() {
-  const sym = SYMBOLS_BY_ID[state.activeSymbolId];
-  const res = visitCurrentPilgrimageStop(state, sym.id);
-  if (res.ok) {
-    renderer.spawnBurst(res.stop.spotX, 0.72, sym.color, res.finished ? 42 : 22);
-    audio.play(res.finished ? [392, 493.88, 659.25, 783.99] : [330, 440], state.muted);
-    save();
-    renderHUD();
-  }
-}
-
-// Organic Stacked-Elevation World Atlas (SVG — NOT a sterile grid!)
-function renderAtlasModal() {
-  const svg = document.getElementById("atlas-svg");
-  const activeCol = state.octaveSightCol;
-  const W = 1000;
-  const H = 540;
-
-  let out = `
-    <defs>
-      <linearGradient id="skyTier" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="#0d1b33" />
-        <stop offset="35%" stop-color="#192e4d" />
-        <stop offset="68%" stop-color="#213c4b" />
-        <stop offset="100%" stop-color="#2e4033" />
-      </linearGradient>
-    </defs>
-    <rect width="${W}" height="${H}" fill="url(#skyTier)" rx="10" />
-    <!-- Organic Elevation Horizon Bands -->
-    <path d="M0 175 Q260 140 520 170 T1000 160 L1000 185 Q750 205 500 180 T0 190 Z" fill="rgba(245,210,118,0.08)" />
-    <path d="M0 355 Q240 320 510 352 T1000 342 L1000 368 Q760 388 490 364 T0 374 Z" fill="rgba(59,196,201,0.08)" />
-    <text x="18" y="26" fill="#f5d276" font-size="13" font-weight="bold" font-family="Georgia, serif">OCTAVE III · COSMIC SKY-SANCTUM (XV–XXI)</text>
-    <text x="18" y="206" fill="#9be4df" font-size="13" font-weight="bold" font-family="Georgia, serif">OCTAVE II · TWILIGHT RIDGE (VIII–XIV)</text>
-    <text x="18" y="388" fill="#f3ead8" font-size="13" font-weight="bold" font-family="Georgia, serif">OCTAVE I · VALLEY FLOOR (I–VII)</text>
-  `;
-
-  // Draw winding meandering roads along each elevation tier
-  for (const act of POLLACK_ACTS) {
-    const pts = act.cardIds.map((id) => {
-      const c = ATLAS_COORDS[id];
-      return `${Math.round(c.x * W)},${Math.round(c.y * H)}`;
-    });
-    out += `<polyline points="${pts.join(" ")}" fill="none" stroke="rgba(243,234,216,0.22)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />`;
-  }
-
-  // Draw the 7 Vertical Column Light-Threads connecting Octave I -> II -> III
-  for (const colObj of POLLACK_COLUMNS) {
-    const sight = getColumnSightline(state, colObj.col);
-    const dimmed = activeCol !== null && activeCol !== colObj.col;
-    const opacity = dimmed ? 0.14 : activeCol === colObj.col ? 1 : 0.65;
-    const c1 = ATLAS_COORDS[colObj.cardIds[0]];
-    const c2 = ATLAS_COORDS[colObj.cardIds[1]];
-    const c3 = ATLAS_COORDS[colObj.cardIds[2]];
-    out += `
-      <path d="M ${c1.x * W} ${c1.y * H} Q ${c2.x * W - 12} ${c2.y * H} ${c2.x * W} ${c2.y * H} T ${c3.x * W} ${c3.y * H}"
-        fill="none" stroke="${colObj.hue}" stroke-width="${activeCol === colObj.col ? 4.5 : sight.pillarLit ? 3 : 1.8}"
-        stroke-dasharray="${sight.pillarComplete ? "" : "6 5"}" opacity="${opacity}" />
-    `;
-  }
-
-  // Draw all 21 organic Major Arcana landmarks
-  for (const card of MAJOR_ARCANA) {
-    const c = ATLAS_COORDS[card.id];
-    const x = Math.round(c.x * W);
-    const y = Math.round(c.y * H);
-    const gate = getCardGateStatus(state, card.id);
-    const dimmed = activeCol !== null && activeCol !== card.col;
-    const opacity = dimmed ? 0.18 : 1;
-    const fill = gate.forged ? "#d9a53b" : gate.unlocked ? "#1d4b52" : "#152338";
-    const stroke = gate.forged ? "#fff2c6" : gate.unlocked ? "#52e0c8" : "#d9a53b";
-
-    out += `
-      <g class="atlas-node" data-card-id="${card.id}" data-col="${card.col}" opacity="${opacity}" style="cursor:pointer">
-        ${gate.unlocked && !gate.forged ? `<circle cx="${x}" cy="${y}" r="28" fill="rgba(82,224,200,0.22)" />` : ""}
-        <circle cx="${x}" cy="${y}" r="21" fill="${fill}" stroke="${stroke}" stroke-width="${gate.unlocked ? 3 : 1.8}" />
-        <text x="${x}" y="${y + 5}" text-anchor="middle" fill="${gate.forged ? "#161310" : "#f3ead8"}" font-size="13" font-weight="bold" font-family="Georgia, serif">${card.numeral}</text>
-        <text x="${x}" y="${y + 34}" text-anchor="middle" fill="#f3ead8" font-size="11" font-weight="600" font-family="system-ui, sans-serif">${card.name}</text>
-        <text x="${x}" y="${y + 47}" text-anchor="middle" fill="${gate.forged ? "#f5d276" : gate.unlocked ? "#7bf5e8" : "#c7b8a1"}" font-size="10" font-family="system-ui, sans-serif">${gate.forged ? "FORGED ★" : `${gate.collectedCount}/${gate.requiredCount}`}</text>
-      </g>
-    `;
-  }
-
-  svg.innerHTML = out;
-
-  svg.querySelectorAll(".atlas-node").forEach((node) => {
-    node.addEventListener("click", () => {
-      const cardId = node.dataset.cardId;
-      travelToCardLandmark(state, cardId);
       save();
-      document.getElementById("atlas-modal").classList.add("hidden");
-      renderHUD();
-    });
-  });
-
-  // Column Echo footer
-  const echoCol = activeCol || CARDS_BY_ID[state.focusedCardId]?.col || 1;
-  const sight = getColumnSightline(state, echoCol);
-  document.getElementById("atlas-column-echo").innerHTML =
-    `<strong>Column ${sight.col} — ${sight.name} (${sight.forgedCount}/3 Octaves Forged):</strong> ${sight.octaveArc} · <em>${sight.echo}</em>`;
-}
-
-function renderCodexModal() {
-  const list = document.getElementById("codex-list");
-  list.innerHTML = "";
-  SYMBOLS.forEach((sym) => {
-    const earned = state.bindle.includes(sym.id);
-    const p = getPilgrimageStatus(state, sym.id);
-    const card = document.createElement("div");
-    card.className = "codex-card" + (earned ? " earned" : "");
-    card.innerHTML = `
-      <div class="codex-card-head">
-        <strong><span class="relic-dot" style="display:inline-block;background:${sym.color};margin-right:6px;"></span>${sym.name}</strong>
-        <span class="rec-badge">${sym.recurrence}/22</span>
-      </div>
-      <p>${earned ? sym.actionSummary : `Pilgrimage (${p.completedStops}/${p.totalStops} stops): ${sym.stops.map((s) => s.numeral + " " + s.cardName).join(" → ")}`}</p>
-      <div class="codex-cards-list">${earned ? "Shared by: " + sym.cards.join(", ") : "Discover what this symbol does by completing its pilgrimage."}</div>
-    `;
-    if (!earned) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "mini-vellum-btn";
-      btn.style.marginTop = "4px";
-      btn.textContent = state.activeSymbolId === sym.id ? "Active Pilgrimage" : "Track Pilgrimage";
-      btn.addEventListener("click", () => {
-        selectPilgrimage(state, sym.id);
-        save();
-        document.getElementById("codex-modal").classList.add("hidden");
-        renderHUD();
-      });
-      card.appendChild(btn);
+      renderUI();
     }
-    list.appendChild(card);
-  });
-}
-
-// Canvas click/tap: walk The Fool & interact with nearby pilgrimage stop
-canvas.addEventListener("pointerdown", (e) => {
-  if (state.activeBoss) return;
-  const rect = canvas.getBoundingClientRect();
-  const nx = Math.max(0.08, Math.min(0.92, (e.clientX - rect.left) / rect.width));
-  state.foolX = nx;
-
-  const sym = SYMBOLS_BY_ID[state.activeSymbolId];
-  const p = getPilgrimageStatus(state, sym.id);
-  if (p && p.currentStop && Math.abs(nx - p.currentStop.spotX) < 0.09) {
-    triggerPilgrimageStop();
+    return;
   }
+
+  if (hit && hit.kind === "action" && hit.action === "open-world") {
+    openRadialWorld();
+    return;
+  }
+
+  if (hit && hit.kind === "landmark" && hit.cardId) {
+    enterScene(hit.cardId);
+    return;
+  }
+
+  // Otherwise walk The Fool horizontally to shift the 3-level column parallax!
+  renderer.walkFoolTo(x / rect.width);
 });
 
-// Wire top & modal buttons
-document.querySelectorAll(".octave-btn").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    travelToAct(state, Number(btn.dataset.act));
-    save();
-    renderHUD();
-  });
+// Top HUD buttons
+document.getElementById("btn-toggle-view").addEventListener("click", () => {
+  if (state.viewMode === "world") {
+    enterScene(state.currentSceneCardId || "fool");
+  } else {
+    openRadialWorld();
+  }
 });
 
 document.getElementById("btn-sight").addEventListener("click", () => {
-  const col = CARDS_BY_ID[state.focusedCardId]?.col || 1;
+  const meta = getCardMeta(state.currentSceneCardId);
+  const col = meta && meta.col ? meta.col : (CARDS_BY_ID[state.focusedCardId]?.col || 1);
   toggleOctaveSight(state, col);
-  renderHUD();
-});
-
-document.getElementById("btn-atlas").addEventListener("click", () => {
-  renderAtlasModal();
-  document.getElementById("atlas-modal").classList.remove("hidden");
-});
-
-document.getElementById("btn-atlas-clear-sight").addEventListener("click", () => {
-  toggleOctaveSight(state, null);
-  renderAtlasModal();
-  renderHUD();
-});
-
-document.getElementById("btn-close-atlas").addEventListener("click", () => {
-  document.getElementById("atlas-modal").classList.add("hidden");
+  audio.play([493.88, 659.25], state.muted);
+  save();
+  renderUI();
 });
 
 document.getElementById("btn-codex").addEventListener("click", () => {
-  renderCodexModal();
+  renderCodex();
   document.getElementById("codex-modal").classList.remove("hidden");
 });
-
-document.getElementById("btn-switch-pilgrimage").addEventListener("click", () => {
-  renderCodexModal();
-  document.getElementById("codex-modal").classList.remove("hidden");
-});
-
 document.getElementById("btn-close-codex").addEventListener("click", () => {
   document.getElementById("codex-modal").classList.add("hidden");
 });
-
-document.getElementById("btn-close-forged").addEventListener("click", () => {
-  document.getElementById("forged-modal").classList.add("hidden");
-  renderHUD();
-});
-
-document.getElementById("btn-enter-boss").addEventListener("click", () => {
-  const res = enterBossGate(state, state.focusedCardId);
-  audio.play(res.ok ? [293.66, 440, 587.33] : [196, 174.61], state.muted);
-  save();
-  renderHUD();
-});
-
-document.getElementById("btn-leave-boss").addEventListener("click", () => {
-  state.activeBoss = null;
-  state.lastEvent = "Stepped back onto the open road. Your Bindle and spells remain ready.";
-  renderHUD();
-});
-
-document.getElementById("btn-next-landmark").addEventListener("click", () => {
-  const act = POLLACK_ACTS[state.activeAct - 1];
-  const idx = act.cardIds.indexOf(state.focusedCardId);
-  const nextId = act.cardIds[(idx + 1) % act.cardIds.length];
-  travelToCardLandmark(state, nextId);
-  save();
-  renderHUD();
+document.getElementById("codex-list").addEventListener("click", (ev) => {
+  const btn = ev.target.closest("[data-jump-card]");
+  if (!btn) return;
+  document.getElementById("codex-modal").classList.add("hidden");
+  enterScene(btn.dataset.jumpCard);
 });
 
 document.getElementById("btn-mute").addEventListener("click", () => {
   state.muted = !state.muted;
   save();
-  renderHUD();
+  renderUI();
 });
 
-// Keyboard navigation (WASD / Arrows + E/Space + O/M/B)
-const keys = new Set();
-window.addEventListener("keydown", (e) => {
-  if (e.key === "f" || e.key === "F") {
-    const id = state.focusedSpellId && state.spellHand.includes(state.focusedSpellId)
-      ? state.focusedSpellId
-      : state.spellHand[0];
-    if (id) doFlip(id);
-    return;
+// Boss Gate & Boss Combat
+document.getElementById("btn-enter-boss").addEventListener("click", () => {
+  const cardId = state.currentSceneCardId;
+  const res = enterBossGate(state, cardId);
+  if (res.ok) {
+    audio.play([261.63, 329.63, 392, 523.25], state.muted);
+    save();
+    renderUI();
   }
-  if (e.key === "o" || e.key === "O") {
-    const col = CARDS_BY_ID[state.focusedCardId]?.col || 1;
-    toggleOctaveSight(state, col);
-    renderHUD();
-    return;
-  }
-  if (e.key === "m" || e.key === "M") {
-    renderAtlasModal();
-    document.getElementById("atlas-modal").classList.toggle("hidden");
-    return;
-  }
-  if (e.key === "b" || e.key === "B") {
-    renderCodexModal();
-    document.getElementById("codex-modal").classList.toggle("hidden");
-    return;
-  }
-  if ((e.key === "e" || e.key === "E" || e.key === " ") && !state.activeBoss) {
-    e.preventDefault();
-    triggerPilgrimageStop();
-    return;
-  }
-  keys.add(e.key.toLowerCase());
 });
-window.addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase()));
 
-// Main animation loop
-let lastTs = performance.now();
-function loop(ts) {
-  const dt = Math.min(0.05, (ts - lastTs) / 1000);
-  lastTs = ts;
+document.getElementById("btn-leave-boss").addEventListener("click", () => {
+  state.activeBoss = null;
+  save();
+  renderUI();
+});
 
-  if (!state.activeBoss) {
-    let dir = 0;
-    if (keys.has("arrowleft") || keys.has("a")) dir -= 1;
-    if (keys.has("arrowright") || keys.has("d")) dir += 1;
-    if (dir !== 0) {
-      state.foolX = Math.max(0.08, Math.min(0.92, state.foolX + dir * dt * 0.34));
+document.getElementById("bindle-strip").addEventListener("click", (ev) => {
+  const btn = ev.target.closest("[data-relic-id]");
+  if (!btn) return;
+  const sid = btn.dataset.relicId;
+  if (state.activeBoss) {
+    const res = applySymbolToBoss(state, sid);
+    if (res.ok) {
+      if (res.matched) {
+        audio.play([523.25, 659.25, 783.99], state.muted);
+        renderer.spawnBurst(canvas.clientWidth * 0.5, canvas.clientHeight * 0.44, "#ffe896", 32);
+        if (res.forgedCard) {
+          document.getElementById("forged-numeral").textContent = res.forgedCard.numeral;
+          document.getElementById("forged-name").textContent = `${res.forgedCard.numeral} ${res.forgedCard.name} Forged!`;
+          document.getElementById("forged-meaning").textContent = res.forgedCard.unifiedMeaning;
+          document.getElementById("forged-modal").classList.remove("hidden");
+        }
+      } else {
+        audio.play([220, 185], state.muted);
+        showCallout(res.damaged ? "Wrong Relic! -1 Spirit" : "Counter-wave blocked!", true);
+      }
+      save();
+      renderUI();
     }
+  } else {
+    showCallout(`❖ ${SYMBOLS_BY_ID[sid]?.name} — Ready in Bindle`, false);
   }
+});
 
+document.getElementById("btn-close-forged").addEventListener("click", () => {
+  document.getElementById("forged-modal").classList.add("hidden");
+});
+
+// Minor Arcana Spell Hand: Flip (↻) & Cast
+document.getElementById("spell-strip").addEventListener("click", (ev) => {
+  const flipBtn = ev.target.closest("[data-flip-id]");
+  if (flipBtn) {
+    ev.stopPropagation();
+    const res = flipSpell(state, flipBtn.dataset.flipId);
+    if (res.ok) {
+      audio.play(res.orientation === "reversed" ? [349.23, 261.63] : [392, 523.25], state.muted);
+      save();
+      renderUI();
+    }
+    return;
+  }
+  const cardEl = ev.target.closest(".spell-card");
+  if (!cardEl) return;
+  const spId = cardEl.dataset.spellId;
+  const res = castMinorSpell(state, spId);
+  if (res.ok) {
+    const rev = res.orientation === "reversed";
+    audio.play(rev ? [311.13, 233.08, 196] : [440, 554.37, 659.25], state.muted);
+    renderer.spawnBurst(canvas.clientWidth * 0.5, canvas.clientHeight * 0.45, rev ? "#e85858" : "#ffe896", 24);
+    showCallout(res.callout?.text || spId, rev);
+    save();
+    renderUI();
+  }
+});
+
+// Keyboard shortcuts (A/D / Arrows walk Fool & shift parallax, M = World, O = Sight, B = Bindle)
+window.addEventListener("keydown", (ev) => {
+  if (ev.key === "ArrowLeft" || ev.key === "a" || ev.key === "A") renderer.walkFoolTo(renderer.targetFoolNormX - 0.14);
+  if (ev.key === "ArrowRight" || ev.key === "d" || ev.key === "D") renderer.walkFoolTo(renderer.targetFoolNormX + 0.14);
+  if (ev.key === "m" || ev.key === "M") document.getElementById("btn-toggle-view").click();
+  if (ev.key === "o" || ev.key === "O") document.getElementById("btn-sight").click();
+  if (ev.key === "b" || ev.key === "B") document.getElementById("btn-codex").click();
+});
+
+// Main 60fps loop
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
   renderer.render(state, dt);
   requestAnimationFrame(loop);
 }
 
-renderHUD();
+renderUI();
 requestAnimationFrame(loop);

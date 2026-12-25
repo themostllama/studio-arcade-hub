@@ -1,35 +1,29 @@
-import {
-  POLLACK_ACTS,
-  POLLACK_COLUMNS,
-  SYMBOLS_BY_ID,
-  CARDS_BY_ID,
-} from "./shared/data.mjs";
-import {
-  getPilgrimageStatus,
-  getCardGateStatus,
-  getColumnSightline,
-} from "./shared/engine.mjs";
+import { POLLACK_COLUMNS, MAJOR_ARCANA, SYMBOLS_BY_ID, CARDS_BY_ID } from "./shared/data.mjs";
+import { RADIAL_COORDS, getCardSceneSymbols, isSymbolSpottedOnCard, getCardGateStatus, getColumnPerspective } from "./shared/engine.mjs";
+import { drawCardScene, drawMiniLandmark, drawPhysicalObject, getSceneObjectPlacements, roundRect } from "./scenes.js";
 
 export class WorldRenderer {
   constructor(canvas) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
-    this.backdrops = {};
+    this.t = 0;
     this.particles = [];
-    this.trails = [];
-    this.time = 0;
-    this.foolVisualX = 0.16;
+    this.flyingRelics = [];
+    this.floatingLabels = [];
+    this.hitObjects = [];
+    this.hitLandmarks = [];
+    this.hoveredObjectId = null;
+    this.hoveredCardId = null;
+
+    // Live parallax & Fool movement
+    this.foolNormX = 0.24;
+    this.targetFoolNormX = 0.24;
     this.facing = 1;
     this.walkBob = 0;
-    this.loadBackdrops();
-  }
-
-  loadBackdrops() {
-    for (const act of POLLACK_ACTS) {
-      const img = new Image();
-      img.src = act.backdrop;
-      this.backdrops[act.id] = img;
-    }
+    this.pointerParallaxX = 0;
+    this.pointerParallaxY = 0;
+    this.smoothParallaxX = 0;
+    this.smoothParallaxY = 0;
   }
 
   resize() {
@@ -44,461 +38,456 @@ export class WorldRenderer {
     return { w, h };
   }
 
-  spawnBurst(nx, ny, color = "#f5d276", count = 26) {
+  setPointer(nx, ny) {
+    this.pointerParallaxX = Math.max(-1, Math.min(1, (nx - 0.5) * 2));
+    this.pointerParallaxY = Math.max(-1, Math.min(1, (ny - 0.5) * 2));
+  }
+
+  walkFoolTo(normX) {
+    this.targetFoolNormX = Math.max(0.12, Math.min(0.88, normX));
+  }
+
+  spawnBurst(x, y, color = "#f5d276", count = 24) {
     for (let i = 0; i < count; i++) {
       const a = (Math.PI * 2 * i) / count + Math.random() * 0.4;
-      const spd = 45 + Math.random() * 140;
+      const spd = 45 + Math.random() * 145;
       this.particles.push({
-        nx,
-        ny,
+        x, y,
         vx: Math.cos(a) * spd,
-        vy: Math.sin(a) * spd - 25,
-        r: 2 + Math.random() * 4.5,
-        color: i % 3 === 0 ? "#3bc4c9" : i % 3 === 1 ? color : "#f3ead8",
+        vy: Math.sin(a) * spd - 30,
+        r: 2 + Math.random() * 4,
+        color: i % 3 === 0 ? "#52d1c6" : (i % 3 === 1 ? color : "#fff4cc"),
         life: 1,
-        decay: 0.7 + Math.random() * 0.6,
+        decay: 0.75 + Math.random() * 0.65,
       });
     }
   }
 
-  spawnSpellTrail(color) {
-    this.trails.push({
+  spawnFlyingRelic(startX, startY, endX, endY, symbolId, color = "#f4c852") {
+    this.flyingRelics.push({
+      startX, startY, endX, endY,
+      symbolId, color,
       t: 0,
-      color,
+      duration: 0.78,
     });
   }
 
-  drawBackdrop(ctx, w, h, actId) {
-    const img = this.backdrops[actId];
-    if (img && img.complete && img.naturalWidth > 0) {
-      const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
-      const dw = img.naturalWidth * scale;
-      const dh = img.naturalHeight * scale;
-      const dx = (w - dw) * 0.5;
-      const dy = (h - dh) * 0.5;
-      ctx.drawImage(img, dx, dy, dw, dh);
+  spawnFloatingLabel(x, y, text, color = "#ffe896") {
+    this.floatingLabels.push({
+      x, y, text, color, life: 1.0,
+    });
+  }
+
+  hitTest(x, y) {
+    // Physical objects in scene have highest priority
+    for (let i = this.hitObjects.length - 1; i >= 0; i--) {
+      const o = this.hitObjects[i];
+      if (Math.hypot(x - o.x, y - o.y) <= o.r + 10) {
+        return { kind: "object", ...o };
+      }
+    }
+    // Then landmarks / signposts
+    for (let i = this.hitLandmarks.length - 1; i >= 0; i--) {
+      const l = this.hitLandmarks[i];
+      if (Math.hypot(x - l.x, y - l.y) <= l.r + 8) {
+        return { kind: l.action ? "action" : "landmark", ...l };
+      }
+    }
+    return null;
+  }
+
+  updateHover(x, y) {
+    const hit = this.hitTest(x, y);
+    this.hoveredObjectId = hit && hit.kind === "object" ? hit.symbolId : null;
+    this.hoveredCardId = hit && hit.kind === "landmark" ? hit.cardId : null;
+    this.canvas.style.cursor = hit ? "pointer" : "default";
+    return hit;
+  }
+
+  render(state, dt) {
+    this.t += dt;
+    const { w, h } = this.resize();
+    const ctx = this.ctx;
+
+    // Smooth Fool walk & parallax blend (walking Fool shifts parallax + pointer subtly shifts it)
+    const dx = this.targetFoolNormX - this.foolNormX;
+    if (Math.abs(dx) > 0.003) {
+      const step = Math.sign(dx) * Math.min(Math.abs(dx), dt * 0.55);
+      this.foolNormX += step;
+      this.facing = Math.sign(dx);
+      this.walkBob += dt * 11;
     } else {
-      const g = ctx.createLinearGradient(0, 0, 0, h);
-      g.addColorStop(0, "#16263d");
-      g.addColorStop(1, "#2a3c4d");
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, w, h);
-    }
-    // Warm illuminated vignette so UI and characters pop crisply
-    const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.25, w * 0.5, h * 0.5, Math.max(w, h) * 0.75);
-    vig.addColorStop(0, "rgba(10, 18, 30, 0.04)");
-    vig.addColorStop(1, "rgba(10, 16, 28, 0.52)");
-    ctx.fillStyle = vig;
-    ctx.fillRect(0, 0, w, h);
-  }
-
-  // Draws natural foreground -> mid-distance -> far-horizon sightline for the focused Vertical Column
-  drawHorizonSightline(ctx, w, h, state) {
-    const focusedCard = CARDS_BY_ID[state.focusedCardId];
-    const col = state.octaveSightCol || (focusedCard ? focusedCard.col : 1);
-    const sight = getColumnSightline(state, col);
-    if (!sight) return;
-
-    const spotlight = state.octaveSightCol !== null;
-    if (spotlight) {
-      // Softly veil the rest of the world in translucent visionary mist
-      ctx.save();
-      ctx.fillStyle = "rgba(12, 20, 36, 0.62)";
-      ctx.fillRect(0, 0, w, h);
-      ctx.restore();
-    }
-
-    // Receding horizon trajectory: Foreground (Octave I) -> Mid-Distance (Octave II) -> Far Horizon (Octave III)
-    const baseX = w * (0.28 + ((col - 1) / 6) * 0.44);
-    const pts = [
-      { x: baseX - 95, y: h * 0.64, r: spotlight ? 34 : 18, label: "Foreground · Octave I" },
-      { x: baseX,      y: h * 0.46, r: spotlight ? 30 : 15, label: "Mid-Distance · Octave II" },
-      { x: baseX + 90, y: h * 0.30, r: spotlight ? 26 : 12, label: "Far Horizon · Octave III" },
-    ];
-
-    ctx.save();
-    // Luminous psychedelic filament connecting the 3 octaves along the receding horizon
-    const grad = ctx.createLinearGradient(pts[0].x, pts[0].y, pts[2].x, pts[2].y);
-    grad.addColorStop(0, "rgba(245, 210, 118, " + (spotlight ? "0.95" : "0.42") + ")");
-    grad.addColorStop(0.5, "rgba(59, 196, 201, " + (spotlight ? "0.95" : "0.42") + ")");
-    grad.addColorStop(1, "rgba(224, 109, 136, " + (spotlight ? "0.95" : "0.42") + ")");
-
-    ctx.strokeStyle = grad;
-    ctx.lineWidth = spotlight ? 4 : 2;
-    ctx.setLineDash([8, 6]);
-    ctx.lineDashOffset = -this.time * 28;
-    ctx.beginPath();
-    ctx.moveTo(pts[0].x, pts[0].y);
-    ctx.quadraticCurveTo(pts[1].x - 24, pts[1].y + 18, pts[1].x, pts[1].y);
-    ctx.quadraticCurveTo(pts[1].x + 28, pts[1].y - 24, pts[2].x, pts[2].y);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    // Draw the 3 aligned horizon landmarks for JUST this column
-    sight.cards.forEach((card, i) => {
-      const p = pts[i];
-      const isCurrentAct = card.row === state.activeAct;
-      const pulse = 1 + Math.sin(this.time * 3 + i) * 0.08;
-
-      if (spotlight || isCurrentAct) {
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r * 1.45 * pulse, 0, Math.PI * 2);
-        ctx.fillStyle = card.gate.forged
-          ? "rgba(245, 210, 118, 0.24)"
-          : card.gate.unlocked
-            ? "rgba(59, 196, 201, 0.26)"
-            : "rgba(243, 234, 216, 0.14)";
-        ctx.fill();
-      }
-
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-      ctx.fillStyle = card.gate.forged ? "#d9a53b" : "rgba(18, 30, 48, 0.9)";
-      ctx.fill();
-      ctx.lineWidth = isCurrentAct ? 2.5 : 1.5;
-      ctx.strokeStyle = card.gate.unlocked ? "#52e0c8" : "#f5d276";
-      ctx.stroke();
-
-      ctx.fillStyle = card.gate.forged ? "#161310" : "#f3ead8";
-      ctx.font = `bold ${spotlight ? 14 : 11}px Georgia, serif`;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(card.numeral, p.x, p.y);
-
-      if (spotlight) {
-        ctx.font = "bold 12px system-ui, sans-serif";
-        ctx.fillStyle = "#fff4d1";
-        ctx.fillText(`${card.numeral} ${card.name}`, p.x, p.y + p.r + 16);
-        ctx.font = "10px system-ui, sans-serif";
-        ctx.fillStyle = "#9be4df";
-        ctx.fillText(p.label, p.x, p.y + p.r + 30);
-      }
-    });
-
-    if (spotlight) {
-      // Column Octave Evolution banner in the sky
-      const bx = w * 0.5;
-      const by = h * 0.16;
-      ctx.fillStyle = "rgba(14, 24, 40, 0.88)";
-      ctx.strokeStyle = "#d9a53b";
-      ctx.lineWidth = 1.5;
-      const bw = Math.min(540, w - 32);
-      ctx.beginPath();
-      ctx.roundRect(bx - bw / 2, by - 26, bw, 52, 10);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = "#f5d276";
-      ctx.font = "bold 13px Georgia, serif";
-      ctx.textAlign = "center";
-      ctx.fillText(`OCTAVE SIGHT · COLUMN ${sight.col}: ${sight.name.toUpperCase()}`, bx, by - 7);
-      ctx.fillStyle = "#f3ead8";
-      ctx.font = "11px system-ui, sans-serif";
-      ctx.fillText(sight.octaveArc, bx, by + 12);
-    }
-    ctx.restore();
-  }
-
-  drawPilgrimageShrines(ctx, w, h, state) {
-    const sym = SYMBOLS_BY_ID[state.activeSymbolId];
-    if (!sym) return;
-    const status = getPilgrimageStatus(state, sym.id);
-    if (!status) return;
-
-    const act = POLLACK_ACTS[state.activeAct - 1];
-    const roadY = h * (w < 600 ? 0.56 : act.roadY);
-
-    sym.stops.forEach((stop, idx) => {
-      const x = w * stop.spotX;
-      const y = roadY - 22;
-      const done = idx < status.completedStops || status.earned;
-      const isCurrent = !status.earned && idx === status.completedStops;
-      const pulse = 1 + Math.sin(this.time * 4 + idx) * 0.12;
-
-      ctx.save();
-      // Iridescent prism halo
-      if (isCurrent) {
-        const halo = ctx.createRadialGradient(x, y - 16, 4, x, y - 16, 44 * pulse);
-        halo.addColorStop(0, "rgba(245, 210, 118, 0.72)");
-        halo.addColorStop(0.55, "rgba(59, 196, 201, 0.35)");
-        halo.addColorStop(1, "rgba(224, 109, 136, 0)");
-        ctx.fillStyle = halo;
-        ctx.beginPath();
-        ctx.arc(x, y - 16, 44 * pulse, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // Illuminated stone pedestal
-      ctx.fillStyle = done ? "#264d47" : "#1c2c44";
-      ctx.strokeStyle = done ? "#52e0c8" : isCurrent ? "#f5d276" : "rgba(243, 234, 216, 0.55)";
-      ctx.lineWidth = isCurrent ? 2.5 : 1.5;
-      ctx.beginPath();
-      ctx.roundRect(x - 20, y - 34, 40, 44, 10);
-      ctx.fill();
-      ctx.stroke();
-
-      // Card Roman numeral
-      ctx.fillStyle = done ? "#a6fff2" : "#f5d276";
-      ctx.font = "bold 14px Georgia, serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(done ? "✓" : stop.numeral, x, y - 12);
-
-      // Compact floating label
-      ctx.fillStyle = "rgba(12, 20, 34, 0.86)";
-      ctx.beginPath();
-      ctx.roundRect(x - 62, y - 62, 124, 20, 6);
-      ctx.fill();
-      ctx.fillStyle = isCurrent ? "#ffe596" : "#f3ead8";
-      ctx.font = "bold 10px system-ui, sans-serif";
-      ctx.fillText(`${stop.numeral} ${stop.cardName}`, x, y - 52);
-      ctx.restore();
-    });
-  }
-
-  drawFool(ctx, w, h, state, dt) {
-    const targetX = state.foolX;
-    const diff = targetX - this.foolVisualX;
-    if (Math.abs(diff) > 0.002) {
-      this.facing = diff >= 0 ? 1 : -1;
-      this.foolVisualX += diff * Math.min(1, dt * 7);
-      this.walkBob += dt * 13;
-    } else {
-      this.foolVisualX = targetX;
       this.walkBob *= 0.85;
     }
 
-    const act = POLLACK_ACTS[state.activeAct - 1];
-    const x = w * this.foolVisualX;
-    const y = h * (w < 600 ? 0.56 : act.roadY) + Math.sin(this.walkBob) * 3;
+    const combinedPX = Math.max(-1, Math.min(1, (this.foolNormX - 0.5) * 1.15 + this.pointerParallaxX * 0.45));
+    this.smoothParallaxX += (combinedPX - this.smoothParallaxX) * Math.min(1, dt * 6);
+    this.smoothParallaxY += (this.pointerParallaxY - this.smoothParallaxY) * Math.min(1, dt * 6);
 
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.scale(this.facing, 1);
+    this.hitObjects = [];
+    this.hitLandmarks = [];
 
-    // Soft golden shadow on the stone road
-    ctx.fillStyle = "rgba(12, 16, 24, 0.45)";
-    ctx.beginPath();
-    ctx.ellipse(0, 12, 22, 7, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Walking staff over shoulder + The Fool's Bindle!
-    ctx.strokeStyle = "#3a2515";
-    ctx.lineWidth = 3.5;
-    ctx.beginPath();
-    ctx.moveTo(-24, -42);
-    ctx.lineTo(18, -16);
-    ctx.stroke();
-
-    // The Fool's Bindle (glows brighter as relics fill it!)
-    const bindleGlow = Math.min(1, state.bindle.length / 10);
-    if (bindleGlow > 0) {
-      ctx.fillStyle = `rgba(245, 210, 118, ${0.2 + bindleGlow * 0.45})`;
-      ctx.beginPath();
-      ctx.arc(-22, -30, 16, 0, Math.PI * 2);
-      ctx.fill();
+    if (state.viewMode === "world") {
+      this.renderRadialWorld(ctx, w, h, state);
+    } else {
+      this.renderCardScene(ctx, w, h, state);
     }
-    ctx.fillStyle = "#a83226";
-    ctx.strokeStyle = "#161310";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(-22, -30, 10, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = "#f5d276";
-    ctx.beginPath();
-    ctx.arc(-22, -30, 3, 0, Math.PI * 2);
-    ctx.fill();
 
-    // Tunic & cloak (illuminated woodcut gold & Prussian blue)
-    ctx.fillStyle = "#1c3558";
-    ctx.strokeStyle = "#161310";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(-12, -26);
-    ctx.lineTo(12, -26);
-    ctx.lineTo(16, 4);
-    ctx.lineTo(-14, 4);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Gold sash
-    ctx.strokeStyle = "#f5d276";
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.moveTo(-10, -14);
-    ctx.lineTo(11, -14);
-    ctx.stroke();
-
-    // Boots
-    ctx.fillStyle = "#d9a53b";
-    ctx.fillRect(-9, 3, 6, 9);
-    ctx.fillRect(3, 3, 6, 9);
-
-    // Head + feathered cap
-    ctx.fillStyle = "#f3ead8";
-    ctx.strokeStyle = "#161310";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(0, -37, 10, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // Vermilion feather
-    ctx.strokeStyle = "#cf4436";
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(-4, -46);
-    ctx.quadraticCurveTo(-14, -58, -2, -62);
-    ctx.stroke();
-
-    // White rose in outstretched hand
-    ctx.fillStyle = "#ffffff";
-    ctx.strokeStyle = "#161310";
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(17, -20, 5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.restore();
+    // Particles, flying relics into Bindle, and floating 2–4 word popups
+    this.renderEffects(ctx, dt);
   }
 
-  drawBossArena(ctx, w, h, state) {
-    const boss = state.activeBoss;
-    const card = CARDS_BY_ID[boss.cardId];
-    if (!card) return;
+  renderCardScene(ctx, w, h, state) {
+    const cardId = state.currentSceneCardId || "fool";
+    const columnPersp = cardId === "fool" ? null : getColumnPerspective(cardId);
+    const unlockedGates = {};
+    for (const c of MAJOR_ARCANA) {
+      unlockedGates[c.id] = getCardGateStatus(state, c.id).unlocked;
+    }
 
-    // Deep visionary stained-glass backdrop veil
-    ctx.save();
-    ctx.fillStyle = "rgba(10, 18, 32, 0.72)";
+    const { hitLandmarks } = drawCardScene(ctx, w, h, cardId, {
+      t: this.t,
+      parallaxX: this.smoothParallaxX,
+      columnPersp,
+      octaveSight: state.octaveSightCol !== null,
+      forgedCards: state.forgedCards,
+      unlockedGates,
+    });
+    this.hitLandmarks = hitLandmarks;
+
+    // Draw clickable physical objects inside this tarot card's illustrated place
+    const symbolIds = getCardSceneSymbols(cardId);
+    const placements = getSceneObjectPlacements(cardId, symbolIds, w, h, this.smoothParallaxX);
+    this.hitObjects = placements;
+
+    // Blind first-time player onboarding target
+    const isOnboardingRose = state.onboardingStep === 0 && cardId === "fool" && !isSymbolSpottedOnCard(state, "fool", "red-rose-white-lily");
+    const isOnboardingWorld = state.onboardingStep === 1 && cardId === "fool";
+
+    for (const p of placements) {
+      const sym = SYMBOLS_BY_ID[p.symbolId];
+      const collected = state.bindle.includes(p.symbolId);
+      const spottedHere = isSymbolSpottedOnCard(state, cardId, p.symbolId);
+      const highlight = isOnboardingRose && p.symbolId === "red-rose-white-lily";
+
+      drawPhysicalObject(ctx, p.x, p.y, p.symbolId, {
+        t: this.t,
+        collected,
+        spottedHere,
+        hovered: this.hoveredObjectId === p.symbolId,
+        highlight,
+        color: sym ? sym.color : "#f4c852",
+        label: p.label,
+      });
+
+      if (highlight) {
+        this.drawOnboardingCue(ctx, p.x, p.y - 42, "Tap the Rose");
+      }
+    }
+
+    // Step 2 onboarding cue on the Road Signpost to open the Radial World
+    if (isOnboardingWorld) {
+      const sign = hitLandmarks.find((l) => l.action === "open-world");
+      if (sign) {
+        this.drawOnboardingCue(ctx, sign.x, sign.y - 34, "Tap Radial World →");
+      }
+    }
+
+    // Draw Archetype Boss if Boss Encounter is active
+    if (state.activeBoss) {
+      this.drawBossManifestation(ctx, w, h, state);
+    }
+
+    // Draw The Fool with Bindle walking in the foreground
+    const foolX = this.foolNormX * w;
+    const foolY = h * 0.685 + Math.abs(Math.sin(this.walkBob)) * -5;
+    this.drawFoolCharacter(ctx, foolX, foolY, this.facing, state.bindle.length);
+  }
+
+  renderRadialWorld(ctx, w, h, state) {
+    // Rich psychedelic cosmic-parchment radial canvas
+    const cx = w * 0.5;
+    const cy = h * 0.49;
+    const maxR = Math.min(w * 0.46, h * 0.38);
+
+    const bg = ctx.createRadialGradient(cx, cy, maxR * 0.05, cx, cy, Math.max(w, h) * 0.72);
+    bg.addColorStop(0, "#3b2c1a");
+    bg.addColorStop(0.28, "#1b3a4b");
+    bg.addColorStop(0.65, "#10253b");
+    bg.addColorStop(1, "#091322");
+    ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
 
-    const cx = w * 0.5;
-    const cy = h * 0.56;
-    const radius = Math.min(w, h) * 0.22;
-
-    // Breathing kaleidoscopic sacred-geometry mandala
-    ctx.translate(cx, cy);
-    for (let ring = 0; ring < 3; ring++) {
-      ctx.save();
-      ctx.rotate(this.time * (ring % 2 === 0 ? 0.35 : -0.25));
-      const rr = radius * (1.25 - ring * 0.22);
-      ctx.strokeStyle = ring === 0 ? card.hue : ring === 1 ? "#f5d276" : "#3bc4c9";
-      ctx.globalAlpha = 0.65 - ring * 0.12;
-      ctx.lineWidth = 2;
-      const sides = 6 + ring * 2;
+    // Subtle rotating stained-glass starfield
+    ctx.save();
+    for (let i = 0; i < 42; i++) {
+      const a = (i * 2.39996) + this.t * 0.015;
+      const dist = (0.2 + ((i * 37) % 80) / 100) * Math.max(w, h) * 0.55;
+      const sx = cx + Math.cos(a) * dist;
+      const sy = cy + Math.sin(a) * dist;
+      ctx.fillStyle = i % 3 === 0 ? "rgba(255, 226, 130, 0.45)" : "rgba(122, 231, 255, 0.35)";
       ctx.beginPath();
-      for (let i = 0; i <= sides; i++) {
-        const a = (Math.PI * 2 * i) / sides;
-        const px = Math.cos(a) * rr;
-        const py = Math.sin(a) * rr;
-        if (i === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
-      }
+      ctx.arc(sx, sy, 1.2 + (i % 3) * 0.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Parallax offset per concentric ring (Outer cosmic ring shifts most -> true 3-level depth!)
+    const ringScale = { 1: 0.38, 2: 0.68, 3: 0.96 };
+    const ringParallax = { 1: 6, 2: 14, 3: 24 };
+    const ringColors = {
+      1: "rgba(244, 200, 82, 0.42)",
+      2: "rgba(88, 184, 230, 0.38)",
+      3: "rgba(240, 122, 82, 0.38)",
+    };
+    const ringLabels = { 1: "OCTAVE I · VALLEY", 2: "OCTAVE II · RIDGE", 3: "OCTAVE III · SKY" };
+
+    // Determine active highlighted column (Octave Sight or hovered landmark or focused card)
+    const hoveredMeta = this.hoveredCardId && CARDS_BY_ID[this.hoveredCardId];
+    const activeCol = state.octaveSightCol || (hoveredMeta ? hoveredMeta.col : (CARDS_BY_ID[state.focusedCardId]?.col || 1));
+
+    // Draw the 3 concentric elevation rings
+    for (let r = 3; r >= 1; r--) {
+      const rx = cx + this.smoothParallaxX * ringParallax[r];
+      const ry = cy + this.smoothParallaxY * ringParallax[r] * 0.6;
+      const rad = maxR * ringScale[r];
+      ctx.save();
+      ctx.strokeStyle = ringColors[r];
+      ctx.lineWidth = r === state.activeAct ? 2.6 : 1.4;
+      ctx.setLineDash(r === 2 ? [6, 5] : []);
+      ctx.beginPath();
+      ctx.arc(rx, ry, rad, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Subtle ring tier label at bottom of ring
+      ctx.font = "600 9px Georgia, serif";
+      ctx.fillStyle = "rgba(244, 228, 188, 0.55)";
+      ctx.textAlign = "center";
+      ctx.fillText(ringLabels[r], rx, ry + rad + 12);
+      ctx.restore();
+    }
+
+    // Draw the 7 radial spokes (Pollack columns) connecting center (0 Fool) -> Inner -> Mid -> Outer
+    for (const col of POLLACK_COLUMNS) {
+      const angle = -Math.PI / 2 + ((col.col - 1) / 7) * Math.PI * 2;
+      const isLit = col.col === activeCol;
+      const isDim = state.octaveSightCol !== null && !isLit;
+
+      const x0 = cx;
+      const y0 = cy;
+      const x3 = cx + this.smoothParallaxX * ringParallax[3] + Math.cos(angle) * maxR * ringScale[3];
+      const y3 = cy + this.smoothParallaxY * ringParallax[3] * 0.6 + Math.sin(angle) * maxR * ringScale[3];
+
+      ctx.save();
+      ctx.strokeStyle = isLit ? col.hue : "rgba(232, 200, 128, 0.22)";
+      ctx.globalAlpha = isDim ? 0.14 : (isLit ? 0.92 : 0.45);
+      ctx.lineWidth = isLit ? 3.2 : 1.2;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x3, y3);
       ctx.stroke();
       ctx.restore();
     }
 
-    // Living Tarot Card Frame in Center
-    const cw = 136;
-    const ch = 204;
-    ctx.fillStyle = "#f3ead8";
-    ctx.strokeStyle = "#161310";
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.roundRect(-cw / 2, -ch / 2, cw, ch, 12);
-    ctx.fill();
-    ctx.stroke();
+    // Draw all 21 Major Arcana miniature illustrated landmarks on the 3 concentric rings
+    const mobile = w < 640;
+    const baseScale = mobile ? 0.64 : 0.84;
 
-    ctx.strokeStyle = "#d9a53b";
+    for (const card of MAJOR_ARCANA) {
+      const rc = RADIAL_COORDS[card.id];
+      const pr = ringParallax[card.row];
+      const rad = maxR * ringScale[card.row];
+      const lx = cx + this.smoothParallaxX * pr + Math.cos(rc.angle) * rad;
+      const ly = cy + this.smoothParallaxY * pr * 0.6 + Math.sin(rc.angle) * rad;
+      const gate = getCardGateStatus(state, card.id);
+      const isColLit = card.col === activeCol;
+      const dimmed = state.octaveSightCol !== null && !isColLit;
+
+      drawMiniLandmark(ctx, lx, ly, baseScale * (this.hoveredCardId === card.id ? 1.16 : 1), card.id, {
+        forged: gate.forged,
+        unlocked: gate.unlocked,
+        focused: state.focusedCardId === card.id || isColLit,
+        dimmed,
+        t: this.t,
+        numeral: card.numeral,
+        name: card.name,
+        showLabel: !mobile || isColLit || this.hoveredCardId === card.id,
+      });
+
+      this.hitLandmarks.push({ cardId: card.id, x: lx, y: ly, r: mobile ? 18 : 23 });
+    }
+
+    // Draw 0 The Fool at the exact center of the radial mandala!
+    drawMiniLandmark(ctx, cx, cy, baseScale * 1.12, "fool", {
+      forged: false,
+      unlocked: true,
+      focused: this.hoveredCardId === "fool" || state.currentSceneCardId === "fool",
+      dimmed: false,
+      t: this.t,
+      numeral: "0",
+      name: "The Fool",
+      showLabel: true,
+    });
+    this.hitLandmarks.push({ cardId: "fool", x: cx, y: cy, r: mobile ? 22 : 27 });
+
+    // Onboarding cue in Radial World if player hasn't entered I Magician yet
+    if (state.onboardingStep <= 2) {
+      const magHit = this.hitLandmarks.find((l) => l.cardId === "magician");
+      if (magHit) {
+        this.drawOnboardingCue(ctx, magHit.x + 62, magHit.y - 26, "Tap I Magician");
+      }
+    }
+  }
+
+  drawOnboardingCue(ctx, x, y, text) {
+    const bob = Math.sin(this.t * 5) * 4;
+    ctx.save();
+    ctx.translate(x, y + bob);
+    ctx.font = "bold 12px Georgia, serif";
+    const tw = ctx.measureText(text).width + 20;
+    ctx.fillStyle = "#f4c852";
+    roundRect(ctx, -tw / 2, -13, tw, 24, 12);
+    ctx.fill();
+    ctx.strokeStyle = "#182334";
     ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.roundRect(-cw / 2 + 7, -ch / 2 + 7, cw - 14, ch - 14, 8);
     ctx.stroke();
-
-    // Inner prism emblem
-    const glow = ctx.createRadialGradient(0, -10, 8, 0, -10, 56);
-    glow.addColorStop(0, card.hue);
-    glow.addColorStop(1, "rgba(22, 38, 61, 0.92)");
-    ctx.fillStyle = glow;
+    // Downward pointer triangle
+    ctx.fillStyle = "#f4c852";
     ctx.beginPath();
-    ctx.arc(0, -10, 44, 0, Math.PI * 2);
+    ctx.moveTo(-6, 11); ctx.lineTo(6, 11); ctx.lineTo(0, 18); ctx.closePath();
     ctx.fill();
-
-    ctx.fillStyle = "#fff6db";
-    ctx.font = "bold 30px Georgia, serif";
+    ctx.fillStyle = "#182334";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(card.numeral, 0, -10);
+    ctx.fillText(text, 0, -1);
+    ctx.restore();
+  }
 
-    ctx.fillStyle = "#161310";
-    ctx.font = "bold 13px Georgia, serif";
-    ctx.fillText(card.name.toUpperCase(), 0, 56);
+  drawFoolCharacter(ctx, x, y, facing, bindleCount) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(facing, 1);
 
-    ctx.fillStyle = "#6b553b";
-    ctx.font = "10px system-ui, sans-serif";
-    ctx.fillText(`Phase ${boss.phaseIndex + 1} / ${boss.totalPhases}`, 0, 76);
+    // Soft ground shadow
+    ctx.fillStyle = "rgba(10, 16, 26, 0.42)";
+    ctx.beginPath(); ctx.ellipse(0, 22, 16, 5, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Bindle stick & glowing bundle over shoulder
+    ctx.strokeStyle = "#7a5230"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(-14, -18); ctx.lineTo(14, -4); ctx.stroke();
+    ctx.fillStyle = bindleCount > 0 ? "#f4c852" : "#d9823b";
+    ctx.beginPath(); ctx.arc(-14, -12, 7.5 + Math.min(3, bindleCount * 0.25), 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#fff1b8"; ctx.lineWidth = 1.2; ctx.stroke();
+
+    // Tunic (illuminated turquoise & gold)
+    ctx.fillStyle = "#2b7a8c";
+    ctx.beginPath(); ctx.moveTo(-10, 18); ctx.lineTo(-7, -6); ctx.lineTo(8, -6); ctx.lineTo(11, 18); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "#f4c852"; ctx.lineWidth = 1.5; ctx.stroke();
+
+    // Head & feathered cap
+    ctx.fillStyle = "#f5dcc0";
+    ctx.beginPath(); ctx.arc(1, -14, 7.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#e04852"; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(0, -21); ctx.quadraticCurveTo(-8, -32, -14, -27); ctx.stroke();
 
     ctx.restore();
   }
 
-  drawParticlesAndTrails(ctx, w, h, dt) {
-    // Spell trails
-    for (let i = this.trails.length - 1; i >= 0; i--) {
-      const tr = this.trails[i];
-      tr.t += dt * 1.8;
-      if (tr.t >= 1) {
-        this.trails.splice(i, 1);
-        continue;
-      }
-      ctx.save();
-      ctx.strokeStyle = tr.color;
-      ctx.globalAlpha = 1 - tr.t;
-      ctx.lineWidth = 5 * (1 - tr.t);
-      ctx.beginPath();
-      ctx.moveTo(w * 0.2, h * 0.85);
-      ctx.quadraticCurveTo(w * 0.5, h * (0.25 + Math.sin(tr.t * Math.PI) * 0.2), w * (0.2 + tr.t * 0.65), h * (0.85 - tr.t * 0.45));
-      ctx.stroke();
-      ctx.restore();
-    }
+  drawBossManifestation(ctx, w, h, state) {
+    const card = CARDS_BY_ID[state.activeBoss.cardId];
+    if (!card) return;
+    const cx = w * 0.5;
+    const cy = h * 0.44;
+    const pulse = 0.5 + 0.5 * Math.sin(this.t * 4);
 
+    ctx.save();
+    const g = ctx.createRadialGradient(cx, cy, 12, cx, cy, 115 + pulse * 18);
+    g.addColorStop(0, "rgba(255, 226, 130, 0.72)");
+    g.addColorStop(0.5, card.hue + "66");
+    g.addColorStop(1, "rgba(20, 26, 40, 0)");
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(cx, cy, 115 + pulse * 18, 0, Math.PI * 2); ctx.fill();
+
+    // Rotating sacred geometry boss ring
+    ctx.translate(cx, cy);
+    ctx.rotate(this.t * 0.5);
+    ctx.strokeStyle = "#ffe07a"; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.arc(0, 0, 56, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([8, 6]);
+    ctx.beginPath(); ctx.arc(0, 0, 68, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.rotate(-this.t * 0.5);
+
+    ctx.fillStyle = "#142033";
+    ctx.beginPath(); ctx.arc(0, 0, 44, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#f4c852"; ctx.lineWidth = 2.5; ctx.stroke();
+
+    ctx.fillStyle = "#fff1c2";
+    ctx.font = "bold 28px Georgia, serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(card.numeral, 0, -2);
+    ctx.restore();
+  }
+
+  renderEffects(ctx, dt) {
     // Particles
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const p = this.particles[i];
-      p.life -= dt * p.decay;
-      if (p.life <= 0) {
-        this.particles.splice(i, 1);
-        continue;
-      }
-      p.nx += (p.vx * dt) / w;
-      p.ny += (p.vy * dt) / h;
+      p.life -= p.decay * dt;
+      if (p.life <= 0) { this.particles.splice(i, 1); continue; }
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
       p.vy += 120 * dt;
       ctx.save();
       ctx.globalAlpha = Math.max(0, p.life);
       ctx.fillStyle = p.color;
-      ctx.beginPath();
-      ctx.arc(p.nx * w, p.ny * h, p.r, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     }
-  }
 
-  render(state, dt) {
-    this.time += dt;
-    const { w, h } = this.resize();
-    const ctx = this.ctx;
+    // Flying relics arcing into The Fool's Bindle!
+    for (let i = this.flyingRelics.length - 1; i >= 0; i--) {
+      const f = this.flyingRelics[i];
+      f.t += dt / f.duration;
+      if (f.t >= 1) {
+        this.spawnBurst(f.endX, f.endY, f.color, 18);
+        this.flyingRelics.splice(i, 1);
+        continue;
+      }
+      const ease = 1 - Math.pow(1 - f.t, 3);
+      const x = f.startX + (f.endX - f.startX) * ease;
+      const arcY = Math.sin(f.t * Math.PI) * -95;
+      const y = f.startY + (f.endY - f.startY) * ease + arcY;
 
-    this.drawBackdrop(ctx, w, h, state.activeAct);
+      // Golden trail spark
+      this.particles.push({
+        x, y, vx: (Math.random() - 0.5) * 30, vy: (Math.random() - 0.5) * 30,
+        r: 3.5, color: f.color, life: 0.6, decay: 1.8,
+      });
 
-    if (state.activeBoss) {
-      this.drawBossArena(ctx, w, h, state);
-    } else {
-      this.drawHorizonSightline(ctx, w, h, state);
-      this.drawPilgrimageShrines(ctx, w, h, state);
-      this.drawFool(ctx, w, h, state, dt);
+      drawPhysicalObject(ctx, x, y, f.symbolId, {
+        t: this.t, collected: false, scale: 1 - f.t * 0.35, color: f.color,
+      });
     }
 
-    this.drawParticlesAndTrails(ctx, w, h, dt);
+    // Floating compact 2-4 word labels
+    for (let i = this.floatingLabels.length - 1; i >= 0; i--) {
+      const l = this.floatingLabels[i];
+      l.life -= dt * 0.72;
+      l.y -= dt * 36;
+      if (l.life <= 0) { this.floatingLabels.splice(i, 1); continue; }
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, l.life * 1.4);
+      ctx.font = "bold 13px Georgia, serif";
+      const tw = ctx.measureText(l.text).width + 18;
+      ctx.fillStyle = "rgba(15, 25, 40, 0.88)";
+      roundRect(ctx, l.x - tw / 2, l.y - 12, tw, 24, 12);
+      ctx.fill();
+      ctx.strokeStyle = l.color; ctx.lineWidth = 1.4; ctx.stroke();
+      ctx.fillStyle = l.color;
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(l.text, l.x, l.y);
+      ctx.restore();
+    }
   }
 }

@@ -56,6 +56,10 @@ export function createInitialState() {
     bossLocked: false,
     bindle: [],
     pilgrimageProgress: {},
+    spottedStops: {},
+    viewMode: "scene",
+    currentSceneCardId: "fool",
+    onboardingStep: 0,
     forgedCards: [],
     unlockedSpells: ["ace-of-swords", "ace-of-cups", "ace-of-wands"],
     spellHand: ["ace-of-swords", "ace-of-cups", "ace-of-wands"],
@@ -93,6 +97,14 @@ export function hydrateState(raw) {
       pilgrimageProgress: parsed.pilgrimageProgress && typeof parsed.pilgrimageProgress === "object"
         ? parsed.pilgrimageProgress
         : {},
+      spottedStops: parsed.spottedStops && typeof parsed.spottedStops === "object"
+        ? parsed.spottedStops
+        : {},
+      viewMode: parsed.viewMode === "world" ? "world" : "scene",
+      currentSceneCardId: parsed.currentSceneCardId === "fool" || Boolean(CARDS_BY_ID[parsed.currentSceneCardId])
+        ? parsed.currentSceneCardId
+        : "fool",
+      onboardingStep: typeof parsed.onboardingStep === "number" ? parsed.onboardingStep : 0,
       spellOrientation: parsed.spellOrientation && typeof parsed.spellOrientation === "object"
         ? Object.fromEntries(
             Object.entries(parsed.spellOrientation).filter(
@@ -591,5 +603,149 @@ export function getJourneySummary(state) {
     completedColumns: columns.filter((c) => c.pillarComplete).length,
     totalColumns: POLLACK_COLUMNS.length,
     worldComplete: state.forgedCards.length === MAJOR_ARCANA.length,
+  };
+}
+
+
+export const FOOL_ORIGIN = {
+  id: "fool",
+  numeral: "0",
+  cardIndex: 0,
+  name: "The Fool",
+  row: 0,
+  col: 0,
+  hue: "#f4c852",
+  requiredSymbols: ["red-rose-white-lily", "solar-disc", "golden-sky", "distant-mountains"],
+};
+
+// Radial 3-concentric-ring, 7-spoke Pollack mandala coordinates (normalized around center 0.5, 0.5)
+export const RADIAL_COORDS = (() => {
+  const map = {
+    fool: { cx: 0.5, cy: 0.5, ring: 0, col: 0, angle: -Math.PI / 2, radius: 0 },
+  };
+  const ringRadii = { 1: 0.175, 2: 0.305, 3: 0.435 };
+  for (const card of MAJOR_ARCANA) {
+    const angle = -Math.PI / 2 + ((card.col - 1) / 7) * Math.PI * 2;
+    const radius = ringRadii[card.row];
+    map[card.id] = {
+      cx: 0.5 + Math.cos(angle) * radius,
+      cy: 0.5 + Math.sin(angle) * radius,
+      ring: card.row,
+      col: card.col,
+      angle,
+      radius,
+    };
+  }
+  return map;
+})();
+
+export function getCardMeta(cardId) {
+  if (cardId === "fool") return FOOL_ORIGIN;
+  return CARDS_BY_ID[cardId] || null;
+}
+
+export function getCardSceneSymbols(cardId) {
+  const meta = getCardMeta(cardId);
+  if (!meta) return [];
+  const set = new Set(meta.requiredSymbols || []);
+  for (const sym of SYMBOLS) {
+    if (sym.stops.some((st) => st.cardIndex === meta.cardIndex)) {
+      set.add(sym.id);
+    }
+  }
+  return [...set].filter((id) => Boolean(SYMBOLS_BY_ID[id]));
+}
+
+export function isSymbolSpottedOnCard(state, cardId, symbolId) {
+  const meta = getCardMeta(cardId);
+  if (!meta) return false;
+  if (state.bindle.includes(symbolId)) return true;
+  const arr = state.spottedStops?.[symbolId];
+  return Array.isArray(arr) && arr.includes(meta.cardIndex);
+}
+
+export function collectSceneSymbol(state, cardId, symbolId) {
+  const meta = getCardMeta(cardId);
+  const sym = SYMBOLS_BY_ID[symbolId];
+  if (!meta || !sym) return { ok: false, reason: "invalid-target" };
+  if (state.bindle.includes(sym.id)) {
+    return { ok: true, alreadyEarned: true, symbol: sym };
+  }
+  if (!state.spottedStops || typeof state.spottedStops !== "object") {
+    state.spottedStops = {};
+  }
+  const spotted = Array.isArray(state.spottedStops[sym.id]) ? state.spottedStops[sym.id] : [];
+  if (spotted.includes(meta.cardIndex)) {
+    const nextStop = sym.stops.find((st) => !spotted.includes(st.cardIndex)) || null;
+    state.activeSymbolId = sym.id;
+    return {
+      ok: true,
+      alreadySpottedHere: true,
+      symbol: sym,
+      progress: state.pilgrimageProgress[sym.id] || spotted.length,
+      totalStops: sym.stops.length,
+      nextStop,
+    };
+  }
+  const nextSpotted = [...spotted, meta.cardIndex];
+  state.spottedStops[sym.id] = nextSpotted;
+  const nextProgress = Math.min(
+    sym.stops.length,
+    Math.max((state.pilgrimageProgress[sym.id] || 0) + 1, nextSpotted.length)
+  );
+  state.pilgrimageProgress[sym.id] = nextProgress;
+  state.activeSymbolId = sym.id;
+
+  const finished = nextProgress >= sym.stops.length;
+  let newlyUnlockedGates = [];
+  if (finished) {
+    if (!state.bindle.includes(sym.id)) {
+      state.bindle.push(sym.id);
+    }
+    if (sym.rewardSpellId && SPELLS_BY_ID[sym.rewardSpellId]) {
+      if (!state.unlockedSpells.includes(sym.rewardSpellId)) {
+        state.unlockedSpells.push(sym.rewardSpellId);
+      }
+      if (state.spellHand.length < 3 && !state.spellHand.includes(sym.rewardSpellId)) {
+        state.spellHand.push(sym.rewardSpellId);
+      }
+    }
+    newlyUnlockedGates = MAJOR_ARCANA
+      .filter((c) => c.requiredSymbols.includes(sym.id) && getCardGateStatus(state, c.id).unlocked && !state.forgedCards.includes(c.id))
+      .map((c) => c.id);
+    state.lastEvent = `${sym.name} bound into your Bindle!`;
+  } else {
+    state.lastEvent = `${sym.name} spotted (${nextProgress}/${sym.stops.length})`;
+  }
+  const nextStop = finished
+    ? null
+    : sym.stops.find((st) => !nextSpotted.includes(st.cardIndex)) || sym.stops[nextProgress] || null;
+  return {
+    ok: true,
+    finished,
+    symbol: sym,
+    progress: nextProgress,
+    totalStops: sym.stops.length,
+    nextStop,
+    newlyUnlockedGates,
+    rewardSpellId: finished ? sym.rewardSpellId : null,
+  };
+}
+
+export function getColumnPerspective(cardId) {
+  const card = CARDS_BY_ID[cardId];
+  if (!card) return null;
+  const col = POLLACK_COLUMNS.find((c) => c.col === card.col);
+  if (!col) return null;
+  const triad = col.cardIds.map((id) => CARDS_BY_ID[id]);
+  return {
+    col: col.col,
+    name: col.name,
+    hue: col.hue,
+    current: card,
+    octave1: triad[0],
+    octave2: triad[1],
+    octave3: triad[2],
+    others: triad.filter((c) => c.id !== card.id),
   };
 }
