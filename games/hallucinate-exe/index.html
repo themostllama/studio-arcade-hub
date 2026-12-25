@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="description" content="HALLUCINATE.EXE — night-shift QA moderation on a malfunctioning AI room simulator. Spot subtle cursed anomalies on 4 CRT feeds and purge them, and hold eye-lock to force creeping creatures back, before hallucination drift hits 100%." />
-  <title>HALLUCINATE.EXE — Cursed AI CRT Moderation Horror</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%230b0e0b'/%3E%3Crect x='3' y='4' width='26' height='19' rx='2' fill='%231a2416' stroke='%238fbf6a' stroke-width='1.2'/%3E%3Cpath d='M4 8h24M4 12h24M4 16h24M4 20h24' stroke='%233d5a30' stroke-width='0.6'/%3E%3Ccircle cx='12.5' cy='13' r='2.2' fill='%23d8f5b0'/%3E%3Ccircle cx='20' cy='12.4' r='2.8' fill='%23d8f5b0'/%3E%3Cpath d='M10 18.5c2 2.2 10 2.4 12.5-0.6' stroke='%23d8f5b0' stroke-width='1.2' fill='none'/%3E%3Crect x='12' y='25' width='8' height='2' fill='%238fbf6a'/%3E%3Cpath d='M2 27h28' stroke='%23b8442e' stroke-width='1' opacity='0.8'/%3E%3C/svg%3E" />
+  <meta name="description" content="HALLUCINATE.EXE — 3 AM multi-screen CCTV psychological horror. Monitor 4 live night-vision feeds at once, purge unsettling disturbances, and hold eye-lock on encroaching figures before they reach the lens." />
+  <title>HALLUCINATE.EXE — Sector 4 Night Watch CCTV Horror</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%23080a08'/%3E%3Crect x='3' y='5' width='26' height='18' rx='2' fill='%23121813' stroke='%236c8a62' stroke-width='1.2'/%3E%3Ccircle cx='16' cy='14' r='4.2' fill='none' stroke='%23b5c9a8' stroke-width='1.2'/%3E%3Ccircle cx='16' cy='14' r='1.6' fill='%23d4e8c4'/%3E%3Ccircle cx='25' cy='9' r='1.6' fill='%23c83a2b'/%3E%3Crect x='11' y='25' width='10' height='2' fill='%234f6349'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./styles.css" />
   <script src="./publishkit-shim.js"></script>
 </head>
@@ -19,99 +19,166 @@
         <span class="led" id="rec-led" aria-hidden="true"></span>
         <div>
           <h1>HALLUCINATE<span>.EXE</span></h1>
-          <p class="sub">MODEL v0.04 · "NORMAL HUMAN ROOM SIMULATOR" · NIGHT-SHIFT QA MODERATION</p>
+          <p class="sub">SECTOR 4 NIGHT WATCH · 03:00 AM · 4-CHANNEL LIVE CCTV DESK</p>
         </div>
       </div>
       <nav class="modes" aria-label="Modes">
-        <button type="button" class="mode active" data-mode="shift">5-Night Shift</button>
-        <button type="button" class="mode" data-mode="daily">Daily Hallucination</button>
-        <button type="button" class="mode" data-mode="endless">Endless Drift</button>
+        <button type="button" class="mode active" data-mode="shift">5-Night Watch</button>
+        <button type="button" class="mode" data-mode="daily">Daily Watch</button>
+        <button type="button" class="mode" data-mode="endless">Endless</button>
       </nav>
       <div class="tools">
+        <button type="button" class="tool" id="btn-gaze" aria-pressed="false" title="Hover over a peripheral feed for 0.45s to snap it to center">GAZE: OFF</button>
         <span class="pill" id="streak-pill">STREAK 0</span>
         <span class="pill" id="rev-pill">REV 0</span>
         <button type="button" class="tool" id="btn-mute" aria-pressed="false">SOUND ON</button>
       </div>
     </header>
 
-    <main class="deck">
-      <section class="monitor" aria-label="Live CRT feed">
-        <div class="bezel">
+    <main class="desk" aria-label="Multi-screen CCTV security desk">
+      <!-- LEFT PERIPHERAL BAY (2 live feeds + night roster on desktop) -->
+      <aside class="bay bay-left" aria-label="Left peripheral cameras">
+        <div class="periph-pair">
+          <button type="button" class="periph-cam" data-periph-slot="0" aria-label="Focus peripheral camera 1">
+            <div class="periph-top">
+              <span class="periph-code">CAM-02</span>
+              <span class="periph-name">BREAKROOM</span>
+              <span class="periph-flag"></span>
+            </div>
+            <div class="periph-frame">
+              <canvas class="periph-canvas" width="320" height="180" aria-hidden="true"></canvas>
+              <span class="periph-rec">● LIVE</span>
+              <span class="periph-dwell"></span>
+            </div>
+          </button>
+
+          <button type="button" class="periph-cam" data-periph-slot="1" aria-label="Focus peripheral camera 2">
+            <div class="periph-top">
+              <span class="periph-code">CAM-03</span>
+              <span class="periph-name">LOBBY</span>
+              <span class="periph-flag"></span>
+            </div>
+            <div class="periph-frame">
+              <canvas class="periph-canvas" width="320" height="180" aria-hidden="true"></canvas>
+              <span class="periph-rec">● LIVE</span>
+              <span class="periph-dwell"></span>
+            </div>
+          </button>
+        </div>
+
+        <section class="panel roster-panel" aria-label="Shift roster">
+          <div class="panel-head">
+            <span>SHIFT ROSTER</span>
+            <span id="daily-streak">STREAK 0</span>
+          </div>
+          <ol class="night-list" id="night-list"></ol>
+        </section>
+      </aside>
+
+      <!-- CENTER MAIN MONITOR + TACTILE ACTION DECK -->
+      <section class="bay bay-center" aria-label="Primary security monitor">
+        <div class="bezel main-bezel">
           <div class="bezel-top">
             <span id="feed-label">CAM-01 · HALLWAY</span>
-            <span id="feed-clock">00:00:00</span>
-            <span class="rec">● REC</span>
+            <span id="feed-clock">03:00:00 AM</span>
+            <span class="rec" id="rec-badge">● REC · IR</span>
           </div>
           <div class="screen" id="screen">
-            <canvas id="feed" width="960" height="600" data-playable="true" aria-label="Camera feed. Tap the cursed anomaly to lock it."></canvas>
+            <canvas id="feed" width="960" height="540" data-playable="true" aria-label="Primary CCTV feed. Tap a disturbance to lock it, or hold Eye-Lock on an intruder."></canvas>
             <div class="screen-glass" aria-hidden="true"></div>
             <div class="banner" id="banner" hidden></div>
             <div class="boot" id="boot">
               <p class="boot-title">HALLUCINATE.EXE</p>
-              <p class="boot-line">&gt; loading MODEL v0.04 ...</p>
-              <p class="boot-line">&gt; 4 feeds connected. 4 feeds normal.</p>
-              <p class="boot-line">&gt; moderator badge: NIGHT SHIFT</p>
-              <p class="boot-line warn">&gt; warning: model occasionally renders guests.</p>
-              <button type="button" class="btn start" id="btn-start">BEGIN SHIFT</button>
-              <p class="boot-help">Flip feeds · tap the wrong thing · PURGE · hold EYE-LOCK on creatures · hold VENT while it lies to you</p>
+              <p class="boot-line">&gt; SECTOR 4 SECURITY DESK · 03:00 AM</p>
+              <p class="boot-line">&gt; 4 NIGHT-VISION FEEDS LIVE. BUILDING EMPTY.</p>
+              <p class="boot-line warn">&gt; WARNING: DO NOT LOOK AWAY FROM INTRUDERS.</p>
+              <button type="button" class="btn start" id="btn-start">BEGIN WATCH</button>
+              <p class="boot-help">Tap peripheral screens or press ← → / 1-4 to pull feeds to center · Tap disturbance &amp; PURGE · Hold EYE-LOCK on figures</p>
             </div>
             <div class="result" id="result" hidden>
               <p class="result-title" id="result-title"></p>
               <pre class="report" id="report"></pre>
               <div class="result-actions">
-                <button type="button" class="btn" id="shareBtn">COPY INCIDENT REPORT</button>
-                <button type="button" class="btn start" id="btn-again">NEXT SHIFT</button>
+                <button type="button" class="btn" id="shareBtn">COPY INCIDENT LOG</button>
+                <button type="button" class="btn primary" id="btn-next">NEXT NIGHT</button>
+                <button type="button" class="btn" id="btn-retry">REPLAY</button>
               </div>
             </div>
           </div>
-          <div class="bezel-bottom">
-            <span class="knob" aria-hidden="true"></span>
-            <span class="brand-plate">VANTABLACK DYNAMICS · MOD-CRT 2003</span>
-            <span class="knob" aria-hidden="true"></span>
-          </div>
         </div>
 
-        <div class="cam-row" role="tablist" aria-label="Camera feeds">
-          <button type="button" class="cam active" data-cam="0"><span class="cam-code">CAM-01</span><span class="cam-name">HALLWAY</span><span class="cam-flag" data-flag="0"></span></button>
-          <button type="button" class="cam" data-cam="1"><span class="cam-code">CAM-02</span><span class="cam-name">LIVING ROOM</span><span class="cam-flag" data-flag="1"></span></button>
-          <button type="button" class="cam" data-cam="2"><span class="cam-code">CAM-03</span><span class="cam-name">BREAKROOM</span><span class="cam-flag" data-flag="2"></span></button>
-          <button type="button" class="cam" data-cam="3"><span class="cam-code">CAM-04</span><span class="cam-name">MIRROR LAB</span><span class="cam-flag" data-flag="3"></span></button>
+        <!-- Mobile-only 3-up peripheral slot container (populated by CSS grid order on mobile) -->
+        <div class="controls-bar">
+          <div class="action-row">
+            <button type="button" class="act act-purge" id="btn-purge">
+              <span class="act-k">P</span>
+              <span class="act-t">PURGE</span>
+              <span class="act-s">CLEAR DISTURBANCE</span>
+            </button>
+            <button type="button" class="act act-eyelock" id="btn-eyelock">
+              <span class="act-k">SPACE</span>
+              <span class="act-t">HOLD EYE-LOCK</span>
+              <span class="act-s" id="eyelock-sub">FORCE FIGURE BACK</span>
+              <span class="act-bar"><span id="eyelock-fill"></span></span>
+            </button>
+            <button type="button" class="act act-vent" id="btn-vent">
+              <span class="act-k">V</span>
+              <span class="act-t">CLEAR STATIC</span>
+              <span class="act-s">HOLD DURING INTERCOM</span>
+            </button>
+          </div>
+
+          <div class="meters-row">
+            <div class="meter">
+              <div class="meter-head">
+                <span>BREACH PRESSURE</span>
+                <span id="drift-val">0%</span>
+              </div>
+              <div class="meter-track"><div class="meter-fill danger" id="drift-bar"></div></div>
+            </div>
+            <div class="meter">
+              <div class="meter-head">
+                <span>SIGNAL BUFFER</span>
+                <span id="cool-val">100%</span>
+              </div>
+              <div class="meter-track"><div class="meter-fill cool" id="cool-bar"></div></div>
+            </div>
+          </div>
         </div>
       </section>
 
-      <aside class="console">
-        <div class="panel drift-panel">
-          <div class="panel-label">HALLUCINATION DRIFT</div>
-          <div class="meter" id="drift-meter"><div class="meter-fill" id="drift-fill"></div><div class="meter-ticks" aria-hidden="true"></div></div>
-          <div class="drift-read"><span id="drift-val">0%</span><span id="shift-timer">SHIFT 70s</span></div>
-        </div>
+      <!-- RIGHT PERIPHERAL BAY (3rd live feed + telemetry + intercom log) -->
+      <aside class="bay bay-right" aria-label="Right peripheral camera and desk log">
+        <button type="button" class="periph-cam periph-third" data-periph-slot="2" aria-label="Focus peripheral camera 3">
+          <div class="periph-top">
+            <span class="periph-code">CAM-04</span>
+            <span class="periph-name">STAIRWELL</span>
+            <span class="periph-flag"></span>
+          </div>
+          <div class="periph-frame">
+            <canvas class="periph-canvas" width="320" height="180" aria-hidden="true"></canvas>
+            <span class="periph-rec">● LIVE</span>
+            <span class="periph-dwell"></span>
+          </div>
+        </button>
 
-        <div class="actions">
-          <button type="button" class="btn purge" id="btn-purge"><span>PURGE</span><small id="purge-state">NO TARGET LOCKED</small></button>
-          <button type="button" class="btn eye" id="btn-eye"><span>HOLD EYE-LOCK</span><small id="eye-state">NO CREATURE ON THIS FEED</small><i class="eye-fill" id="eye-fill"></i></button>
-          <button type="button" class="btn vent" id="btn-vent"><span>VENT COOLING</span><small>HOLD WHILE IT GASLIGHTS</small><i class="cool" id="cool-fill"></i></button>
-        </div>
+        <section class="panel telemetry-panel" aria-label="Shift telemetry">
+          <div class="stat-grid">
+            <div><span class="sk">TIME LEFT</span><strong id="shift-timer">01:10</strong></div>
+            <div><span class="sk">PURGED</span><strong id="purge-val">0</strong></div>
+            <div><span class="sk">REPELLED</span><strong id="repel-val">0</strong></div>
+            <div><span class="sk">SCORE</span><strong id="score-val">0</strong></div>
+          </div>
+          <div class="key-hint">Keys: ← → / 1-4 switch · Tap feed · P purge · Hold Space eye-lock · G gaze</div>
+        </section>
 
-        <div class="panel nights-panel" id="nights-panel">
-          <div class="panel-label">MODERATION SHIFT</div>
-          <ol class="nights" id="night-list"></ol>
-        </div>
-        <div class="panel daily-panel" id="daily-panel" hidden>
-          <div class="panel-label">DAILY HALLUCINATION · UTC</div>
-          <p class="mono" id="daily-date"></p>
-          <p class="mono" id="daily-streak">STREAK 0</p>
-        </div>
-
-        <div class="panel ticker-panel" id="ticker-panel">
-          <div class="panel-label">MODEL TERMINAL <span id="gas-flag" class="gas-flag" hidden>GASLIGHTING</span></div>
-          <ol class="ticker" id="ticker" aria-live="polite"></ol>
-        </div>
-
-        <div class="panel stats-panel">
-          <div class="stat"><span>PURGED</span><b id="stat-purged">0</b></div>
-          <div class="stat"><span>COMBO</span><b id="stat-combo">0</b></div>
-          <div class="stat"><span>SCORE</span><b id="stat-score">0</b></div>
-        </div>
+        <section class="panel log-panel" aria-label="Security desk intercom log">
+          <div class="panel-head">
+            <span>DESK INTERCOM LOG</span>
+            <span id="combo-val">x0</span>
+          </div>
+          <ul class="log" id="log"></ul>
+        </section>
       </aside>
     </main>
   </div>

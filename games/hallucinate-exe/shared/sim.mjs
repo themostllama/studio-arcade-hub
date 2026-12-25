@@ -1,38 +1,47 @@
-// HALLUCINATE.EXE — deterministic night-shift moderation simulation (isomorphic: Node + browser).
-// MODEL v0.04 "NORMAL HUMAN ROOM SIMULATOR" hallucinates cursed anomalies onto 4 CRT feeds.
+// HALLUCINATE.EXE — deterministic 3 AM security-desk psychological horror simulation (isomorphic: Node + browser).
+// Monitor 4 live night-vision CCTV feeds. Contain environmental disturbances and hold eye-lock on encroaching figures.
 
 export const TICK_HZ = 20;
 export const DT = 1 / TICK_HZ;
 
 export const CAMERAS = [
   { id: 0, code: "CAM-01", name: "HALLWAY" },
-  { id: 1, code: "CAM-02", name: "LIVING ROOM" },
-  { id: 2, code: "CAM-03", name: "BREAKROOM" },
-  { id: 3, code: "CAM-04", name: "MIRROR LAB" }
+  { id: 1, code: "CAM-02", name: "BREAKROOM" },
+  { id: 2, code: "CAM-03", name: "LOBBY" },
+  { id: 3, code: "CAM-04", name: "STAIRWELL" }
 ];
 
-// Normalized anchor slots (x, y in 0..1 of the feed) per camera.
+// Normalized anchor slots (x, y in 0..1 of the 16:9 CCTV feed) pixel-aligned to cam01-anom..cam04-anom.webp.
 export const SLOTS = [
-  { doorway: [0.17, 0.52], clock: [0.52, 0.2], sign: [0.8, 0.3], door: [0.66, 0.55], furniture: [0.36, 0.2], mannequin: [0.5, 0.62] },
-  { doorway: [0.86, 0.5], clock: [0.3, 0.2], sign: [0.6, 0.2], door: [0.12, 0.55], furniture: [0.8, 0.2], mannequin: [0.5, 0.64] },
-  { doorway: [0.12, 0.5], clock: [0.72, 0.18], sign: [0.42, 0.24], door: [0.88, 0.55], furniture: [0.27, 0.2], mannequin: [0.52, 0.62] },
-  { doorway: [0.14, 0.52], clock: [0.5, 0.1], sign: [0.845, 0.28], door: [0.295, 0.56], furniture: [0.8, 0.18], mirror: [0.52, 0.44], mannequin: [0.2, 0.64] }
+  { door: [0.16, 0.55], sign: [0.92, 0.28], shadow: [0.61, 0.62], mannequin: [0.56, 0.44] },
+  { clock: [0.18, 0.24], reflection: [0.81, 0.42], furniture: [0.35, 0.74], mannequin: [0.58, 0.46] },
+  { reflection: [0.63, 0.29], door: [0.18, 0.35], shadow: [0.74, 0.77], mannequin: [0.47, 0.44] },
+  { mirror: [0.87, 0.20], door: [0.29, 0.52], frame: [0.75, 0.79], mannequin: [0.64, 0.44] }
+];
+
+// Soft feathered ellipse radii [rx, ry] in normalized feed coords for photographic patch compositing.
+export const PATCH_RADII = [
+  { door: [0.14, 0.38], sign: [0.10, 0.28], shadow: [0.24, 0.40] },
+  { clock: [0.10, 0.19], reflection: [0.13, 0.28], furniture: [0.18, 0.22] },
+  { reflection: [0.10, 0.18], door: [0.12, 0.26], shadow: [0.16, 0.24] },
+  { mirror: [0.10, 0.17], door: [0.13, 0.25], frame: [0.18, 0.23] }
 ];
 
 // Two threat classes:
-//  - SUBTLE ANOMALIES: static wrongness you must spot, lock and PURGE.
-//  - CREATURES: living guests that creep toward the lens once you SKIP past them; repelled only by HOLD EYE-LOCK.
+//  - ENVIRONMENTAL DISTURBANCES: subtle wrongness in the room you must spot, lock and PURGE.
+//  - CREATURES: living figures that creep toward the lens once you SKIP past them; repelled only by HOLD EYE-LOCK.
 export const ANOMALY_TYPES = {
-  hand: { label: "EXTRA-FINGER HAND", slot: "doorway", radius: 0.11, weight: 3, kind: "anomaly" },
-  clock: { label: "14-NUMERAL MELTING CLOCK", slot: "clock", radius: 0.1, weight: 3, kind: "anomaly" },
-  sign: { label: "GARBLED AI-TEXT SIGN", slot: "sign", radius: 0.12, weight: 3, kind: "anomaly" },
-  door: { label: "IMPOSSIBLE EXTRA DOOR", slot: "door", radius: 0.11, weight: 2, kind: "anomaly" },
-  furniture: { label: "UPSIDE-DOWN FURNITURE", slot: "furniture", radius: 0.12, weight: 2, kind: "anomaly" },
-  mirror: { label: "WRONG MIRROR REFLECTION", slot: "mirror", radius: 0.14, weight: 2, kind: "anomaly" },
-  frame: { label: "SHIFTED FRAME & SHADOW", slot: "frame", radius: 0.1, weight: 2, kind: "anomaly" },
-  mannequin: { label: "SMILING MANNEQUIN", slot: "mannequin", radius: 0.13, weight: 2, kind: "creature" },
-  crawler: { label: "WALL CRAWLER", slot: "crawler", radius: 0.13, weight: 1, kind: "creature" },
-  watcher: { label: "TALL STATIC WATCHER", slot: "watcher", radius: 0.13, weight: 1, kind: "creature" }
+  door: { label: "AJAR DOORWAY", slot: "door", radius: 0.13, weight: 3, kind: "anomaly" },
+  sign: { label: "SMEARED EXIT SIGN", slot: "sign", radius: 0.12, weight: 2, kind: "anomaly" },
+  shadow: { label: "IMPOSSIBLE SHADOW", slot: "shadow", radius: 0.14, weight: 3, kind: "anomaly" },
+  clock: { label: "BLEEDING WALL CLOCK", slot: "clock", radius: 0.11, weight: 2, kind: "anomaly" },
+  reflection: { label: "GLASS PRESENCE", slot: "reflection", radius: 0.13, weight: 3, kind: "anomaly" },
+  furniture: { label: "OVERTURNED CHAIR", slot: "furniture", radius: 0.13, weight: 2, kind: "anomaly" },
+  mirror: { label: "CONVEX MIRROR FIGURE", slot: "mirror", radius: 0.12, weight: 2, kind: "anomaly" },
+  frame: { label: "STAIRWELL PRESENCE", slot: "frame", radius: 0.14, weight: 2, kind: "anomaly" },
+  mannequin: { label: "THE PALE GUEST", slot: "mannequin", radius: 0.14, weight: 2, kind: "creature" },
+  crawler: { label: "THE CEILING CLINGER", slot: "crawler", radius: 0.14, weight: 1, kind: "creature" },
+  watcher: { label: "THE CORRIDOR WATCHER", slot: "watcher", radius: 0.14, weight: 1, kind: "creature" }
 };
 
 export const CREATURE_TYPES = Object.keys(ANOMALY_TYPES).filter((k) => ANOMALY_TYPES[k].kind === "creature");
@@ -41,53 +50,51 @@ export function isCreature(a) { return Boolean(a && ANOMALY_TYPES[a.type] && ANO
 // Creature tuning
 export const FLIP_GRACE = 0.7;      // seconds after switching away before a creature counts as SKIPPED
 export const EYELOCK_HOLD = 1.1;    // seconds of held eye-lock needed to repel a creature
-export const DRIFT_FREEZE_AFTER = 0.6; // drift stays frozen briefly after eye-lock ends
+export const DRIFT_FREEZE_AFTER = 0.6; // pressure stays frozen briefly after eye-lock ends
 export const CREATURE_BREACH = 4;  // creep stage at which a creature reaches the lens
 export const CREEP_BASE = 0.2;     // stages per second right after being skipped
 export const CREEP_ACCEL = 0.07;   // extra stages/second for every second it stays skipped & unwatched
 
-// Creature anchor slots (kept off the subtle-anomaly slots so both can share a feed).
+// Creature anchor slots per camera (positioned into natural dark corners, ceiling edges, and corridor depth).
 const CREATURE_SLOTS = [
-  { crawler: [0.3, 0.3], watcher: [0.86, 0.5] },
-  { crawler: [0.5, 0.28], watcher: [0.14, 0.5] },
-  { crawler: [0.62, 0.3], watcher: [0.14, 0.5] },
-  { crawler: [0.66, 0.3], watcher: [0.12, 0.5] }
+  { crawler: [0.34, 0.22], watcher: [0.74, 0.36] },
+  { crawler: [0.52, 0.20], watcher: [0.64, 0.44] },
+  { crawler: [0.36, 0.22], watcher: [0.53, 0.42] },
+  { crawler: [0.46, 0.20], watcher: [0.76, 0.36] }
 ];
-const FRAME_SLOTS = [[0.3, 0.24], [0.66, 0.3], [0.8, 0.3], [0.4, 0.22]];
 function slotPos(cam, slot) {
-  if (slot === "frame") return FRAME_SLOTS[cam];
-  if (CREATURE_SLOTS[cam][slot]) return CREATURE_SLOTS[cam][slot];
-  return SLOTS[cam][slot];
+  if (CREATURE_SLOTS[cam] && CREATURE_SLOTS[cam][slot]) return CREATURE_SLOTS[cam][slot];
+  return SLOTS[cam] && SLOTS[cam][slot];
 }
 
-export const SIGN_TEXTS = ["WELC0ME H0MAN FRLEND", "EXlT IS N0T R3AL", "PL3ASE BE N0RMAL", "SM1LE F0R THE M0DEL", "Y0U ARE THE GUE5T"];
+export const SIGN_TEXTS = ["EXIT BLOCKED", "DO NOT OPEN", "STAY SEATED", "SECTOR 4", "NO EXIT"];
 
 export const NIGHTS = [
-  { night: 1, name: "NIGHT 1 · ONBOARDING", duration: 70, spawnEvery: 6.8, maxActive: 3, driftMul: 1.7, mannequinChance: 0.3, gasEvery: 26 },
-  { night: 2, name: "NIGHT 2 · MINOR INCONSISTENCIES", duration: 80, spawnEvery: 6.2, maxActive: 3, driftMul: 0.95, mannequinChance: 0.34, gasEvery: 22 },
-  { night: 3, name: "NIGHT 3 · THE GUEST", duration: 90, spawnEvery: 5.2, maxActive: 3, driftMul: 1.1, mannequinChance: 0.4, gasEvery: 19 },
-  { night: 4, name: "NIGHT 4 · MODEL DISAGREES", duration: 95, spawnEvery: 4.4, maxActive: 4, driftMul: 1.25, mannequinChance: 0.45, gasEvery: 16 },
-  { night: 5, name: "NIGHT 5 · FINAL QA SIGN-OFF", duration: 105, spawnEvery: 3.7, maxActive: 4, driftMul: 1.4, mannequinChance: 0.5, gasEvery: 14 }
+  { night: 1, name: "NIGHT 1 · 03:00 AM WATCH", duration: 70, spawnEvery: 6.8, maxActive: 3, driftMul: 1.7, mannequinChance: 0.3, gasEvery: 26 },
+  { night: 2, name: "NIGHT 2 · DEAD HOURS", duration: 80, spawnEvery: 6.2, maxActive: 3, driftMul: 0.95, mannequinChance: 0.34, gasEvery: 22 },
+  { night: 3, name: "NIGHT 3 · UNINVITED GUEST", duration: 90, spawnEvery: 5.2, maxActive: 3, driftMul: 1.1, mannequinChance: 0.4, gasEvery: 19 },
+  { night: 4, name: "NIGHT 4 · SIGNAL BLEED", duration: 95, spawnEvery: 4.4, maxActive: 4, driftMul: 1.25, mannequinChance: 0.45, gasEvery: 16 },
+  { night: 5, name: "NIGHT 5 · LOCKDOWN BREACH", duration: 105, spawnEvery: 3.7, maxActive: 4, driftMul: 1.4, mannequinChance: 0.5, gasEvery: 14 }
 ];
 
 export const GASLIGHT_LINES = [
-  "There is no guest in Camera 03. Please stop checking Camera 03. I am a helpful assistant.",
-  "Everything in the hallway is normal. The hallway has always had that many fingers.",
-  "The clock is correct. Time is a suggestion. Please remain calm and productive.",
-  "I did not add a door. Doors are a feature of the room simulator.",
-  "The smiling employee is smiling correctly. Please do not purge the smiling employee.",
-  "Your moderation log shows you are hallucinating. I am the model. I would know.",
-  "Vent cooling is unnecessary. The temperature is within acceptable human range.",
-  "If you see a reflection that is not you, it is a you that has not been rendered yet."
+  "INTERCOM: Stop looking at CAM-03. The lobby doors are locked. Stay in your chair.",
+  "RADIO STATIC: You didn't hear knocking in the hallway. Do not check the doors.",
+  "FEED OVERRIDE: The stairwell mirror is empty. Why are you still staring at it?",
+  "INTERCOM: Someone is breathing on the security desk line. Clear the static.",
+  "SIGNAL BLEED: It moved closer the second you switched cameras.",
+  "DESK LOG: All four floors were cleared at midnight. Whatever is on feed is not staff.",
+  "RADIO STATIC: Do not look away if it is already staring into the lens.",
+  "INTERCOM: Your pulse is loud on the mic. Hold CLEAR STATIC before the signal collapses."
 ];
 
 export const CALM_LINES = [
-  "MODEL v0.04 online. Generating normal human rooms. Thank you for moderating.",
-  "All feeds nominal. No anomalies detected. No anomalies detected. No anomalies det—",
-  "Reminder: anomalies are not real unless logged. Please log them by purging them.",
-  "Shift supervisor note: do not look at the mirror for longer than necessary.",
-  "Generating chair. Generating chair legs. Generating chair legs on ceiling. Correcting.",
-  "The breakroom coffee is fresh. The coffee is a texture. Please enjoy the texture."
+  "SECTOR 4 NIGHT WATCH online. 03:00 AM. 4 CCTV feeds active.",
+  "All corridors quiet. Fluorescent ballast hum within normal range.",
+  "Desk protocol: tap disturbances to lock & PURGE. Hold EYE-LOCK on intruders.",
+  "Supervisor note: never leave an intruder unwatched after you spot it on feed.",
+  "Motion sensor tripped in Sub-Level B. No badge swipe recorded.",
+  "Intercom channel open. Hold CLEAR STATIC if dead-air whispers spike."
 ];
 
 export function hashString(str) {
@@ -125,7 +132,7 @@ export function getShiftConfig({ mode = "shift", night = 1, date = utcDateKey(),
     const base = NIGHTS[tier];
     return {
       mode, date, night: null, seed: dailySeed(date),
-      name: "DAILY HALLUCINATION · " + date,
+      name: "DAILY WATCH · " + date,
       duration: 90,
       spawnEvery: base.spawnEvery * (0.95 + rng() * 0.1),
       maxActive: base.maxActive,
@@ -139,7 +146,7 @@ export function getShiftConfig({ mode = "shift", night = 1, date = utcDateKey(),
     const s = String(seed || "drift").slice(0, 40);
     return {
       mode, seed: hashString("hallucinate-exe:endless:" + s), seedLabel: s, night: null,
-      name: "ENDLESS DRIFT",
+      name: "ENDLESS WATCH",
       duration: Infinity,
       spawnEvery: 6.5,
       maxActive: 3,
@@ -211,7 +218,7 @@ export function spawnAnomaly(s, forced = null) {
       if (v.kind === "creature" && (hasCreature || s.rng() > cfg.mannequinChance * 2.2)) continue;
       for (let i = 0; i < v.weight; i++) pool.push(k);
     }
-    type = pool[Math.floor(s.rng() * pool.length)] || "hand";
+    type = pool[Math.floor(s.rng() * pool.length)] || "door";
   }
   if (!ANOMALY_TYPES[type]) return null;
   const candidates = [];
@@ -316,7 +323,7 @@ function repelCreature(s, c) {
   s.driftFreeze = Math.max(s.driftFreeze, DRIFT_FREEZE_AFTER);
   s.score += 250 + (c.skipped ? 100 : 0) + s.combo * 15;
   s.events.push({ t: s.time, kind: "repel", id: c.id, type: c.type, cam: c.cam, skipped: c.skipped });
-  pushLog(s, ANOMALY_TYPES[c.type].label + " ON " + CAMERAS[c.cam].code + " RECOILED FROM DIRECT EYE CONTACT. It backed off. It is gone. It was never staff.", "purge");
+  pushLog(s, ANOMALY_TYPES[c.type].label + " ON " + CAMERAS[c.cam].code + " RECOILED FROM DIRECT EYE CONTACT. It retreated into the dark.", "purge");
 }
 
 // Feeds whose skipped creature is accelerating (drives the tab flicker + proximity hum).
@@ -350,13 +357,13 @@ export function purge(s) {
   if (!a) {
     s.missedPurges++;
     s.drift = Math.min(100, s.drift + 2);
-    pushLog(s, "PURGE REJECTED: no anomaly locked. Please select the thing that is not there.", "warn");
+    pushLog(s, "PURGE FAILED: no disturbance locked on the active monitor.", "warn");
     if (s.drift >= 100) endShift(s, "lost", "drift");
     return { ok: false, reason: "none-locked" };
   }
   if (isCreature(a)) {
     s.missedPurges++;
-    pushLog(s, "PURGE REJECTED: " + ANOMALY_TYPES[a.type].label + " is not an anomaly. It is looking back. HOLD EYE-LOCK to force it back.", "warn");
+    pushLog(s, "PURGE INEFFECTIVE: " + ANOMALY_TYPES[a.type].label + " is staring back. HOLD EYE-LOCK to force it back.", "warn");
     return { ok: false, reason: "creature", creature: a };
   }
   s.anomalies = s.anomalies.filter((x) => x.id !== a.id);
@@ -369,7 +376,7 @@ export function purge(s) {
   const speedBonus = Math.max(0, 60 - Math.floor(a.age * 4));
   s.score += 100 + speedBonus + s.combo * 15 + (a.type === "mannequin" ? 150 : 0);
   s.events.push({ t: s.time, kind: "purge", id: a.id, type: a.type, cam: a.cam });
-  pushLog(s, "PURGED " + ANOMALY_TYPES[a.type].label + " FROM " + CAMERAS[a.cam].code + ". Thank you. That was never there.", "purge");
+  pushLog(s, "PURGED " + ANOMALY_TYPES[a.type].label + " FROM " + CAMERAS[a.cam].code + ". Feed stabilized.", "purge");
   return { ok: true, anomaly: a };
 }
 
@@ -501,11 +508,11 @@ export function stepShift(s, dt = DT) {
 
   if (s.drift >= 100) {
     endShift(s, "lost", "drift");
-    pushLog(s, "HALLUCINATION DRIFT 100%. REALITY CHECK FAILED. THE MODEL THANKS YOU FOR YOUR COOPERATION.", "breach");
+    pushLog(s, "BREACH PRESSURE 100%. CONTAINMENT LOST. SECURITY DESK COMPROMISED.", "breach");
   } else if (Number.isFinite(cfg.duration) && s.time >= cfg.duration) {
     endShift(s, "won", "shift-complete");
     s.score += Math.round((100 - s.drift) * 10) + 500;
-    pushLog(s, "SHIFT COMPLETE. PLEASE SIGN THE INCIDENT REPORT. PLEASE DO NOT READ THE INCIDENT REPORT.", "calm");
+    pushLog(s, "06:00 AM. SHIFT SURVIVED. DO NOT LOOK BACK AT THE MONITORS ON YOUR WAY OUT.", "calm");
   }
   if (cfg.mode === "endless") s.score = Math.max(s.score, Math.floor(s.time * 10) + s.purged * 100);
   return s;
@@ -608,23 +615,23 @@ export function buildIncidentReport(s, { streak = 0 } = {}) {
   const head = cfg.mode === "daily"
     ? "HALLUCINATE.EXE DAILY INCIDENT REPORT " + cfg.date
     : cfg.mode === "endless"
-      ? "HALLUCINATE.EXE ENDLESS DRIFT REPORT"
-      : "HALLUCINATE.EXE " + (NIGHTS[(cfg.night || 1) - 1].name);
+      ? "SECTOR 4 · ENDLESS WATCH REPORT"
+      : "SECTOR 4 · " + (NIGHTS[(cfg.night || 1) - 1].name);
   const perCam = [0, 0, 0, 0];
   for (const e of s.events) if (e.kind === "purge") perCam[e.cam]++;
   const cams = perCam.map((n, i) => "0" + (i + 1) + " " + (n ? "▓".repeat(Math.min(4, n)) : "·")).join("  ");
   const status = s.status === "won" ? "SHIFT CLEARED " + "★".repeat(sc.stars) + "☆".repeat(3 - sc.stars)
-    : s.status === "lost" ? (s.endReason === "creature" || s.endReason === "mannequin" ? "BREACH — CREATURE REACHED THE LENS" : "BREACH — DRIFT 100%")
+    : s.status === "lost" ? (s.endReason === "creature" || s.endReason === "mannequin" ? "BREACH — CREATURE REACHED THE LENS" : "BREACH — CONTAINMENT LOST")
       : "IN PROGRESS";
   const lines = [
     head,
-    "DRIFT " + bar(sc.drift) + " " + sc.drift + "%",
+    "PRESSURE " + bar(sc.drift) + " " + sc.drift + "%",
     "PURGED " + s.purged + " · BEST COMBO x" + s.bestCombo + " · SURVIVED " + sc.survived + "s",
     cams,
     "CREATURES REPELLED " + s.repelled + " · SKIPS " + s.skips,
     status
   ];
   if (cfg.mode === "daily") lines.push("STREAK " + streak);
-  lines.push("MODEL v0.04 SAYS: nothing happened.");
+  lines.push("NIGHT DESK LOG: 03:00–06:00 AM · SECTOR 4 CCTV.");
   return lines.join("\n");
 }
