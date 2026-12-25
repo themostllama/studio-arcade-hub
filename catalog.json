@@ -3,7 +3,7 @@
   "hub": "Studio Arcade",
   "generatedAt": "2026-12-25T01:11:50.658Z",
   "dailySeedRule": "Each title seeds its Daily challenge from the UTC calendar date (YYYY-MM-DD). The {UTC} placeholder in dailySeedTag is filled in by the hub at runtime.",
-  "count": 96,
+  "count": 97,
   "games": [
     {
       "slug": "aeroblade",
@@ -135,6 +135,39 @@
       },
       "extractedFiles": 7,
       "zipEntries": 7,
+      "bundled": true
+    },
+    {
+      "slug": "astrolabe-forge",
+      "title": "Astrolabe Forge",
+      "fullTitle": "Astrolabe Forge",
+      "hook": "Turn the brass rings of an engraved astrolabe and derive all 12 zodiac signs from Element + Modality, no memorizing needed.",
+      "tagline": "Energy-First Astrology Astrolabe",
+      "genre": "educational-puzzle",
+      "genreLabel": "Educational Puzzle",
+      "theme": "celestial-orrery",
+      "themeLabel": "Celestial Orrery",
+      "modes": [
+        "daily",
+        "arcade"
+      ],
+      "dailyChallenge": true,
+      "marketabilityScore": 100,
+      "marketabilityGrade": "A",
+      "scoreSource": "launch-kit-conversion",
+      "cover": "covers/astrolabe-forge.png",
+      "coverSource": "store-ready",
+      "launchUrl": "./games/astrolabe-forge/index.html",
+      "dailySeedTag": "DAILY-ASTROLABE-FORGE-{UTC}",
+      "controls": "Mouse, touch, or keyboard controls — playable immediately on desktop and mobile.",
+      "zip": {
+        "file": "astrolabe-forge-itch-html5.zip",
+        "sha256": "d98a0cdc5742bb40c3fd91dc417a50b7215cb42f94bf6491ec9662616b6f27e5",
+        "bytes": 580742,
+        "shaVerified": true
+      },
+      "extractedFiles": 9,
+      "zipEntries": 9,
       "bundled": true
     },
     {
