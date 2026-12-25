@@ -59,6 +59,9 @@ export function createInitialState() {
     forgedCards: [],
     unlockedSpells: ["ace-of-swords", "ace-of-cups", "ace-of-wands"],
     spellHand: ["ace-of-swords", "ace-of-cups", "ace-of-wands"],
+    spellOrientation: {},
+    focusedSpellId: "ace-of-swords",
+    lastCallout: null,
     activeBoss: null,
     lastForgedCardId: null,
     lastEvent: "Step onto The Fool's Road. Roam any Octave freely and gather Symbol Relics into your Bindle.",
@@ -90,6 +93,14 @@ export function hydrateState(raw) {
       pilgrimageProgress: parsed.pilgrimageProgress && typeof parsed.pilgrimageProgress === "object"
         ? parsed.pilgrimageProgress
         : {},
+      spellOrientation: parsed.spellOrientation && typeof parsed.spellOrientation === "object"
+        ? Object.fromEntries(
+            Object.entries(parsed.spellOrientation).filter(
+              ([id, o]) => Boolean(SPELLS_BY_ID[id]) && (o === "upright" || o === "reversed")
+            )
+          )
+        : {},
+      lastCallout: null,
       activeBoss: null, // resume safely on the open road
     };
   } catch {
@@ -278,6 +289,11 @@ export function enterBossGate(state, cardId) {
     usedSymbols: [],
     revealedSymbolId: null,
     octaveEvolution: card.octaveEvolution,
+    armor: 1,
+    guard: 1,
+    confused: false,
+    delayed: false,
+    exposed: false,
   };
   state.lastEvent = `Entered ${card.numeral} ${card.name} — ${card.bossTitle}! Wield all ${card.phases.length} symbol pieces to forge the card.`;
   return { ok: true, card, boss: state.activeBoss };
@@ -327,10 +343,29 @@ export function applySymbolToBoss(state, symbolId) {
   }
 
   // Wrong symbol for this phase — atmospheric feedback, never a quiz fail wall
+  const boss = state.activeBoss;
+  if (boss.confused || boss.delayed) {
+    const why = boss.confused ? "Confused" : "Delayed";
+    boss.confused = false;
+    boss.delayed = false;
+    state.lastEvent = `The Archetype is ${why} — its counter-wave never lands! Re-read its gesture.`;
+    return { ok: true, matched: false, damaged: false, blockedBy: why.toLowerCase() };
+  }
+  if (boss.armor > 0) {
+    boss.armor -= 1;
+    state.lastEvent = `The Archetype's Armor absorbs the recoil! Strip it with a Reversed Minor card.`;
+    return { ok: true, matched: false, damaged: false, blockedBy: "armor" };
+  }
   if (state.bossLocked) {
     state.bossLocked = false;
     state.lastEvent = `Four of Pentacles Iron Hold absorbed the recoil! Re-read the Archetype's gesture.`;
     return { ok: true, matched: false, damaged: false, blockedBy: "lock" };
+  }
+  if (boss.exposed) {
+    boss.exposed = false;
+    const revealed = revealBossResonance(state);
+    state.lastEvent = `The Exposed Archetype flinches and shows its true resonance${revealed ? ": " + SYMBOLS_BY_ID[revealed].name : ""}!`;
+    return { ok: true, matched: false, damaged: false, blockedBy: "exposed", revealedSymbolId: revealed };
   }
   if (state.ward > 0) {
     state.ward -= 1;
@@ -343,76 +378,206 @@ export function applySymbolToBoss(state, symbolId) {
   return { ok: true, matched: false, damaged: true, spirit: state.spirit };
 }
 
-export function castMinorSpell(state, spellId) {
+export function getSpellOrientation(state, spellId) {
+  return state.spellOrientation?.[spellId] === "reversed" ? "reversed" : "upright";
+}
+
+export function getSpellFace(spellId, orientation = "upright") {
+  const spell = SPELLS_BY_ID[spellId];
+  if (!spell) return null;
+  return orientation === "reversed" ? spell.reversed : spell.upright;
+}
+
+export function flipSpell(state, spellId) {
+  const spell = SPELLS_BY_ID[spellId];
+  if (!spell) return { ok: false, reason: "invalid-spell" };
+  if (!state.spellOrientation || typeof state.spellOrientation !== "object") state.spellOrientation = {};
+  const next = getSpellOrientation(state, spellId) === "reversed" ? "upright" : "reversed";
+  state.spellOrientation[spellId] = next;
+  state.focusedSpellId = spellId;
+  const face = getSpellFace(spellId, next);
+  const badge = next === "reversed" ? "REVERSED" : "UPRIGHT";
+  state.lastEvent = `${spell.name} flipped ${badge} — ${face.kind.toUpperCase()}: ${face.effectLabel}. ${face.meaning}`;
+  return { ok: true, spell, orientation: next, face };
+}
+
+function revealBossResonance(state) {
+  if (!state.activeBoss) return null;
+  const card = CARDS_BY_ID[state.activeBoss.cardId];
+  const phase = card.phases[state.activeBoss.phaseIndex];
+  if (!phase) return null;
+  state.activeBoss.revealedSymbolId = phase.symbolId;
+  return phase.symbolId;
+}
+
+function setCallout(state, spell, orientation, face, detail) {
+  const badge = orientation === "reversed" ? "REVERSED" : "UPRIGHT";
+  state.lastCallout = {
+    spellId: spell.id,
+    name: spell.name,
+    orientation,
+    kind: face.kind,
+    effectLabel: face.effectLabel,
+    text: `${spell.name} · ${badge} ${face.kind.toUpperCase()} — ${face.effectLabel}${detail ? ": " + detail : ""}`,
+    at: Date.now(),
+  };
+  state.lastEvent = `${state.lastCallout.text}. ${face.meaning}`;
+}
+
+export function castMinorSpell(state, spellId, orientation) {
   const spell = SPELLS_BY_ID[spellId];
   if (!spell) return { ok: false, reason: "invalid-spell" };
   if (!state.unlockedSpells.includes(spellId)) return { ok: false, reason: "spell-locked" };
 
-  if (spell.effectType === "heal") {
-    state.spirit = Math.min(state.maxSpirit, state.spirit + 2);
-    state.lastEvent = `${spell.name} (${spell.effectLabel}): +2 Spirit restored!`;
-    return { ok: true, spell, effect: "heal", spirit: state.spirit };
-  }
+  const faceOrientation = orientation === "reversed" || orientation === "upright"
+    ? orientation
+    : getSpellOrientation(state, spellId);
+  const face = getSpellFace(spellId, faceOrientation);
+  const boss = state.activeBoss;
+  const type = face.effectType;
+  let detail = "";
+  let bossResult = null;
+  let visitResult = null;
 
-  if (spell.effectType === "ward") {
-    state.ward += 1;
-    state.lastEvent = `${spell.name} (${spell.effectLabel}): Grit Ward raised!`;
-    return { ok: true, spell, effect: "ward", ward: state.ward };
-  }
-
-  if (spell.effectType === "lock") {
-    state.bossLocked = true;
-    state.lastEvent = `${spell.name} (${spell.effectLabel}): Archetype retaliation locked!`;
-    return { ok: true, spell, effect: "lock" };
-  }
-
-  if (spell.effectType === "passage") {
-    state.spirit = Math.min(state.maxSpirit, state.spirit + 1);
-    state.ward += 1;
-    state.lastEvent = `${spell.name} (${spell.effectLabel}): +1 Spirit & +1 Grit Ward!`;
-    return { ok: true, spell, effect: "passage", spirit: state.spirit, ward: state.ward };
-  }
-
-  if (spell.effectType === "root") {
-    state.spirit = Math.min(state.maxSpirit, state.spirit + 1);
-    state.lastEvent = `${spell.name} (${spell.effectLabel}): Grounded +1 Spirit!`;
-    return { ok: true, spell, effect: "root", spirit: state.spirit };
-  }
-
-  if (spell.effectType === "clarity" || spell.effectType === "attune") {
-    if (state.activeBoss) {
-      const card = CARDS_BY_ID[state.activeBoss.cardId];
-      const phase = card.phases[state.activeBoss.phaseIndex];
-      if (phase) {
-        state.activeBoss.revealedSymbolId = phase.symbolId;
-        const symName = SYMBOLS_BY_ID[phase.symbolId].name;
-        state.lastEvent = `${spell.name} (${spell.effectLabel}): Reveals resonance with ${symName}!`;
-        return { ok: true, spell, effect: "reveal", revealedSymbolId: phase.symbolId };
+  // ---------- UPRIGHT: Spells & Skills ----------
+  if (faceOrientation === "upright") {
+    if (type === "heal") {
+      state.spirit = Math.min(state.maxSpirit, state.spirit + 2);
+      detail = "+2 Spirit restored";
+    } else if (type === "ward") {
+      state.ward += 1;
+      detail = "Grit Ward raised";
+    } else if (type === "lock") {
+      state.bossLocked = true;
+      detail = "Archetype retaliation locked";
+    } else if (type === "passage") {
+      state.spirit = Math.min(state.maxSpirit, state.spirit + 1);
+      state.ward += 1;
+      detail = "+1 Spirit & +1 Grit Ward";
+    } else if (type === "root") {
+      state.spirit = Math.min(state.maxSpirit, state.spirit + 1);
+      detail = "Grounded +1 Spirit";
+    } else if (type === "clarity" || type === "attune") {
+      const revealed = revealBossResonance(state);
+      if (revealed) {
+        detail = `Reveals resonance with ${SYMBOLS_BY_ID[revealed].name}`;
+      } else {
+        const sym = SYMBOLS_BY_ID[state.activeSymbolId];
+        const p = getPilgrimageStatus(state, sym.id);
+        detail = p && p.currentStop
+          ? `Spot ${sym.name} on ${p.currentStop.numeral} ${p.currentStop.cardName} (${p.currentStop.placement})`
+          : "Clarity settles over the road";
+      }
+    } else if (type === "surge") {
+      if (boss) {
+        const card = CARDS_BY_ID[boss.cardId];
+        const phase = card.phases[boss.phaseIndex];
+        if (phase && state.bindle.includes(phase.symbolId)) {
+          bossResult = applySymbolToBoss(state, phase.symbolId);
+          detail = bossResult.forged ? "The phase ignites and the card is forged" : "Surges through the current phase";
+        } else {
+          detail = "The spark needs its Symbol Relic in your Bindle";
+        }
+      } else {
+        visitResult = visitCurrentPilgrimageStop(state, state.activeSymbolId);
+        detail = visitResult.ok ? "Surges through the active pilgrimage stop" : "The spark finds this stop already complete";
       }
     }
-    const sym = SYMBOLS_BY_ID[state.activeSymbolId];
-    const p = getPilgrimageStatus(state, sym.id);
-    if (p && p.currentStop) {
-      state.lastEvent = `${spell.name} (${spell.effectLabel}): Spot ${sym.name} on ${p.currentStop.numeral} ${p.currentStop.cardName} (${p.currentStop.placement}).`;
-    }
-    return { ok: true, spell, effect: "reveal" };
-  }
-
-  if (spell.effectType === "surge") {
-    if (state.activeBoss) {
-      const card = CARDS_BY_ID[state.activeBoss.cardId];
-      const phase = card.phases[state.activeBoss.phaseIndex];
-      if (phase && state.bindle.includes(phase.symbolId)) {
-        const res = applySymbolToBoss(state, phase.symbolId);
-        return { ok: true, spell, effect: "surge", bossResult: res };
+  } else {
+    // ---------- REVERSED: Debuffs & Shadow-Skills ----------
+    if (type === "confuse") {
+      if (boss) {
+        boss.confused = true;
+        detail = "The Archetype is confused — its next counter-wave fizzles";
+      } else {
+        detail = "Scattered sparks light the road ahead";
+      }
+    } else if (type === "drain-guard") {
+      if (boss) {
+        if (boss.guard > 0) {
+          boss.guard -= 1;
+          if (boss.guard === 0) boss.exposed = true;
+          detail = boss.exposed ? "Guard drained to nothing — the Archetype is Exposed" : "Archetype Guard drained";
+        } else {
+          boss.exposed = true;
+          detail = "No Guard left — the Archetype is Exposed";
+        }
+      } else {
+        detail = "Worn defenses crumble along the road";
+      }
+    } else if (type === "expose") {
+      if (boss) {
+        boss.exposed = true;
+        const revealed = revealBossResonance(state);
+        detail = revealed
+          ? `Vulnerability exposed — resonance with ${SYMBOLS_BY_ID[revealed].name}`
+          : "Vulnerability exposed";
+      } else {
+        detail = "The spill reveals what the road was hiding";
+      }
+    } else if (type === "sever") {
+      if (boss) {
+        const had = boss.armor;
+        boss.armor = 0;
+        detail = had > 0 ? "Armor bond severed" : "The Archetype had no Armor left to sever";
+      }
+      state.spirit = Math.min(state.maxSpirit, state.spirit + 1);
+      detail = (detail ? detail + " · " : "") + "+1 Spirit drawn back";
+    } else if (type === "strip-armor") {
+      if (boss) {
+        const had = boss.armor;
+        boss.armor = 0;
+        detail = had > 0 ? "Archetype Armor stripped away" : "No Armor remained";
+      } else {
+        detail = "The clouded edge cuts trail-fog aside";
+      }
+    } else if (type === "delay") {
+      if (boss) {
+        boss.delayed = true;
+        if (boss.guard > 0) boss.guard -= 1;
+        if (boss.guard === 0) boss.exposed = true;
+        detail = "Archetype charge delayed and its Guard slips";
+      } else {
+        detail = "The stalled crossing slows every shadow on the road";
+      }
+    } else if (type === "uproot") {
+      if (boss) {
+        boss.armor = 0;
+        boss.guard = 0;
+        boss.exposed = true;
+        detail = "Footing uprooted — Armor and Guard stripped, Archetype Exposed";
+      } else {
+        detail = "Lost seeds loosen the packed earth";
+      }
+    } else if (type === "pry-loose") {
+      if (boss) {
+        boss.guard = 0;
+        boss.exposed = true;
+        const revealed = revealBossResonance(state);
+        detail = revealed
+          ? `Guard pried open — exposed resonance with ${SYMBOLS_BY_ID[revealed].name}`
+          : "Guard pried open — Archetype Exposed";
+      } else {
+        detail = "The clinging grip lets go";
       }
     }
-    // On the open road, Ace of Wands surges straight through the active pilgrimage stop!
-    const visit = visitCurrentPilgrimageStop(state, state.activeSymbolId);
-    return { ok: true, spell, effect: "surge", visitResult: visit };
   }
 
-  return { ok: true, spell };
+  setCallout(state, spell, faceOrientation, face, detail);
+  return {
+    ok: true,
+    spell,
+    orientation: faceOrientation,
+    face,
+    effect: type,
+    revealedSymbolId: state.activeBoss?.revealedSymbolId ?? null,
+    detail,
+    callout: state.lastCallout,
+    bossResult,
+    visitResult,
+    spirit: state.spirit,
+    ward: state.ward,
+  };
 }
 
 export function getJourneySummary(state) {

@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "hub": "Studio Arcade",
-  "generatedAt": "2026-12-25T05:46:59.622631Z",
+  "generatedAt": "2026-12-25T05:52:34.238465Z",
   "dailySeedRule": "Each title seeds its Daily challenge from the UTC calendar date (YYYY-MM-DD). The {UTC} placeholder in dailySeedTag is filled in by the hub at runtime.",
   "count": 98,
   "games": [
@@ -1036,8 +1036,8 @@
       "controls": "Click/tap to walk & interact, WASD/Arrows + E/Space, O for Octave Sight, M for 3-Octave Atlas, B for Bindle Codex.",
       "zip": {
         "file": "fools-road-itch-html5.zip",
-        "sha256": "5384cdc8fb047efc26ed07f54b3e895ed7bc0249ee0ccf63d23d591c36a80338",
-        "bytes": 617549,
+        "sha256": "65798b9c9517d51e4d45eb562e44b747a7ea086e52eb14cdfd31d6ab661ee069",
+        "bytes": 621245,
         "shaVerified": true
       },
       "extractedFiles": 10,

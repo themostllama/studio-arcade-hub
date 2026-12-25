@@ -790,7 +790,9 @@ export const MAJOR_ARCANA = [
   },
 ];
 
-// 8 Curated Minor Arcana Spell Cards (2 per Suit) — castable in Pilgrimages & Archetype Boss Encounters
+// 8 Curated Minor Arcana Cards — Spells, Skills & Debuffs with Dual Orientation (Upright ↔ Reversed)
+// Each card carries an UPRIGHT face (Spell or Skill) and a REVERSED / flipped face (Debuff or Shadow-Skill)
+// with a distinct tactical effect. Flip a card in the Spell Hand before casting.
 export const MINOR_SPELLS = [
   {
     id: "ace-of-wands",
@@ -798,9 +800,19 @@ export const MINOR_SPELLS = [
     suit: "Wands",
     element: "Fire",
     color: "#f07a36",
-    effectType: "surge",
-    effectLabel: "Ignite Phase",
-    meaning: "Pure spark of bold initiative — surges through the current Boss phase with fiery will.",
+    glyph: "🜂",
+    upright: {
+      kind: "spell",
+      effectType: "surge",
+      effectLabel: "Ignite Phase",
+      meaning: "Pure spark of bold initiative — surges through the current Boss phase with fiery will.",
+    },
+    reversed: {
+      kind: "debuff",
+      effectType: "confuse",
+      effectLabel: "Scattered Sparks",
+      meaning: "Misdirected fire and hesitation — the Archetype's next counter-wave fizzles out, confused.",
+    },
   },
   {
     id: "nine-of-wands",
@@ -808,9 +820,19 @@ export const MINOR_SPELLS = [
     suit: "Wands",
     element: "Fire",
     color: "#d95b2b",
-    effectType: "ward",
-    effectLabel: "Grit Ward",
-    meaning: "Battle-tested resilience — raises a protective ward that absorbs the next Spirit strike.",
+    glyph: "🜂",
+    upright: {
+      kind: "skill",
+      effectType: "ward",
+      effectLabel: "Grit Ward",
+      meaning: "Battle-tested resilience — raises a protective ward that absorbs the next Spirit strike.",
+    },
+    reversed: {
+      kind: "debuff",
+      effectType: "drain-guard",
+      effectLabel: "Worn Defenses",
+      meaning: "Exhaustion and paranoia — drains the Archetype's Guard, and a drained Guard leaves it Exposed.",
+    },
   },
   {
     id: "ace-of-cups",
@@ -818,9 +840,19 @@ export const MINOR_SPELLS = [
     suit: "Cups",
     element: "Water",
     color: "#3bc4c9",
-    effectType: "heal",
-    effectLabel: "Overflow +2",
-    meaning: "Open-hearted emotional renewal — restores +2 Spirit in an overflowing prism stream.",
+    glyph: "🜄",
+    upright: {
+      kind: "spell",
+      effectType: "heal",
+      effectLabel: "Overflow +2",
+      meaning: "Open-hearted emotional renewal — restores +2 Spirit in an overflowing prism stream.",
+    },
+    reversed: {
+      kind: "debuff",
+      effectType: "expose",
+      effectLabel: "Spilled Chalice",
+      meaning: "Blocked or emptied feeling — the spill exposes the Archetype's vulnerability, revealing its true resonance.",
+    },
   },
   {
     id: "two-of-cups",
@@ -828,9 +860,19 @@ export const MINOR_SPELLS = [
     suit: "Cups",
     element: "Water",
     color: "#5aaee6",
-    effectType: "attune",
-    effectLabel: "Harmonic Bond",
-    meaning: "Mutual resonance — highlights the exact harmonizing Symbol Relic for this Boss phase.",
+    glyph: "🜄",
+    upright: {
+      kind: "skill",
+      effectType: "attune",
+      effectLabel: "Harmonic Bond",
+      meaning: "Mutual resonance — highlights the exact harmonizing Symbol Relic for this Boss phase.",
+    },
+    reversed: {
+      kind: "shadow-skill",
+      effectType: "sever",
+      effectLabel: "Severed Bond",
+      meaning: "Broken connection and imbalance — severs the Archetype's bond to its Armor and steals a thread of Spirit.",
+    },
   },
   {
     id: "ace-of-swords",
@@ -838,9 +880,19 @@ export const MINOR_SPELLS = [
     suit: "Swords",
     element: "Air",
     color: "#dce8f5",
-    effectType: "clarity",
-    effectLabel: "Cut Illusion",
-    meaning: "Breakthrough mental clarity — slices away fog and reveals the exact true Symbol Relic.",
+    glyph: "🜁",
+    upright: {
+      kind: "spell",
+      effectType: "clarity",
+      effectLabel: "Cut Illusion",
+      meaning: "Breakthrough mental clarity — slices away fog and reveals the exact true Symbol Relic.",
+    },
+    reversed: {
+      kind: "debuff",
+      effectType: "strip-armor",
+      effectLabel: "Clouded Edge",
+      meaning: "Clouded judgment turned outward — the dulled blade pries away the Archetype's Armor.",
+    },
   },
   {
     id: "six-of-swords",
@@ -848,9 +900,19 @@ export const MINOR_SPELLS = [
     suit: "Swords",
     element: "Air",
     color: "#8eb8e0",
-    effectType: "passage",
-    effectLabel: "Calm Passage",
-    meaning: "Moving toward calmer waters — restores +1 Spirit and raises a steady Grit Ward.",
+    glyph: "🜁",
+    upright: {
+      kind: "skill",
+      effectType: "passage",
+      effectLabel: "Calm Passage",
+      meaning: "Moving toward calmer waters — restores +1 Spirit and raises a steady Grit Ward.",
+    },
+    reversed: {
+      kind: "debuff",
+      effectType: "delay",
+      effectLabel: "Stalled Crossing",
+      meaning: "Stuck in transition, unable to move on — the Archetype's charge is delayed and its Guard slips.",
+    },
   },
   {
     id: "ace-of-pentacles",
@@ -858,9 +920,19 @@ export const MINOR_SPELLS = [
     suit: "Pentacles",
     element: "Earth",
     color: "#e6b446",
-    effectType: "root",
-    effectLabel: "Golden Seed",
-    meaning: "Tangible grounding & prosperity — restores +1 Spirit and steadies your stance.",
+    glyph: "🜃",
+    upright: {
+      kind: "skill",
+      effectType: "root",
+      effectLabel: "Golden Seed",
+      meaning: "Tangible grounding & prosperity — restores +1 Spirit and steadies your stance.",
+    },
+    reversed: {
+      kind: "debuff",
+      effectType: "uproot",
+      effectLabel: "Lost Seed",
+      meaning: "Missed opportunity and poor planning — uproots the Archetype's footing, stripping Armor and Guard together.",
+    },
   },
   {
     id: "four-of-pentacles",
@@ -868,9 +940,19 @@ export const MINOR_SPELLS = [
     suit: "Pentacles",
     element: "Earth",
     color: "#c79a3b",
-    effectType: "lock",
-    effectLabel: "Iron Hold",
-    meaning: "Holding tight to stability — locks Boss retaliation so your next move takes zero damage.",
+    glyph: "🜃",
+    upright: {
+      kind: "skill",
+      effectType: "lock",
+      effectLabel: "Iron Hold",
+      meaning: "Holding tight to stability — locks Boss retaliation so your next move takes zero damage.",
+    },
+    reversed: {
+      kind: "shadow-skill",
+      effectType: "pry-loose",
+      effectLabel: "Clinging Grip",
+      meaning: "Greed loosening into letting go — pries the Archetype's Guard open and exposes its vulnerability.",
+    },
   },
 ];
 

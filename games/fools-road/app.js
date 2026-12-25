@@ -25,6 +25,9 @@ import {
   enterBossGate,
   applySymbolToBoss,
   castMinorSpell,
+  flipSpell,
+  getSpellOrientation,
+  getSpellFace,
   getJourneySummary,
 } from "./shared/engine.mjs";
 import { WorldRenderer } from "./renderer.js";
@@ -260,32 +263,121 @@ function renderBindleStrip() {
   });
 }
 
+let pendingCast = null;
+
+function showSpellCallout(callout) {
+  const el = document.getElementById("spell-callout");
+  if (!el || !callout) return;
+  el.textContent = callout.text;
+  el.classList.toggle("reversed", callout.orientation === "reversed");
+  el.classList.remove("hidden");
+  el.classList.remove("pop");
+  void el.offsetWidth;
+  el.classList.add("pop");
+  clearTimeout(showSpellCallout._t);
+  showSpellCallout._t = setTimeout(() => el.classList.add("hidden"), 3200);
+}
+
+function doFlip(spellId) {
+  const res = flipSpell(state, spellId);
+  if (!res.ok) return;
+  audio.play(res.orientation === "reversed" ? [349.23, 261.63] : [392, 523.25], state.muted);
+  save();
+  renderHUD();
+}
+
+function doCast(spellId) {
+  const res = castMinorSpell(state, spellId);
+  if (!res.ok) return;
+  const sp = SPELLS_BY_ID[spellId];
+  audio.play(res.orientation === "reversed" ? [311.13, 233.08, 196] : [523.25, 659.25, 783.99], state.muted);
+  renderer.spawnSpellTrail(res.orientation === "reversed" ? "#c4513f" : sp.color);
+  showSpellCallout(res.callout);
+  if (res.bossResult?.forged) {
+    showForgedModal(res.bossResult.card, res.bossResult.columnStatus);
+  }
+  if (res.visitResult?.ok) {
+    renderer.spawnBurst(state.foolX, 0.7, sp.color, 22);
+  }
+  save();
+  renderHUD();
+}
+
 function renderSpellStrip() {
   const strip = document.getElementById("spell-strip");
   strip.innerHTML = "";
   state.spellHand.forEach((spellId) => {
     const sp = SPELLS_BY_ID[spellId];
     if (!sp) return;
+    const orientation = getSpellOrientation(state, spellId);
+    const face = getSpellFace(spellId, orientation);
+    const reversed = orientation === "reversed";
+
+    const slot = document.createElement("div");
+    slot.className = "spell-slot" + (reversed ? " reversed" : " upright");
+    slot.dataset.spellId = sp.id;
+
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "spell-card";
+    btn.className = "spell-card " + orientation + (state.focusedSpellId === spellId ? " focused" : "");
     btn.dataset.spellId = sp.id;
-    btn.title = sp.meaning;
-    btn.style.borderColor = sp.color;
-    btn.innerHTML = `<span class="spell-name">${sp.name}</span><span class="spell-eff">${sp.suit} · ${sp.effectLabel}</span>`;
-    btn.addEventListener("click", () => {
-      const res = castMinorSpell(state, sp.id);
-      if (res.ok) {
-        audio.play([523.25, 659.25, 783.99], state.muted);
-        renderer.spawnSpellTrail(sp.color);
-        if (res.bossResult?.forged) {
-          showForgedModal(res.bossResult.card, res.bossResult.columnStatus);
-        }
-        save();
-        renderHUD();
+    btn.dataset.orientation = orientation;
+    btn.title = `${sp.name} — ${reversed ? "REVERSED" : "UPRIGHT"} ${face.kind}: ${face.meaning} (Right-click or double-tap to flip)`;
+    btn.style.borderColor = reversed ? "#c4513f" : sp.color;
+    btn.innerHTML = `
+      <span class="spell-glyph" aria-hidden="true">${sp.glyph || "✦"}</span>
+      <span class="spell-copy">
+        <span class="spell-orient">${reversed ? "REVERSED · " : "UPRIGHT · "}${face.kind}</span>
+        <span class="spell-name">${sp.name}</span>
+        <span class="spell-eff">${face.effectLabel}</span>
+      </span>`;
+
+    btn.addEventListener("focus", () => { state.focusedSpellId = spellId; });
+    btn.addEventListener("pointerenter", () => { state.focusedSpellId = spellId; });
+    btn.addEventListener("click", (e) => {
+      // Double-tap flips instead of casting: wait briefly to see if a second tap arrives.
+      state.focusedSpellId = spellId;
+      if (pendingCast && pendingCast.id === spellId) {
+        clearTimeout(pendingCast.timer);
+        pendingCast = null;
+        doFlip(spellId);
+        return;
       }
+      if (pendingCast) {
+        clearTimeout(pendingCast.timer);
+        const prev = pendingCast.id;
+        pendingCast = null;
+        doCast(prev);
+      }
+      const timer = setTimeout(() => {
+        pendingCast = null;
+        doCast(spellId);
+      }, 260);
+      pendingCast = { id: spellId, timer };
     });
-    strip.appendChild(btn);
+    btn.addEventListener("dblclick", (e) => {
+      e.preventDefault();
+    });
+    btn.addEventListener("contextmenu", (e) => {
+      e.preventDefault();
+      doFlip(spellId);
+    });
+
+    const flip = document.createElement("button");
+    flip.type = "button";
+    flip.className = "spell-flip";
+    flip.dataset.flipId = sp.id;
+    flip.setAttribute("aria-label", `Flip ${sp.name}`);
+    flip.title = "Flip 180° between Upright and Reversed (F)";
+    flip.textContent = "↻ FLIP";
+    flip.addEventListener("click", (e) => {
+      e.stopPropagation();
+      doFlip(spellId);
+    });
+
+    slot.appendChild(btn);
+    slot.appendChild(flip);
+    strip.appendChild(slot);
   });
 }
 
@@ -518,6 +610,13 @@ document.getElementById("btn-mute").addEventListener("click", () => {
 // Keyboard navigation (WASD / Arrows + E/Space + O/M/B)
 const keys = new Set();
 window.addEventListener("keydown", (e) => {
+  if (e.key === "f" || e.key === "F") {
+    const id = state.focusedSpellId && state.spellHand.includes(state.focusedSpellId)
+      ? state.focusedSpellId
+      : state.spellHand[0];
+    if (id) doFlip(id);
+    return;
+  }
   if (e.key === "o" || e.key === "O") {
     const col = CARDS_BY_ID[state.focusedCardId]?.col || 1;
     toggleOctaveSight(state, col);
