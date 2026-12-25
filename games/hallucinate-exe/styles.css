@@ -249,3 +249,35 @@ h1 span { color: var(--hx-phosphor); }
   .cam-name { font-size: 8px; }
   h1 { font-size: 16px; }
 }
+
+/* Two-threat loop: eye-lock + creeping creature tells */
+.actions { grid-template-columns: 1fr 1.15fr 1fr; }
+.eye {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  min-height: 70px; padding: 8px 6px; overflow: hidden; touch-action: none; user-select: none;
+  background: linear-gradient(to bottom, #3a2f16, #221b0c); border-color: #8a6a2a; color: #f0d9a0;
+}
+.eye span { font-size: 15px; letter-spacing: 2px; font-weight: bold; }
+.eye small { font-size: 9px; letter-spacing: 1px; opacity: 0.85; text-align: center; }
+.eye.ready { border-color: #f0d9a0; box-shadow: 0 0 12px rgba(240,217,160,0.55); }
+.eye.held { background: linear-gradient(to bottom, #6a5422, #3a2e12); box-shadow: inset 0 0 18px rgba(240,217,160,0.55); }
+.eye-fill { position: absolute; left: 0; bottom: 0; height: 4px; width: 0%; background: #f0d9a0; }
+.cam.creeping {
+  border-color: #d9a441;
+  animation: creepflick 0.42s steps(3) infinite;
+}
+.cam.creeping.late { border-color: #e0644a; animation-duration: 0.22s; }
+.cam.creeping .cam-code::after { content: " ◤CREEPING"; color: #f0b35a; font-size: 8px; letter-spacing: 0; }
+@keyframes creepflick {
+  0% { background: linear-gradient(to bottom, #3a2a12, #22180a); box-shadow: inset 0 0 10px rgba(217,164,65,0.5); }
+  33% { background: repeating-linear-gradient(0deg, #2a1a10 0 2px, #4a2414 2px 4px); }
+  66% { background: linear-gradient(to bottom, #3a1a12, #2a100a); box-shadow: inset 0 0 14px rgba(224,100,74,0.55); }
+  100% { background: linear-gradient(to bottom, #3a2a12, #22180a); }
+}
+.cam-flag.creep { background: #e0644a; box-shadow: 0 0 8px #e0644a; animation: blink 0.25s steps(2) infinite; }
+@media (max-width: 900px) {
+  .eye { min-height: 58px; }
+  .eye span { font-size: 12px; letter-spacing: 1px; }
+  .purge span, .vent span { font-size: 13px; letter-spacing: 2px; }
+  .cam.creeping .cam-code::after { content: " ◤"; }
+}

@@ -1,7 +1,7 @@
 // HALLUCINATE.EXE client — cursed CRT moderation terminal.
 import {
   CAMERAS, ANOMALY_TYPES, SIGN_TEXTS, NIGHTS, TICK_HZ, DT,
-  createShift, stepShift, setCamera, tapFeed, purge, setVent,
+  createShift, stepShift, setCamera, tapFeed, purge, setVent, setEyeLock, isCreature, creepingFeeds, EYELOCK_HOLD,
   getShiftConfig, buildIncidentReport, scoreShift, utcDateKey, mulberry32
 } from "./shared/sim.mjs";
 
@@ -217,6 +217,31 @@ function stinger() {
   // sharp horror chord: minor-second cluster with downward sweep
   [110, 116.5, 155.6, 233, 466].forEach((f, i) => tone(f, 1.8 - i * 0.1, i % 2 ? "sawtooth" : "square", 0.09, -40));
   staticBurst(2);
+}
+
+// Low directional proximity hum for skipped creatures creeping on unwatched feeds.
+const humState = { osc: null, gain: null, pan: null };
+function proximityHum(creeping, camera) {
+  if (!audio.ctx) return;
+  const c = audio.ctx;
+  if (!humState.osc) {
+    const o = c.createOscillator(); o.type = "sine"; o.frequency.value = 52;
+    const o2 = c.createOscillator(); o2.type = "triangle"; o2.frequency.value = 104.5;
+    const g = c.createGain(); g.gain.value = 0;
+    const lp = c.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 220;
+    let pan = null;
+    o.connect(lp); o2.connect(lp); lp.connect(g);
+    if (c.createStereoPanner) { pan = c.createStereoPanner(); g.connect(pan).connect(audio.master); } else g.connect(audio.master);
+    o.start(); o2.start();
+    humState.osc = o; humState.gain = g; humState.pan = pan;
+  }
+  const worst = creeping.slice().sort((a, b) => b.stage - a.stage)[0];
+  const level = worst ? Math.min(0.16, 0.05 + worst.stage * 0.03) : 0;
+  humState.gain.gain.setTargetAtTime(level, c.currentTime, 0.15);
+  if (worst) {
+    humState.osc.frequency.setTargetAtTime(48 + worst.stage * 6, c.currentTime, 0.2);
+    if (humState.pan) humState.pan.pan.setTargetAtTime(Math.max(-1, Math.min(1, (worst.cam - camera) / 2)), c.currentTime, 0.2);
+  }
 }
 
 function purgeSound() { tone(880, 0.12, "square", 0.08, -600); setTimeout(() => tone(220, 0.25, "triangle", 0.1, -120), 60); staticBurst(0.6); }
@@ -534,6 +559,61 @@ function drawMannequin(c, x, y, s, stage, t) {
   c.restore();
 }
 
+// WALL CRAWLER — a many-limbed shape clinging to the wall/ceiling seam, head twisted toward the lens.
+function drawCrawler(c, x, y, s, creep, t) {
+  const grow = 1 + creep * 0.22;
+  c.save(); c.translate(x, y + creep * 10); c.scale(s * grow, s * grow);
+  const twitch = Math.sin(t * 17) > 0.6 ? 3 : 0;
+  c.strokeStyle = "#8f8770"; c.lineWidth = 4; c.lineCap = "round";
+  for (let i = 0; i < 4; i++) {
+    const a = -0.4 - i * 0.35;
+    c.beginPath(); c.moveTo(-14, -4); c.quadraticCurveTo(-40 - i * 8, -30 + i * 14 + twitch, -70 - i * 6, -10 + i * 22); c.stroke();
+    c.beginPath(); c.moveTo(14, -4); c.quadraticCurveTo(40 + i * 8, -30 + i * 14 - twitch, 70 + i * 6, -10 + i * 22); c.stroke();
+  }
+  c.fillStyle = "#a89f86";
+  c.beginPath(); c.ellipse(0, 6, 26, 16, 0.1, 0, Math.PI * 2); c.fill();
+  c.save(); c.translate(0, 22); c.rotate(0.5 + Math.sin(t * 2.1) * 0.08);
+  c.fillStyle = "#cfc6aa"; c.beginPath(); c.ellipse(0, 0, 15, 20, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = "#050505";
+  c.beginPath(); c.ellipse(-6, -3, 3.5, 5, 0, 0, Math.PI * 2); c.fill();
+  c.beginPath(); c.ellipse(6, -3, 3.5, 5, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = "#1a0c0a"; c.beginPath(); c.ellipse(0, 10, 4, 6 + creep, 0, 0, Math.PI * 2); c.fill();
+  c.restore();
+  c.restore();
+}
+
+// TALL STATIC WATCHER — an impossibly tall, thin silhouette made of TV static standing in a doorway.
+function drawWatcher(c, x, y, s, creep, t) {
+  const grow = 1 + creep * 0.2;
+  c.save(); c.translate(x, y + 40); c.scale(s * grow, s * grow);
+  c.fillStyle = "#0a0b09";
+  c.fillRect(-9, -150, 18, 150);
+  c.beginPath(); c.ellipse(0, -160, 11, 15, 0, 0, Math.PI * 2); c.fill();
+  c.strokeStyle = "#0a0b09"; c.lineWidth = 5;
+  c.beginPath(); c.moveTo(-7, -130); c.lineTo(-16, -40); c.moveTo(7, -130); c.lineTo(17, -36); c.stroke();
+  // static speckles inside the silhouette
+  for (let i = 0; i < 70; i++) {
+    const px = (Math.random() - 0.5) * 18, py = -170 + Math.random() * 170;
+    c.fillStyle = Math.random() > 0.5 ? "rgba(220,230,200,0.55)" : "rgba(120,120,110,0.35)";
+    c.fillRect(px, py, 2, 2);
+  }
+  c.fillStyle = creep >= 2 ? "#f0d9a0" : "rgba(240,217,160,0.55)";
+  c.fillRect(-6, -164, 3, 2); c.fillRect(3, -164, 3, 2);
+  c.restore();
+}
+
+// SHIFTED FRAME & SHADOW — a picture frame hung slightly crooked whose shadow falls the wrong way.
+function drawShiftedFrame(c, x, y, s, t) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  c.fillStyle = "rgba(0,0,0,0.38)";
+  c.save(); c.translate(14, -12); c.rotate(-0.12); c.fillRect(-26, -22, 52, 44); c.restore(); // shadow cast upward
+  c.rotate(0.16);
+  c.strokeStyle = "#6b5a3a"; c.lineWidth = 5; c.strokeRect(-26, -22, 52, 44);
+  c.fillStyle = "#2b3026"; c.fillRect(-23, -19, 46, 38);
+  c.fillStyle = "#4a5240"; c.beginPath(); c.moveTo(-20, 16); c.lineTo(-6, -4); c.lineTo(4, 8); c.lineTo(12, -2); c.lineTo(22, 16); c.closePath(); c.fill();
+  c.restore();
+}
+
 function drawExtraDoor(c, x, y, s) {
   c.save(); c.translate(x, y); c.scale(s, s); c.rotate(0.08);
   c.fillStyle = "#15120c"; c.fillRect(-40, -80, 80, 160);
@@ -579,12 +659,25 @@ function drawWrongMirror(c, x, y, s, t) {
 }
 
 function drawAnomaly(c, a, t) {
+  c.save();
+  if (!isCreature(a)) {
+    // Subtle anomalies: slightly lower contrast and a touch smaller so each feed needs a real inspection.
+    c.globalAlpha = 0.8;
+  }
+  drawAnomalyInner(c, a, t);
+  c.restore();
+}
+
+function drawAnomalyInner(c, a, t) {
   const x = a.x * W, y = a.y * H;
-  const s = W / 960;
+  const s = W / 960 * (isCreature(a) ? 1 : 0.9);
   if (a.type === "hand") drawHand(c, x, y, s * 0.95, t);
   else if (a.type === "clock") drawMeltingClock(c, x, y, s * 1.0, t);
   else if (a.type === "sign") drawSign(c, x, y, s * 1.05, SIGN_TEXTS[a.variant % SIGN_TEXTS.length]);
-  else if (a.type === "mannequin") drawMannequin(c, x, y - 40, s * 0.95, a.stage, t);
+  else if (a.type === "mannequin") drawMannequin(c, x, y - 40, s * 0.95, Math.floor(a.creep || 0), t);
+  else if (a.type === "crawler") drawCrawler(c, x, y, s, a.creep || 0, t);
+  else if (a.type === "watcher") drawWatcher(c, x, y, s, a.creep || 0, t);
+  else if (a.type === "frame") drawShiftedFrame(c, x, y, s, t);
   else if (a.type === "door") drawExtraDoor(c, x, y, s);
   else if (a.type === "furniture") drawUpsideFurniture(c, x, y + 4, s * 1.15, t);
   else if (a.type === "mirror") drawWrongMirror(c, x, y, s * 1.1, t);
@@ -592,7 +685,7 @@ function drawAnomaly(c, a, t) {
 
 function drawLock(c, a, t) {
   const x = a.x * W, y = a.y * H;
-  const r = a.r * W * (a.type === "mannequin" ? 1 + a.stage * 0.22 : 1) + 14;
+  const r = a.r * W * (isCreature(a) ? 1 + (a.creep || 0) * 0.18 : 1) + 14;
   c.save();
   c.strokeStyle = "#f0d9a0"; c.lineWidth = 3; c.setLineDash([10, 6]);
   c.lineDashOffset = -t * 30;
@@ -600,6 +693,50 @@ function drawLock(c, a, t) {
   c.setLineDash([]);
   c.fillStyle = "#f0d9a0"; c.font = "bold 14px Courier New"; c.textAlign = "left";
   c.fillText("LOCKED: " + ANOMALY_TYPES[a.type].label, x - r, y - r * 0.9 - 8);
+  c.restore();
+}
+
+function drawCreatureTag(c, a, sim, t) {
+  const x = a.x * W, y = a.y * H;
+  const creep = a.creep || 0;
+  c.save();
+  c.font = "bold 13px Courier New"; c.textAlign = "center";
+  const label = "CREATURE · " + ANOMALY_TYPES[a.type].label;
+  const yy = Math.min(H - 44, y + a.r * H * 1.4 + 26 + creep * 8);
+  c.fillStyle = "rgba(8,6,4,0.7)";
+  const w = c.measureText(label).width + 14;
+  c.fillRect(x - w / 2, yy - 14, w, 34);
+  c.fillStyle = a.skipped ? "#f0a35a" : "#e8dcb4";
+  c.fillText(label, x, yy);
+  // approach pips (stage 0..4)
+  for (let i = 0; i < 4; i++) {
+    c.fillStyle = creep >= i + 1 || (creep > i && creep < i + 1) ? (creep >= 3 ? "#e0644a" : "#d9a441") : "rgba(200,190,160,0.25)";
+    const pw = 14;
+    c.fillRect(x - 32 + i * 17, yy + 6, pw, 5);
+    if (creep > i && creep < i + 1) { c.fillStyle = "rgba(0,0,0,0.45)"; c.fillRect(x - 32 + i * 17 + pw * (creep - i), yy + 6, pw * (1 - (creep - i)), 5); }
+  }
+  if (a.skipped && Math.floor(t * 3) % 2) {
+    c.fillStyle = "#e0644a"; c.fillText("SKIPPED — IT IS COMING", x, yy - 18);
+  } else if (!sim.eyeLock) {
+    c.fillStyle = "rgba(240,217,160,0.8)"; c.fillText("HOLD EYE-LOCK", x, yy - 18);
+  }
+  c.restore();
+}
+
+function drawEyeLock(c, a, progress, t) {
+  const x = a.x * W, y = a.y * H - (a.type === "watcher" ? 30 : 0);
+  const R = 70;
+  c.save();
+  c.strokeStyle = "rgba(240,217,160,0.35)"; c.lineWidth = 6;
+  c.beginPath(); c.arc(x, y, R, 0, Math.PI * 2); c.stroke();
+  c.strokeStyle = "#f0d9a0"; c.lineWidth = 6;
+  c.beginPath(); c.arc(x, y, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, progress)); c.stroke();
+  // eye glyph
+  c.strokeStyle = "#f0d9a0"; c.lineWidth = 2;
+  c.beginPath(); c.moveTo(x - 22, y - R - 16); c.quadraticCurveTo(x, y - R - 32, x + 22, y - R - 16); c.quadraticCurveTo(x, y - R, x - 22, y - R - 16); c.stroke();
+  c.fillStyle = "#f0d9a0"; c.beginPath(); c.arc(x, y - R - 16, 5, 0, Math.PI * 2); c.fill();
+  c.font = "bold 14px Courier New"; c.textAlign = "center";
+  c.fillText("EYE-LOCK " + Math.round(Math.min(1, progress) * 100) + "%", x, y + R + 22);
   c.restore();
 }
 
@@ -653,6 +790,16 @@ function render(t) {
   }
   const locked = sim.anomalies.find((a) => a.id === sim.selectedId && a.cam === sim.camera);
   if (locked) drawLock(ctx, locked, t);
+  for (const a of sim.anomalies) if (a.cam === sim.camera && isCreature(a)) drawCreatureTag(ctx, a, sim, t);
+  if (sim.eyeLock && sim.eyeTargetId !== null) {
+    const c = sim.anomalies.find((a) => a.id === sim.eyeTargetId);
+    if (c) drawEyeLock(ctx, c, sim.eyeHold / EYELOCK_HOLD, t);
+  }
+  if (sim.eyeLock && sim.eyeTargetId !== null || sim.driftFreeze > 0) {
+    ctx.fillStyle = "rgba(240,217,160,0.9)"; ctx.font = "bold 15px Courier New"; ctx.textAlign = "center";
+    ctx.fillText("◉ DRIFT FROZEN · EYE-LOCK", W / 2, 60);
+    ctx.textAlign = "left";
+  }
   drawFeedOverlay(ctx, sim, t);
   if (state.switchFlash > 0) { ctx.fillStyle = "rgba(220,230,210," + state.switchFlash * 0.8 + ")"; ctx.fillRect(0, 0, W, H); }
   if (state.purgeFlash > 0) { ctx.fillStyle = "rgba(240,217,160," + state.purgeFlash * 0.5 + ")"; ctx.fillRect(0, 0, W, H); }
@@ -696,6 +843,7 @@ function tapAt(clientX, clientY) {
   const hit = tapFeed(sim, x, y);
   if (hit) tone(520, 0.08, "square", 0.06);
   updateHud();
+  return hit;
 }
 
 function doPurge() {
@@ -706,6 +854,16 @@ function doPurge() {
   if (r.ok) { purgeSound(); state.purgeFlash = 1; state.staticBurst = 0.5; }
   else { tone(140, 0.2, "sawtooth", 0.08); state.shake = 6; }
   if (sim.status !== "playing") finish();
+  updateHud();
+}
+
+function eyeLock(on) {
+  const sim = state.sim;
+  if (!sim || sim.status !== "playing") return;
+  if (sim.eyeLock === Boolean(on)) return;
+  record({ a: "eye", v: Boolean(on) });
+  setEyeLock(sim, on);
+  if (on) tone(300, 0.1, "sine", 0.05, 200);
   updateHud();
 }
 
@@ -730,11 +888,31 @@ function updateHud() {
   for (let i = 0; i < 4; i++) {
     const flag = document.querySelector('.cam-flag[data-flag="' + i + '"]');
     const list = sim.anomalies.filter((a) => a.cam === i);
-    const mann = list.some((a) => a.type === "mannequin");
     // flags only hint after an anomaly has lingered — the moderator still has to look
-    const lingering = list.some((a) => a.age > 6);
-    flag.className = "cam-flag" + (mann && list.find((a) => a.type === "mannequin").age > 4 ? " smile" : lingering ? " alert" : "");
+    const lingering = list.some((a) => a.age > 6 && !isCreature(a));
+    flag.className = "cam-flag" + (lingering ? " alert" : "");
   }
+  // Fair channel tell: a skipped creature accelerating on an unwatched feed flickers its camera tab amber/red.
+  const creeping = creepingFeeds(sim);
+  document.querySelectorAll(".cam").forEach((b) => {
+    const i = Number(b.dataset.cam);
+    const c = creeping.find((x) => x.cam === i);
+    b.classList.toggle("creeping", Boolean(c));
+    b.classList.toggle("late", Boolean(c && c.stage >= 2.5));
+    if (c) {
+      const flag = document.querySelector('.cam-flag[data-flag="' + i + '"]');
+      flag.className = "cam-flag creep";
+      b.setAttribute("aria-label", CAMERAS[i].code + " creature creeping, stage " + c.stage.toFixed(1) + " of 4");
+    } else b.removeAttribute("aria-label");
+  });
+  proximityHum(creeping, sim.camera);
+  const creatureHere = sim.anomalies.find((a) => isCreature(a) && a.cam === sim.camera);
+  const eyeBtn = $("btn-eye");
+  eyeBtn.classList.toggle("ready", Boolean(creatureHere) && !sim.eyeLock);
+  eyeBtn.classList.toggle("held", sim.eyeLock && sim.eyeTargetId !== null);
+  $("eye-fill").style.width = Math.round(Math.min(1, sim.eyeHold / EYELOCK_HOLD) * 100) + "%";
+  $("eye-state").textContent = sim.eyeLock && sim.eyeTargetId !== null ? "LOCKING " + Math.round(Math.min(1, sim.eyeHold / EYELOCK_HOLD) * 100) + "%"
+    : creatureHere ? "HOLD ON " + ANOMALY_TYPES[creatureHere.type].label : "NO CREATURE ON THIS FEED";
   const d = Math.round(sim.drift);
   $("drift-fill").style.width = d + "%";
   $("drift-fill").className = "meter-fill" + (d >= 75 ? " crit" : d >= 45 ? " hot" : "");
@@ -743,7 +921,7 @@ function updateHud() {
   $("shift-timer").textContent = Number.isFinite(dur) ? "SHIFT " + Math.max(0, Math.ceil(dur - sim.time)) + "s" : "SURVIVED " + secs + "s";
   const locked = sim.anomalies.find((a) => a.id === sim.selectedId);
   $("btn-purge").classList.toggle("armed", Boolean(locked));
-  $("purge-state").textContent = locked ? "LOCKED · " + ANOMALY_TYPES[locked.type].label : "NO TARGET LOCKED";
+  $("purge-state").textContent = locked ? (isCreature(locked) ? "CREATURE · HOLD EYE-LOCK" : "LOCKED · " + ANOMALY_TYPES[locked.type].label) : "NO TARGET LOCKED";
   $("cool-fill").style.width = Math.round(sim.cooling) + "%";
   $("btn-vent").classList.toggle("held", sim.venting);
   $("btn-vent").classList.toggle("needed", sim.gaslight.active && !sim.venting);
@@ -838,7 +1016,7 @@ function showResult() {
   const box = $("result");
   box.hidden = false;
   box.classList.toggle("lost", sim.status === "lost");
-  $("result-title").textContent = sim.status === "won" ? "SHIFT CLEARED" : sim.endReason === "mannequin" ? "IT REACHED THE LENS" : "DRIFT 100% · BREACH";
+  $("result-title").textContent = sim.status === "won" ? "SHIFT CLEARED" : sim.endReason === "creature" || sim.endReason === "mannequin" ? "IT REACHED THE LENS" : "DRIFT 100% · BREACH";
   $("report").textContent = state.report;
   const again = $("btn-again");
   if (state.mode === "shift" && sim.status === "won" && state.night < 5) again.textContent = "NEXT NIGHT";
@@ -882,9 +1060,28 @@ function frame(now) {
 }
 
 // ---------- input wiring ----------
-canvas.addEventListener("pointerdown", (e) => { unlockAudio(); tapAt(e.clientX, e.clientY); });
+let canvasEyePointer = null;
+canvas.addEventListener("pointerdown", (e) => {
+  unlockAudio();
+  const hit = tapAt(e.clientX, e.clientY);
+  if (hit && isCreature(hit)) {
+    canvasEyePointer = e.pointerId;
+    try { canvas.setPointerCapture(e.pointerId); } catch {}
+    eyeLock(true);
+  }
+});
+const releaseCanvasEye = (e) => {
+  if (canvasEyePointer === null || (e && e.pointerId !== undefined && e.pointerId !== canvasEyePointer)) return;
+  canvasEyePointer = null;
+  eyeLock(false);
+};
+["pointerup", "pointercancel", "lostpointercapture"].forEach((ev) => canvas.addEventListener(ev, releaseCanvasEye));
 document.querySelectorAll(".cam").forEach((b) => b.addEventListener("click", () => { unlockAudio(); switchCam(Number(b.dataset.cam)); }));
 $("btn-purge").addEventListener("click", () => { unlockAudio(); doPurge(); });
+const eyeBtn = $("btn-eye");
+eyeBtn.addEventListener("pointerdown", (e) => { e.preventDefault(); unlockAudio(); try { eyeBtn.setPointerCapture(e.pointerId); } catch {} eyeLock(true); });
+["pointerup", "pointercancel", "lostpointercapture"].forEach((ev) => eyeBtn.addEventListener(ev, () => eyeLock(false)));
+eyeBtn.addEventListener("contextmenu", (e) => e.preventDefault());
 const ventBtn = $("btn-vent");
 ventBtn.addEventListener("pointerdown", (e) => { e.preventDefault(); unlockAudio(); vent(true); });
 ["pointerup", "pointerleave", "pointercancel"].forEach((ev) => ventBtn.addEventListener(ev, () => vent(false)));
@@ -908,11 +1105,18 @@ window.addEventListener("keydown", (e) => {
   if (e.repeat && e.code !== "Space") return;
   if (["1", "2", "3", "4"].includes(e.key)) switchCam(Number(e.key) - 1);
   else if (e.key === "p" || e.key === "P" || e.key === "Enter") doPurge();
-  else if (e.code === "Space") { e.preventDefault(); vent(true); }
+  else if (e.code === "Space") {
+    e.preventDefault();
+    // Space holds eye-lock while a creature is on the viewed feed; otherwise it is VENT COOLING.
+    const sim = state.sim;
+    if (sim && sim.status === "playing" && (sim.eyeLock || sim.anomalies.some((a) => isCreature(a) && a.cam === sim.camera))) { state.spaceEye = true; eyeLock(true); }
+    else vent(true);
+  }
   else if (e.key === "ArrowRight") switchCam((state.sim.camera + 1) % 4);
   else if (e.key === "ArrowLeft") switchCam((state.sim.camera + 3) % 4);
 });
-window.addEventListener("keyup", (e) => { if (e.code === "Space") vent(false); });
+window.addEventListener("keyup", (e) => { if (e.code === "Space") { if (state.spaceEye) { state.spaceEye = false; eyeLock(false); } vent(false); } });
+window.addEventListener("blur", () => { eyeLock(false); vent(false); });
 
 // Debug/QA hook
 window.__HALLUCINATE__ = {
@@ -934,10 +1138,12 @@ window.__HALLUCINATE__ = {
     if (sim.status !== "playing") finish();
   },
   // Stage a readable cursed scene for screenshots.
+  eyeLock,
   stageScene(opts = {}) {
     startShift();
     const sim = state.sim;
     sim.anomalies = [];
+    sim.camera = opts.cam ?? 0;
     const add = (type, cam, extra = {}) => {
       const before = sim.anomalies.length;
       // use spawn with forced type by direct insertion through sim internals
@@ -948,11 +1154,17 @@ window.__HALLUCINATE__ = {
     add(opts.a || "hand", opts.cam ?? 0);
     add(opts.b || "clock", opts.cam ?? 0);
     if (opts.c) add(opts.c, opts.cam ?? 0);
-    if (opts.mannequinCam !== undefined) add("mannequin", opts.mannequinCam, { stage: opts.stage || 1 });
+    if (opts.mannequinCam !== undefined) add(opts.creature || "mannequin", opts.mannequinCam, { creep: opts.stage || 1, stage: opts.stage || 1, seen: true, skipped: Boolean(opts.skipped) });
+    if (opts.creepingCam !== undefined) add(opts.creepingType || "crawler", opts.creepingCam, { creep: opts.creep ?? 1.6, seen: true, skipped: true });
+    if (opts.eyeLock) {
+      const c = sim.anomalies.find((a) => isCreature(a) && a.cam === sim.camera);
+      if (c) { setEyeLock(sim, true); sim.eyeTargetId = c.id; sim.eyeHold = opts.eyeHold ?? 0.62; sim.driftFreeze = 0.6; }
+    }
     sim.camera = opts.cam ?? 0;
     sim.drift = opts.drift ?? 38;
     if (opts.gaslight) { sim.gaslight.active = true; sim.gaslight.remaining = 6; sim.log.push({ t: sim.time, text: "There is no guest in Camera 03. Please stop checking Camera 03. I am a helpful assistant.", kind: "gaslight" }); }
     if (opts.lock) { const a = sim.anomalies.find((x) => x.cam === sim.camera); if (a) sim.selectedId = a.id; }
+    if (opts.freeze) state.running = false; // hold the staged moment for screenshots
     updateHud();
   },
   forceSpawn(type, cam) {

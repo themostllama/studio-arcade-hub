@@ -19,15 +19,46 @@ export const SLOTS = [
   { doorway: [0.14, 0.52], clock: [0.5, 0.1], sign: [0.845, 0.28], door: [0.295, 0.56], furniture: [0.8, 0.18], mirror: [0.52, 0.44], mannequin: [0.2, 0.64] }
 ];
 
+// Two threat classes:
+//  - SUBTLE ANOMALIES: static wrongness you must spot, lock and PURGE.
+//  - CREATURES: living guests that creep toward the lens once you SKIP past them; repelled only by HOLD EYE-LOCK.
 export const ANOMALY_TYPES = {
-  hand: { label: "EXTRA-FINGER HAND", slot: "doorway", radius: 0.11, weight: 3 },
-  clock: { label: "MELTING WALL CLOCK", slot: "clock", radius: 0.1, weight: 3 },
-  sign: { label: "GARBLED AI-TEXT SIGN", slot: "sign", radius: 0.12, weight: 3 },
-  mannequin: { label: "SMILING MANNEQUIN WATCHER", slot: "mannequin", radius: 0.13, weight: 2 },
-  door: { label: "IMPOSSIBLE EXTRA DOOR", slot: "door", radius: 0.11, weight: 2 },
-  furniture: { label: "UPSIDE-DOWN FURNITURE", slot: "furniture", radius: 0.12, weight: 2 },
-  mirror: { label: "WRONG MIRROR REFLECTION", slot: "mirror", radius: 0.14, weight: 2 }
+  hand: { label: "EXTRA-FINGER HAND", slot: "doorway", radius: 0.11, weight: 3, kind: "anomaly" },
+  clock: { label: "14-NUMERAL MELTING CLOCK", slot: "clock", radius: 0.1, weight: 3, kind: "anomaly" },
+  sign: { label: "GARBLED AI-TEXT SIGN", slot: "sign", radius: 0.12, weight: 3, kind: "anomaly" },
+  door: { label: "IMPOSSIBLE EXTRA DOOR", slot: "door", radius: 0.11, weight: 2, kind: "anomaly" },
+  furniture: { label: "UPSIDE-DOWN FURNITURE", slot: "furniture", radius: 0.12, weight: 2, kind: "anomaly" },
+  mirror: { label: "WRONG MIRROR REFLECTION", slot: "mirror", radius: 0.14, weight: 2, kind: "anomaly" },
+  frame: { label: "SHIFTED FRAME & SHADOW", slot: "frame", radius: 0.1, weight: 2, kind: "anomaly" },
+  mannequin: { label: "SMILING MANNEQUIN", slot: "mannequin", radius: 0.13, weight: 2, kind: "creature" },
+  crawler: { label: "WALL CRAWLER", slot: "crawler", radius: 0.13, weight: 1, kind: "creature" },
+  watcher: { label: "TALL STATIC WATCHER", slot: "watcher", radius: 0.13, weight: 1, kind: "creature" }
 };
+
+export const CREATURE_TYPES = Object.keys(ANOMALY_TYPES).filter((k) => ANOMALY_TYPES[k].kind === "creature");
+export function isCreature(a) { return Boolean(a && ANOMALY_TYPES[a.type] && ANOMALY_TYPES[a.type].kind === "creature"); }
+
+// Creature tuning
+export const FLIP_GRACE = 0.7;      // seconds after switching away before a creature counts as SKIPPED
+export const EYELOCK_HOLD = 1.1;    // seconds of held eye-lock needed to repel a creature
+export const DRIFT_FREEZE_AFTER = 0.6; // drift stays frozen briefly after eye-lock ends
+export const CREATURE_BREACH = 4;  // creep stage at which a creature reaches the lens
+export const CREEP_BASE = 0.2;     // stages per second right after being skipped
+export const CREEP_ACCEL = 0.07;   // extra stages/second for every second it stays skipped & unwatched
+
+// Creature anchor slots (kept off the subtle-anomaly slots so both can share a feed).
+const CREATURE_SLOTS = [
+  { crawler: [0.3, 0.3], watcher: [0.86, 0.5] },
+  { crawler: [0.5, 0.28], watcher: [0.14, 0.5] },
+  { crawler: [0.62, 0.3], watcher: [0.14, 0.5] },
+  { crawler: [0.66, 0.3], watcher: [0.12, 0.5] }
+];
+const FRAME_SLOTS = [[0.3, 0.24], [0.66, 0.3], [0.8, 0.3], [0.4, 0.22]];
+function slotPos(cam, slot) {
+  if (slot === "frame") return FRAME_SLOTS[cam];
+  if (CREATURE_SLOTS[cam][slot]) return CREATURE_SLOTS[cam][slot];
+  return SLOTS[cam][slot];
+}
 
 export const SIGN_TEXTS = ["WELC0ME H0MAN FRLEND", "EXlT IS N0T R3AL", "PL3ASE BE N0RMAL", "SM1LE F0R THE M0DEL", "Y0U ARE THE GUE5T"];
 
@@ -139,6 +170,12 @@ export function createShift(config) {
     cooling: 100,
     overheat: 0,
     selectedId: null,
+    eyeLock: false,
+    eyeTargetId: null,
+    eyeHold: 0,
+    driftFreeze: 0,
+    repelled: 0,
+    skips: 0,
     purged: 0,
     missedPurges: 0,
     mannequinSteps: 0,
@@ -168,18 +205,18 @@ export function spawnAnomaly(s, forced = null) {
   if (!forced && active >= cfg.maxActive) return null;
   let type = forced && forced.type;
   if (!type) {
-    const hasMann = s.anomalies.some((a) => a.type === "mannequin");
+    const hasCreature = s.anomalies.some(isCreature);
     const pool = [];
     for (const [k, v] of Object.entries(ANOMALY_TYPES)) {
-      if (k === "mannequin" && (hasMann || s.rng() > cfg.mannequinChance * 2.2)) continue;
+      if (v.kind === "creature" && (hasCreature || s.rng() > cfg.mannequinChance * 2.2)) continue;
       for (let i = 0; i < v.weight; i++) pool.push(k);
     }
     type = pool[Math.floor(s.rng() * pool.length)] || "hand";
   }
+  if (!ANOMALY_TYPES[type]) return null;
   const candidates = [];
   for (let cam = 0; cam < 4; cam++) {
-    const slotName = ANOMALY_TYPES[type].slot;
-    if (SLOTS[cam][slotName]) candidates.push(cam);
+    if (slotPos(cam, ANOMALY_TYPES[type].slot)) candidates.push(cam);
   }
   let cam = forced && Number.isInteger(forced.cam) ? forced.cam : candidates[Math.floor(s.rng() * candidates.length)];
   if (!candidates.includes(cam)) cam = candidates[0];
@@ -194,7 +231,7 @@ export function spawnAnomaly(s, forced = null) {
     if (free === undefined) return null;
     cam = free;
   }
-  const [x, y] = SLOTS[cam][slot];
+  const [x, y] = slotPos(cam, slot);
   const a = {
     id: s.nextId++,
     type,
@@ -208,6 +245,14 @@ export function spawnAnomaly(s, forced = null) {
     variant: Math.floor(s.rng() * 5),
     bornTick: s.tick
   };
+  if (ANOMALY_TYPES[type].kind === "creature") {
+    // seen: the moderator has had this creature on screen. grace: countdown after switching away.
+    a.seen = cam === s.camera;
+    a.skipped = false;
+    a.grace = 0;
+    a.away = 0;
+    a.creep = 0;
+  }
   s.anomalies.push(a);
   s.events.push({ t: s.time, kind: "spawn", id: a.id, type, cam });
   return a;
@@ -221,20 +266,62 @@ export function setCamera(s, cam) {
   s.switches++;
   s.selectedId = null;
   for (const a of s.anomalies) {
-    if (a.type === "mannequin" && a.cam === prev) {
-      a.stage++;
-      s.mannequinSteps++;
-      s.events.push({ t: s.time, kind: "mannequin-step", id: a.id, stage: a.stage });
-      if (a.stage >= 4) {
-        s.drift = 100;
-        endShift(s, "lost", "mannequin");
-        pushLog(s, "CAM-0" + (a.cam + 1) + " FEED LOST. THE SMILING EMPLOYEE HAS COMPLETED ITS APPROACH.", "breach");
-      } else {
-        pushLog(s, "Motion note: the smiling employee on " + CAMERAS[a.cam].code + " is closer than before. It was not closer before.", "warn");
-      }
+    if (!isCreature(a)) continue;
+    if (a.cam === prev && a.seen && !a.skipped) {
+      // Left its feed without forcing it back: start the fair flip grace window.
+      a.grace = FLIP_GRACE;
+    }
+    if (a.cam === cam) {
+      a.seen = true;
+      a.grace = 0; // came back within the grace window: quick scanning is not punished
     }
   }
+  // Eye-lock never carries across feeds.
+  s.eyeTargetId = null;
+  s.eyeHold = 0;
   return true;
+}
+
+function creatureOnFeed(s) {
+  return s.anomalies.find((a) => isCreature(a) && a.cam === s.camera) || null;
+}
+
+// Hold / release eye-lock (HOLD EYE-LOCK button, click-hold on the creature, or hold Space on its feed).
+export function setEyeLock(s, on) {
+  if (s.status !== "playing") { s.eyeLock = false; return false; }
+  on = Boolean(on);
+  if (on === s.eyeLock) return s.eyeLock;
+  s.eyeLock = on;
+  if (on) {
+    const c = creatureOnFeed(s);
+    s.eyeTargetId = c ? c.id : null;
+    s.eyeHold = 0;
+  } else {
+    if (s.eyeTargetId !== null && s.eyeHold > 0) s.driftFreeze = Math.max(s.driftFreeze, DRIFT_FREEZE_AFTER);
+    s.eyeTargetId = null;
+    s.eyeHold = 0;
+  }
+  return s.eyeLock;
+}
+
+function repelCreature(s, c) {
+  s.anomalies = s.anomalies.filter((x) => x.id !== c.id);
+  if (s.selectedId === c.id) s.selectedId = null;
+  s.eyeTargetId = null;
+  s.eyeHold = 0;
+  s.repelled++;
+  s.combo++;
+  s.bestCombo = Math.max(s.bestCombo, s.combo);
+  s.drift = Math.max(0, s.drift - 10);
+  s.driftFreeze = Math.max(s.driftFreeze, DRIFT_FREEZE_AFTER);
+  s.score += 250 + (c.skipped ? 100 : 0) + s.combo * 15;
+  s.events.push({ t: s.time, kind: "repel", id: c.id, type: c.type, cam: c.cam, skipped: c.skipped });
+  pushLog(s, ANOMALY_TYPES[c.type].label + " ON " + CAMERAS[c.cam].code + " RECOILED FROM DIRECT EYE CONTACT. It backed off. It is gone. It was never staff.", "purge");
+}
+
+// Feeds whose skipped creature is accelerating (drives the tab flicker + proximity hum).
+export function creepingFeeds(s) {
+  return s.anomalies.filter((a) => isCreature(a) && a.skipped && a.cam !== s.camera).map((a) => ({ cam: a.cam, stage: a.creep, id: a.id }));
 }
 
 export function tapFeed(s, x, y) {
@@ -244,7 +331,7 @@ export function tapFeed(s, x, y) {
   for (const a of s.anomalies) {
     if (a.cam !== s.camera) continue;
     const d = Math.hypot(a.x - x, (a.y - y) * 0.75);
-    const reach = a.r * (a.type === "mannequin" ? 1 + a.stage * 0.22 : 1) + 0.035;
+    const reach = a.r * (isCreature(a) ? 1 + a.creep * 0.18 : 1) + 0.035;
     if (d <= reach && d < bestD) { best = a; bestD = d; }
   }
   if (best) {
@@ -267,12 +354,17 @@ export function purge(s) {
     if (s.drift >= 100) endShift(s, "lost", "drift");
     return { ok: false, reason: "none-locked" };
   }
+  if (isCreature(a)) {
+    s.missedPurges++;
+    pushLog(s, "PURGE REJECTED: " + ANOMALY_TYPES[a.type].label + " is not an anomaly. It is looking back. HOLD EYE-LOCK to force it back.", "warn");
+    return { ok: false, reason: "creature", creature: a };
+  }
   s.anomalies = s.anomalies.filter((x) => x.id !== a.id);
   s.selectedId = null;
   s.purged++;
   s.combo++;
   s.bestCombo = Math.max(s.bestCombo, s.combo);
-  const relief = a.type === "mannequin" ? 12 : 7;
+  const relief = 7;
   s.drift = Math.max(0, s.drift - relief);
   const speedBonus = Math.max(0, 60 - Math.floor(a.age * 4));
   s.score += 100 + speedBonus + s.combo * 15 + (a.type === "mannequin" ? 150 : 0);
@@ -334,11 +426,57 @@ export function stepShift(s, dt = DT) {
     s.cooling = Math.min(100, s.cooling + dt * 11);
   }
 
+  // Creatures: skip detection after the grace window, then accelerating creep while unwatched.
+  for (const a of s.anomalies.slice()) {
+    if (!isCreature(a)) continue;
+    if (a.cam === s.camera) { a.seen = true; a.grace = 0; continue; }
+    if (a.grace > 0) {
+      a.grace -= dt;
+      if (a.grace <= 1e-9) {
+        a.grace = 0;
+        a.skipped = true;
+        a.away = 0;
+        s.skips++;
+        s.events.push({ t: s.time, kind: "creature-skip", id: a.id, type: a.type, cam: a.cam });
+        pushLog(s, "SKIPPED: " + ANOMALY_TYPES[a.type].label + " on " + CAMERAS[a.cam].code + " noticed you leave. It is coming. Go back and look at it.", "warn");
+      }
+      continue;
+    }
+    if (a.skipped) {
+      a.away += dt;
+      a.creep += (CREEP_BASE + CREEP_ACCEL * a.away) * dt;
+      a.stage = Math.floor(a.creep);
+      if (a.creep >= CREATURE_BREACH) {
+        s.drift = 100;
+        endShift(s, "lost", "creature");
+        pushLog(s, CAMERAS[a.cam].code + " FEED LOST. THE " + ANOMALY_TYPES[a.type].label + " REACHED THE LENS.", "breach");
+        return s;
+      }
+    }
+  }
+
+  // Eye-lock hold
+  let eyeActive = false;
+  if (s.eyeLock) {
+    const c = creatureOnFeed(s);
+    if (c) {
+      if (s.eyeTargetId !== c.id) { s.eyeTargetId = c.id; s.eyeHold = 0; }
+      s.eyeHold += dt;
+      eyeActive = true;
+      c.seen = true;
+      if (s.eyeHold >= EYELOCK_HOLD - 1e-9) repelCreature(s, c);
+    } else {
+      s.eyeTargetId = null;
+      s.eyeHold = 0;
+    }
+  }
+  if (s.driftFreeze > 0) s.driftFreeze = Math.max(0, s.driftFreeze - dt);
+
   // Drift
   let rate = 0.12;
   for (const a of s.anomalies) {
     a.age += dt;
-    let r = a.type === "mannequin" ? 0.55 + a.stage * 0.45 : 0.62;
+    let r = isCreature(a) ? (a.skipped ? 0.5 + a.creep * 0.4 : 0.3) : 0.62;
     r *= 1 + Math.min(1.2, a.age / 18);
     if (a.cam === s.camera) r *= 0.8; // watching it slows it slightly
     rate += r;
@@ -354,7 +492,12 @@ export function stepShift(s, dt = DT) {
   } else if (s.venting) {
     s.drift -= dt * 0.5;
   }
-  s.drift = Math.max(0, Math.min(100, s.drift + rate * dt));
+  if (eyeActive || s.driftFreeze > 0) {
+    // Eye-lock freezes drift buildup (cooling from venting still applies).
+    s.drift = Math.max(0, Math.min(100, s.drift + Math.min(0, rate) * dt));
+  } else {
+    s.drift = Math.max(0, Math.min(100, s.drift + rate * dt));
+  }
 
   if (s.drift >= 100) {
     endShift(s, "lost", "drift");
@@ -374,6 +517,7 @@ export function applyInput(s, ev) {
   else if (ev.a === "tap") tapFeed(s, Number(ev.x), Number(ev.y));
   else if (ev.a === "purge") purge(s);
   else if (ev.a === "vent") setVent(s, ev.v);
+  else if (ev.a === "eye") setEyeLock(s, ev.v);
 }
 
 // Replay a recorded input log: inputs are [{k: tick, a, ...}] sorted by tick.
@@ -395,27 +539,49 @@ export function botPlan(config, { reaction = 0.6, maxTicks = TICK_HZ * 900, lazy
   const inputs = [];
   let cooldown = 0;
   const rec = (ev) => inputs.push({ k: s.tick, ...ev });
+  const eye = (on) => { if (s.eyeLock !== on) { rec({ a: "eye", v: on }); setEyeLock(s, on); } };
+  const cam = (c) => { rec({ a: "cam", v: c }); setCamera(s, c); };
   while (s.status === "playing" && s.tick < maxTicks) {
     const wantVent = s.gaslight.active && s.cooling > 8;
     if (wantVent !== s.venting && (wantVent || !s.gaslight.active)) { rec({ a: "vent", v: wantVent }); setVent(s, wantVent); }
     if (!lazy) {
       cooldown -= DT;
-      if (cooldown <= 0 && s.anomalies.length) {
-        const mann = s.anomalies.find((a) => a.type === "mannequin" && a.stage >= 1);
-        const target = mann || s.anomalies.slice().sort((p, q) => q.age - p.age)[0];
-        if (target.cam !== s.camera) {
-          rec({ a: "cam", v: target.cam });
-          setCamera(s, target.cam);
+      const creatures = s.anomalies.filter(isCreature);
+      // Priority: skipped creatures (most advanced first), then creatures sitting on the current feed.
+      const skipped = creatures.filter((c) => c.skipped).sort((p, q) => q.creep - p.creep)[0];
+      const here = creatures.find((c) => c.cam === s.camera);
+      const creatureTarget = skipped || here || null;
+      if (creatureTarget) {
+        if (creatureTarget.cam !== s.camera) {
+          eye(false);
+          cam(creatureTarget.cam);
           cooldown = reaction * 0.5;
-        } else if (s.selectedId !== target.id) {
-          rec({ a: "tap", x: target.x, y: target.y });
-          tapFeed(s, target.x, target.y);
-          cooldown = reaction * 0.4;
         } else {
-          rec({ a: "purge" });
-          purge(s);
-          cooldown = reaction;
+          eye(true);
         }
+      } else if (cooldown <= 0 && s.anomalies.length) {
+        eye(false);
+        const fresh = creatures.find((c) => !c.seen);
+        const anomalies = s.anomalies.filter((a) => !isCreature(a)).sort((p, q) => q.age - p.age);
+        const target = anomalies[0] || fresh;
+        if (target) {
+          if (target.cam !== s.camera) {
+            cam(target.cam);
+            cooldown = reaction * 0.5;
+          } else if (isCreature(target)) {
+            eye(true);
+          } else if (s.selectedId !== target.id) {
+            rec({ a: "tap", x: target.x, y: target.y });
+            tapFeed(s, target.x, target.y);
+            cooldown = reaction * 0.4;
+          } else {
+            rec({ a: "purge" });
+            purge(s);
+            cooldown = reaction;
+          }
+        }
+      } else if (!s.anomalies.length) {
+        eye(false);
       }
     }
     stepShift(s);
@@ -448,14 +614,14 @@ export function buildIncidentReport(s, { streak = 0 } = {}) {
   for (const e of s.events) if (e.kind === "purge") perCam[e.cam]++;
   const cams = perCam.map((n, i) => "0" + (i + 1) + " " + (n ? "▓".repeat(Math.min(4, n)) : "·")).join("  ");
   const status = s.status === "won" ? "SHIFT CLEARED " + "★".repeat(sc.stars) + "☆".repeat(3 - sc.stars)
-    : s.status === "lost" ? (s.endReason === "mannequin" ? "BREACH — SMILING EMPLOYEE" : "BREACH — DRIFT 100%")
+    : s.status === "lost" ? (s.endReason === "creature" || s.endReason === "mannequin" ? "BREACH — CREATURE REACHED THE LENS" : "BREACH — DRIFT 100%")
       : "IN PROGRESS";
   const lines = [
     head,
     "DRIFT " + bar(sc.drift) + " " + sc.drift + "%",
     "PURGED " + s.purged + " · BEST COMBO x" + s.bestCombo + " · SURVIVED " + sc.survived + "s",
     cams,
-    "MANNEQUIN STEPS WITNESSED " + s.mannequinSteps,
+    "CREATURES REPELLED " + s.repelled + " · SKIPS " + s.skips,
     status
   ];
   if (cfg.mode === "daily") lines.push("STREAK " + streak);
