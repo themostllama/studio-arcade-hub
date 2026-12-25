@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>KazeGiri — Blade Slip Samurai Bullet Dodger</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='10' fill='%23efe7d6'/><circle cx='32' cy='30' r='18' fill='%23c92a2a'/><path d='M10 42 L54 22' stroke='%23111317' stroke-width='5' stroke-linecap='round'/></svg>" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div class="dojo-shell">
+    <!-- Left Desktop Scroll Panel -->
+    <aside class="scroll-panel scroll-left" aria-label="Samurai Honor and Controls">
+      <div class="brand-seal">
+        <span class="hanko-badge" aria-hidden="true">風斬</span>
+        <div>
+          <h1>KAZE<span>GIRI</span></h1>
+          <p class="brand-tag">BLADE SLIP · SUMI-E DUEL</p>
+        </div>
+      </div>
+
+      <div class="ink-card">
+        <div class="ink-label">HONOR &amp; SCORE</div>
+        <div class="score-big" id="desk-score">0</div>
+        <div class="ink-row">
+          <span class="honor-hearts" id="desk-honor" aria-label="Honor Hearts">❤️❤️❤️</span>
+          <span class="combo-pill" id="desk-combo">×1 COMBO</span>
+        </div>
+      </div>
+
+      <div class="ink-card">
+        <div class="ink-label">TILT CONTROL MODE</div>
+        <div class="control-pills" role="group" aria-label="Tilt control mode">
+          <button class="ctrl-pill active" data-ctrl="TOUCH" type="button">TOUCH / KEYS</button>
+          <button class="ctrl-pill" data-ctrl="CAM" type="button">HEAD CAM</button>
+          <button class="ctrl-pill" data-ctrl="GYRO" type="button">GYRO</button>
+        </div>
+        <button class="recenter-btn" id="btn-recenter" type="button">◎ RE-CENTER HEAD / GYRO</button>
+        <p class="ctrl-note" id="ctrl-status">Touch / Keyboard active (← → ↓ or A D S + Space)</p>
+      </div>
+
+      <div class="ink-card">
+        <div class="ink-label">DOJO MODE</div>
+        <div class="mode-row">
+          <button class="mode-btn active" id="btn-mode-endless" type="button">ENDLESS</button>
+          <button class="mode-btn" id="btn-mode-daily" type="button">DAILY DOJO</button>
+        </div>
+        <div class="record-row">
+          <span>BEST: <strong id="desk-best">0</strong></span>
+          <span>STREAK: <strong id="desk-streak">0</strong></span>
+          <span>DAILY: <strong id="desk-daily">—</strong></span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Center Duel Stage -->
+    <main class="duel-column">
+      <header class="top-bar">
+        <div class="top-left">
+          <span class="mini-hanko">風斬</span>
+          <span class="top-honor" id="hud-honor">❤️❤️❤️</span>
+          <span class="top-score" id="hud-score">0</span>
+        </div>
+        <div class="top-actions">
+          <button class="top-chip" id="btn-tilt-cycle" type="button" title="Cycle Touch / Head Cam / Gyro">TILT: KEYS</button>
+          <button class="top-chip" id="btn-mute" type="button" title="Toggle Sound">🔊</button>
+        </div>
+      </header>
+
+      <div class="stage-banner" id="stage-banner">
+        <span class="stage-num" id="hud-stage">STAGE 1</span>
+        <span class="stage-enemy" id="hud-enemy">Ronin Revolver</span>
+        <span class="stage-cut" id="hud-cut">IAI DRAW-CUT</span>
+      </div>
+
+      <div class="arena-wrap" id="arena-wrap">
+        <canvas id="duel-canvas" aria-label="KazeGiri Sumi-e Samurai Duel Arena"></canvas>
+
+        <!-- Title Overlay -->
+        <section class="overlay" id="overlay-title">
+          <div class="overlay-card">
+            <div class="overlay-hanko">風斬</div>
+            <h2>KAZE<span>GIRI</span></h2>
+            <p class="overlay-sub">Tilt your head, phone, or keys to slip incoming bullets. Every dodge triggers <strong>Bullet-Time</strong> and unleashes a different katana counter-cut.</p>
+            <div class="overlay-tips">
+              <span><strong>← / →</strong> Lean Side</span>
+              <span><strong>↓</strong> Duck High</span>
+              <span><strong>⚔ Space / Tap</strong> Bullet-Split Parry</span>
+            </div>
+            <div class="overlay-btns">
+              <button class="btn-crimson" id="btn-start-endless" type="button">⚔ ENTER DUEL</button>
+              <button class="btn-ink" id="btn-start-daily" type="button">☾ UTC DAILY DOJO</button>
+            </div>
+            <button class="btn-outline" id="btn-enable-cam" type="button">◉ TRY FRONT-CAM HEAD TILT</button>
+          </div>
+        </section>
+
+        <!-- Game Over Overlay -->
+        <section class="overlay hidden" id="overlay-gameover">
+          <div class="overlay-card">
+            <div class="overlay-hanko">散</div>
+            <h2>BLADE BROKEN</h2>
+            <p class="overlay-sub" id="go-summary">Reached Stage 1 · 0 Cuts</p>
+            <div class="go-stats">
+              <div><span>SCORE</span><strong id="go-score">0</strong></div>
+              <div><span>MAX COMBO</span><strong id="go-combo">0</strong></div>
+              <div><span>BEST</span><strong id="go-best">0</strong></div>
+            </div>
+            <div class="overlay-btns">
+              <button class="btn-gold" id="btn-revive" type="button">⚔ HONOR REVIVE (WATCH AD)</button>
+              <button class="btn-crimson" id="btn-replay" type="button">↻ DUEL AGAIN</button>
+            </div>
+          </div>
+        </section>
+
+        <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+      </div>
+
+      <!-- Tactile Samurai Stance Pads (instant mobile & mouse controls) -->
+      <div class="stance-dock" id="stance-dock" aria-label="Samurai Stance Controls">
+        <button class="stance-btn" data-stance="left" id="pad-left" type="button">
+          <span class="pad-icon">←</span>
+          <span class="pad-txt">LEFT</span>
+        </button>
+        <button class="stance-btn" data-stance="duck" id="pad-duck" type="button">
+          <span class="pad-icon">↓</span>
+          <span class="pad-txt">DUCK</span>
+        </button>
+        <button class="stance-btn stance-parry" id="pad-parry" type="button">
+          <span class="pad-icon">⚔</span>
+          <span class="pad-txt">PARRY</span>
+        </button>
+        <button class="stance-btn" data-stance="right" id="pad-right" type="button">
+          <span class="pad-icon">→</span>
+          <span class="pad-txt">RIGHT</span>
+        </button>
+      </div>
+    </main>
+
+    <!-- Right Desktop Scroll Panel: Escalating Counter-Cut Scrolls -->
+    <aside class="scroll-panel scroll-right" aria-label="Escalating Counter-Cut Techniques">
+      <div class="ink-card">
+        <div class="ink-label">ESCALATING COUNTER-CUTS</div>
+        <ol class="cut-list" id="cut-list">
+          <li data-stage="1"><span class="kanji">居合斬</span><div><strong>Iai Draw-Cut</strong><small>1. Ronin Revolver · Lean L/R</small></div></li>
+          <li data-stage="2"><span class="kanji">竹割昇</span><div><strong>Bamboo Uppercut</strong><small>2. High-Line Rifleman · Duck</small></div></li>
+          <li data-stage="3"><span class="kanji">紅十字</span><div><strong>Crimson X-Slash</strong><small>3. Twin-Flintlock · Weave L↔R</small></div></li>
+          <li data-stage="4"><span class="kanji">弾両断</span><div><strong>Bullet-Split Deflect</strong><small>4. Heavy Cannon · Center + Parry</small></div></li>
+          <li data-stage="5"><span class="kanji">月蝕旋</span><div><strong>Eclipse Whirlwind</strong><small>5. Tri-Shot Sniper · 3-Beat Rhythm</small></div></li>
+          <li data-stage="6"><span class="kanji">月光断</span><div><strong>Moonlight Sever</strong><small>6+. Shogunate Feints &amp; Gauntlet</small></div></li>
+        </ol>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
