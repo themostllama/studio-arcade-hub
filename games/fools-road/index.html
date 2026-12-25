@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>The Fool's Road — Illuminated Tarot Quest RPG</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%2316263d%27/%3E%3Ccircle cx=%2732%27 cy=%2732%27 r=%2722%27 fill=%27none%27 stroke=%27%23d9a53b%27 stroke-width=%273%27/%3E%3Ctext x=%2732%27 y=%2741%27 font-size=%2726%27 text-anchor=%27middle%27 fill=%27%23f3ead8%27%3E0%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./publishkit-shim.js"></script>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Full-bleed Illuminated Tarot Canvas -->
+    <canvas id="world-canvas" aria-label="The Fool's Road Interactive Tarot World"></canvas>
+
+    <!-- Top Illuminated Header Bar -->
+    <header class="top-bar">
+      <div class="brand-cluster">
+        <span class="wax-seal" aria-hidden="true">0</span>
+        <div class="brand-copy">
+          <h1 class="brand-title">THE FOOL'S ROAD</h1>
+          <span id="hud-subtitle" class="brand-sub">Open World · 22 Major Arcana</span>
+        </div>
+      </div>
+
+      <nav class="octave-tabs" aria-label="Octave Elevation Realms">
+        <button class="octave-btn active" data-act="1" title="Octave I: Outer World (I–VII)">
+          <span class="oct-num">I</span><span class="oct-lbl">Valley</span>
+        </button>
+        <button class="octave-btn" data-act="2" title="Octave II: Inward Shadow (VIII–XIV)">
+          <span class="oct-num">II</span><span class="oct-lbl">Ridge</span>
+        </button>
+        <button class="octave-btn" data-act="3" title="Octave III: Cosmic Awakening (XV–XXI)">
+          <span class="oct-num">III</span><span class="oct-lbl">Sky</span>
+        </button>
+      </nav>
+
+      <div class="action-cluster">
+        <button id="btn-sight" class="gold-btn" title="Toggle Octave Sight for this Vertical Column (O)">
+          <span class="btn-ico">◈</span><span class="btn-txt">Octave Sight</span>
+        </button>
+        <button id="btn-atlas" class="gold-btn" title="Open Organic 3-Tier World Atlas (M)">
+          <span class="btn-ico">✦</span><span class="btn-txt">Atlas <b id="hud-forged">0/21</b></span>
+        </button>
+        <button id="btn-codex" class="gold-btn" title="Open The Fool's Bindle Codex (B)">
+          <span class="btn-ico">❖</span><span class="btn-txt">Bindle <b id="hud-bindle">0/18</b></span>
+        </button>
+        <button id="btn-mute" class="icon-btn" title="Toggle Audio" aria-label="Toggle Audio">🔊</button>
+      </div>
+    </header>
+
+    <!-- Floating Card Stops Progress Strip (Active Symbol Pilgrimage) -->
+    <section id="pilgrimage-strip" class="pilgrimage-strip" aria-label="Active Symbol Pilgrimage">
+      <div class="pilgrimage-head">
+        <div class="pilgrimage-title-wrap">
+          <span id="pilgrimage-badge" class="rec-badge">14/22</span>
+          <strong id="pilgrimage-name">Golden Sky</strong>
+          <span class="pilgrimage-tag">Symbol Pilgrimage</span>
+        </div>
+        <button id="btn-switch-pilgrimage" class="mini-vellum-btn">Switch Quest ▾</button>
+      </div>
+      <div id="pilgrimage-stops" class="stops-row"></div>
+    </section>
+
+    <!-- Focused Landmark / Boss Gate Action Card (top-right, non-blocking) -->
+    <aside id="landmark-card" class="landmark-card" aria-label="Focused Card Gate">
+      <div class="landmark-head">
+        <div>
+          <span id="lm-col-tag" class="col-pill">Col 1 · Octave I</span>
+          <h2 id="lm-title" class="lm-title">I The Magician</h2>
+        </div>
+        <span id="lm-gate-badge" class="gate-badge locked">0/3 Pieces</span>
+      </div>
+      <div id="lm-pieces" class="lm-pieces"></div>
+      <div class="landmark-actions">
+        <button id="btn-enter-boss" class="vermilion-btn">Boss Gate Sealed</button>
+        <button id="btn-next-landmark" class="mini-vellum-btn" title="Walk to next landmark in this Octave">Next Landmark →</button>
+      </div>
+    </aside>
+
+    <!-- Archetype Boss Encounter Banner (only visible during a Card Boss fight) -->
+    <section id="boss-hud" class="boss-hud hidden" aria-label="Archetype Boss Encounter">
+      <div class="boss-top">
+        <div>
+          <span id="boss-octave-tag" class="col-pill">Column 1 · Octave II</span>
+          <h2 id="boss-name" class="boss-name">VIII Strength — Tamer of the Golden Lion</h2>
+        </div>
+        <div class="boss-stats">
+          <span id="boss-spirit" class="spirit-pill">Spirit 5/5</span>
+          <span id="boss-phase-pill" class="phase-pill">Phase 1/5</span>
+          <button id="btn-leave-boss" class="mini-vellum-btn">Step Back</button>
+        </div>
+      </div>
+      <p id="boss-evolution" class="boss-evolution"></p>
+      <p id="boss-challenge" class="boss-challenge"></p>
+      <div id="boss-phase-dots" class="boss-phase-dots"></div>
+    </section>
+
+    <!-- Atmospheric Story Whisper Toast -->
+    <div id="whisper-bar" class="whisper-bar" role="status" aria-live="polite">
+      <span id="whisper-text">Walk the road (tap/click or WASD) to spot each symbol in its exact Major Arcana card placement.</span>
+    </div>
+
+    <!-- Bottom Dock: The Fool's Bindle + 3-Slot Minor Arcana Spell Hand -->
+    <footer class="bottom-dock">
+      <div class="bindle-dock">
+        <div class="dock-label">
+          <span>THE FOOL'S BINDLE</span>
+          <small id="bindle-hint">Tap a collected relic to wield</small>
+        </div>
+        <div id="bindle-strip" class="bindle-strip"></div>
+      </div>
+      <div class="spell-dock">
+        <div class="dock-label">
+          <span>MINOR ARCANA SPELLS</span>
+          <small>Castable anytime</small>
+        </div>
+        <div id="spell-strip" class="spell-strip"></div>
+      </div>
+    </footer>
+
+    <!-- Organic Stacked-Elevation World Atlas Modal -->
+    <div id="atlas-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Stacked-Elevation World Atlas">
+      <div class="modal-sheet atlas-sheet">
+        <div class="modal-head">
+          <div>
+            <h2 class="modal-title">The Fool's Road — 3-Octave Elevation Atlas</h2>
+            <p class="modal-sub">Tap any Major Arcana landmark to travel there directly. Toggle <b>Octave Sight</b> to isolate one vertical column's 3-level evolution.</p>
+          </div>
+          <div class="modal-head-actions">
+            <button id="btn-atlas-clear-sight" class="mini-vellum-btn">Show All 7 Columns</button>
+            <button id="btn-close-atlas" class="icon-btn" aria-label="Close Atlas">✕</button>
+          </div>
+        </div>
+        <div id="atlas-canvas-wrap" class="atlas-canvas-wrap">
+          <svg id="atlas-svg" class="atlas-svg" viewBox="0 0 1000 540" preserveAspectRatio="xMidYMid meet"></svg>
+        </div>
+        <div id="atlas-column-echo" class="column-echo-bar"></div>
+      </div>
+    </div>
+
+    <!-- The Fool's Bindle Codex Modal (18 Symbols Ordered Most Frequent -> Rarest) -->
+    <div id="codex-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="The Fool's Bindle Codex">
+      <div class="modal-sheet codex-sheet">
+        <div class="modal-head">
+          <div>
+            <h2 class="modal-title">The Fool's Bindle Codex</h2>
+            <p class="modal-sub">All 18 recurring Major Arcana symbols ordered from most frequent (14/22) to rarest (1/22). Pursue any pilgrimage in any order.</p>
+          </div>
+          <button id="btn-close-codex" class="icon-btn" aria-label="Close Bindle Codex">✕</button>
+        </div>
+        <div id="codex-list" class="codex-list"></div>
+      </div>
+    </div>
+
+    <!-- Forged Card Victory Overlay -->
+    <div id="forged-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Major Arcana Card Forged">
+      <div class="modal-sheet forged-sheet">
+        <span id="forged-numeral" class="forged-numeral">I</span>
+        <h2 id="forged-name" class="forged-name">The Magician Forged!</h2>
+        <p id="forged-meaning" class="forged-meaning"></p>
+        <div id="forged-echo" class="forged-echo"></div>
+        <button id="btn-close-forged" class="vermilion-btn">Continue The Fool's Road</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
