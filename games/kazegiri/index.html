@@ -37,6 +37,7 @@
           <button class="ctrl-pill" data-ctrl="GYRO" type="button">GYRO</button>
         </div>
         <button class="recenter-btn" id="btn-recenter" type="button">◎ RE-CENTER HEAD / GYRO</button>
+        <button class="recenter-btn" id="btn-sensitivity" type="button">SENSITIVITY: HIGH</button>
         <p class="ctrl-note" id="ctrl-status">Touch / Keyboard active (← → ↓ or A D S + Space)</p>
       </div>
 
@@ -64,6 +65,7 @@
         </div>
         <div class="top-actions">
           <button class="top-chip" id="btn-tilt-cycle" type="button" title="Cycle Touch / Head Cam / Gyro">TILT: KEYS</button>
+          <button class="top-chip" id="btn-laser" type="button" title="Laser Eyes">⚡ LASER</button>
           <button class="top-chip" id="btn-selfie" type="button" title="Selfie face on the samurai">📷 SELFIE</button>
           <button class="top-chip" id="btn-rec" type="button" title="Record a local clip">🔴 REC</button>
           <button class="top-chip" id="btn-mute" type="button" title="Toggle Sound">🔊</button>
@@ -98,7 +100,7 @@
             <div class="overlay-tips">
               <span><strong>← / →</strong> Lean Side</span>
               <span><strong>↓</strong> Duck High</span>
-              <span><strong>⚔ Space / Tap</strong> Timed Slash</span>
+              <span><strong>⚔ Space / Tap screen</strong> Timed Slash</span>
             </div>
             <div class="overlay-btns">
               <button class="btn-crimson" id="btn-start-endless" type="button">⚔ ENTER DUEL</button>
@@ -130,24 +132,7 @@
       </div>
 
       <!-- Tactile Samurai Stance Pads (instant mobile & mouse controls) -->
-      <div class="stance-dock" id="stance-dock" aria-label="Samurai Stance Controls">
-        <button class="stance-btn" data-stance="left" id="pad-left" type="button">
-          <span class="pad-icon">←</span>
-          <span class="pad-txt">LEFT</span>
-        </button>
-        <button class="stance-btn" data-stance="duck" id="pad-duck" type="button">
-          <span class="pad-icon">↓</span>
-          <span class="pad-txt">DUCK</span>
-        </button>
-        <button class="stance-btn stance-parry" id="pad-parry" type="button">
-          <span class="pad-icon">⚔</span>
-          <span class="pad-txt">SLASH</span>
-        </button>
-        <button class="stance-btn" data-stance="right" id="pad-right" type="button">
-          <span class="pad-icon">→</span>
-          <span class="pad-txt">RIGHT</span>
-        </button>
-      </div>
+      
     </main>
 
     <!-- Right Desktop Scroll Panel: Escalating Counter-Cut Scrolls -->

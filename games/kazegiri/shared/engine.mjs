@@ -8,7 +8,10 @@ import {
   getDailySeedTag,
   hashSeed,
   mulberry32,
-  strikeWindowMs
+  strikeWindowMs,
+  subdivisionIntervalMs,
+  subdivisionLabelForWave,
+  judgeBeatOffset
 } from "./stages.mjs";
 
 export const STANCES = Object.freeze(["center", "left", "right", "duck"]);
@@ -55,6 +58,15 @@ export function createInitialState() {
     feintPending: false,
     repeatShooter: false,
     beatMs: 0,
+    bpm: 108,
+    subdivisionLabel: "1/1 DOWNBEAT",
+    musicClockMs: 0,
+    laserEnabled: false,
+    laserTargetId: null,
+    laserChargeMs: 0,
+    laserArmed: false,
+    laserBeamMs: 0,
+    laserFiredId: null,
     pickup: null,
     armedFinisher: null,
     debuff: null,
@@ -159,8 +171,7 @@ function beginVolley(state) {
 function startGapThenShot(state) {
   let gap = gapDurationMs(state.stageNumber, state.volleyIndex, state.shotIndex);
   if (state.beatMs > 0) {
-    const beats = Math.max(0.5, Math.round((gap / state.beatMs) * 2) / 2);
-    gap = Math.round(beats * state.beatMs);
+    gap = Math.round(subdivisionIntervalMs(state.stageNumber, state.bpm || (60000 / state.beatMs)) * 0.5);
   }
   state.phase = "GAP";
   state.phaseTimerMs = state.shotIndex === 0 && state.volleyIndex === 0 ? Math.min(gap, 280) : gap;
@@ -191,8 +202,7 @@ function launchShot(state) {
 
   let durationMs = flightDurationMs(state.stageNumber, state.volleyIndex, state.shotIndex);
   if (state.beatMs > 0) {
-    const beats = Math.max(1, Math.round(durationMs / state.beatMs));
-    durationMs = Math.round(beats * state.beatMs);
+    durationMs = Math.round(subdivisionIntervalMs(state.stageNumber, state.bpm || (60000 / state.beatMs)));
   }
   state.shot = {
     shooterId: opp.id,
@@ -376,6 +386,7 @@ function awardCut(state, opp, grade, viaParry) {
     cutKanji: finisher.cutKanji,
     slashStyle: finisher.slashStyle,
     grade,
+    timingLabel: state.timingLabel || (grade === "PERFECT" ? "ON BEAT · PERFECT" : grade),
     points,
     combo: state.combo,
     viaParry: Boolean(viaParry)
@@ -437,10 +448,14 @@ function openStrikeWindow(state, opp) {
   state.strikeTargetId = opp.id;
   state.strikeElapsedMs = 0;
   state.strikeDurationMs = strikeWindowMs(state.stageNumber, state.volleyIndex);
+  state.strikeConvergeMs = state.strikeDurationMs * 0.68;
   if (state.beatMs > 0) {
-    const beats = Math.max(1, Math.round(state.strikeDurationMs / state.beatMs));
-    state.strikeDurationMs = Math.round(beats * state.beatMs);
+    const interval = subdivisionIntervalMs(state.stageNumber, state.bpm || (60000 / state.beatMs));
+    // Approach ring converges on the next quantized beat; window continues so LATE is possible.
+    state.strikeConvergeMs = Math.round(interval);
+    state.strikeDurationMs = Math.round(interval + 220);
   }
+  state.subdivisionLabel = subdivisionLabelForWave(state.stageNumber);
   state.slowMoMs = 280;
   state.lastEvent = {
     type: "STRIKE_WINDOW",
@@ -527,7 +542,14 @@ export function triggerSlash(state) {
   if (state.phase === "STRIKE_WINDOW") {
     const opp = getStrikeTarget(state);
     const progress = state.strikeDurationMs > 0 ? state.strikeElapsedMs / state.strikeDurationMs : 1;
-    const grade = gradeStrike(progress, state);
+    let grade = gradeStrike(progress, state);
+    let timingLabel = grade === "PERFECT" ? "ON BEAT · PERFECT" : grade === "GOOD" ? "GOOD" : "OFF BEAT";
+    if (state.beatMs > 0 && state.strikeConvergeMs) {
+      const judged = judgeBeatOffset(state.strikeElapsedMs - state.strikeConvergeMs);
+      grade = judged.grade;
+      timingLabel = judged.label;
+      state.timingLabel = timingLabel;
+    }
     if (!opp || !opp.alive) {
       advanceAfterShot(state);
       return { accepted: true, grade: "MISS" };
@@ -573,6 +595,7 @@ export function reviveRun(state) {
 
 export function stepEngine(state, dtMs) {
   const dt = Math.max(0, Math.min(100, Number(dtMs) || 0));
+  stepLaser(state, dt);
   if (state.screenShake > 0) state.screenShake = Math.max(0, state.screenShake - dt * 0.035);
   if (state.hitstopMs > 0) state.hitstopMs = Math.max(0, state.hitstopMs - dt);
   if (state.slowMoMs > 0) state.slowMoMs = Math.max(0, state.slowMoMs - dt);
@@ -646,4 +669,86 @@ export function stepEngine(state, dtMs) {
     if (state.beatElapsedMs >= shot.durationMs) resolveIncomingImpact(state);
   }
   return state;
+}
+
+export function setLaserEnabled(state, on) {
+  state.laserEnabled = Boolean(on);
+  if (!state.laserEnabled) {
+    state.laserTargetId = null;
+    state.laserChargeMs = 0;
+    state.laserArmed = false;
+  }
+  return state.laserEnabled;
+}
+
+export function setLaserAim(state, opponentId) {
+  if (!state.laserEnabled) return;
+  if (state.laserTargetId !== opponentId) {
+    state.laserTargetId = opponentId || null;
+    state.laserChargeMs = 0;
+    state.laserArmed = false;
+  }
+}
+
+function nextBeatDelayMs(state) {
+  const bpm = state.bpm || (state.beatMs > 0 ? 60000 / state.beatMs : 108);
+  const interval = subdivisionIntervalMs(state.stageNumber || 1, bpm);
+  const clock = state.musicClockMs || 0;
+  const mod = clock % interval;
+  const delay = mod < 1 ? 0 : interval - mod;
+  return delay;
+}
+
+function fireLaser(state) {
+  const opp = (state.opponents || []).find((o) => o.id === state.laserTargetId);
+  state.laserArmed = false;
+  state.laserChargeMs = 0;
+  if (!opp || !opp.alive) return;
+  opp.alive = false;
+  opp.defeatedBy = "LASER";
+  state.laserFiredId = opp.id;
+  state.laserBeamMs = 420;
+  state.hitstopMs = 120;
+  state.screenShake = 10;
+  state.cutsCount += 1;
+  state.combo += 1;
+  if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+  const points = 180 + state.stageNumber * 20;
+  state.score += points;
+  state.lastCut = {
+    stageNumber: state.stageNumber,
+    enemyName: opp.name,
+    shooterId: opp.id,
+    slot: opp.slot,
+    cutName: "LASER EYES",
+    cutKanji: "眼光",
+    slashStyle: "laser-eyes",
+    grade: "PERFECT",
+    timingLabel: "ON BEAT · PERFECT",
+    points,
+    combo: state.combo
+  };
+  state.lastEvent = { type: "LASER_FIRE", shooterId: opp.id, slot: opp.slot, points };
+  if (livingOpponents(state).length === 0 && state.phase !== "GAME_OVER" && state.phase !== "TITLE") {
+    state.phase = "WAVE_CLEAR";
+    state.phaseTimerMs = 720;
+  }
+}
+
+function stepLaser(state, dt) {
+  state.musicClockMs = (state.musicClockMs || 0) + dt;
+  if (state.laserBeamMs > 0) state.laserBeamMs = Math.max(0, state.laserBeamMs - dt);
+  if (!state.laserEnabled) return;
+  if (state.phase === "TITLE" || state.phase === "GAME_OVER") return;
+  const opp = (state.opponents || []).find((o) => o.id === state.laserTargetId && o.alive);
+  if (!opp) {
+    state.laserChargeMs = 0;
+    state.laserArmed = false;
+    return;
+  }
+  state.laserChargeMs += dt;
+  if (state.laserChargeMs >= 350) state.laserArmed = true;
+  if (state.laserArmed && nextBeatDelayMs(state) <= dt + 1) {
+    fireLaser(state);
+  }
 }

@@ -255,3 +255,52 @@ export function generateWave(waveNumber, rng) {
 export function generateEncounter(stageNumber, rng) {
   return generateWave(stageNumber, rng);
 }
+
+export function beatDurationMs(bpm) {
+  const b = Math.max(40, Number(bpm) || 108);
+  return 60000 / b;
+}
+
+/** Beats between quantized hits: wave 1 = 4 (downbeat), 2 = 2, 3 = 1, 4+ = 0.5 */
+export function subdivisionBeatsForWave(waveNumber) {
+  const n = Math.max(1, Math.floor(waveNumber));
+  if (n <= 1) return 4;
+  if (n === 2) return 2;
+  if (n === 3) return 1;
+  return 0.5;
+}
+
+export function subdivisionLabelForWave(waveNumber) {
+  const n = Math.max(1, Math.floor(waveNumber));
+  if (n <= 1) return "1/1 DOWNBEAT";
+  if (n === 2) return "1/2 HALF";
+  if (n === 3) return "1/4 QUARTER";
+  return "1/8 EIGHTH";
+}
+
+export function subdivisionIntervalMs(waveNumber, bpm) {
+  return subdivisionBeatsForWave(waveNumber) * beatDurationMs(bpm);
+}
+
+export const PERFECT_BEAT_WINDOW_MS = 70;
+export const GOOD_BEAT_WINDOW_MS = 180;
+
+/**
+ * Judge a slash against the quantized convergence beat.
+ * offsetMs = slashTime - targetBeatTime. Negative = early.
+ */
+export function judgeBeatOffset(offsetMs) {
+  const off = Number(offsetMs) || 0;
+  const abs = Math.abs(off);
+  if (abs <= PERFECT_BEAT_WINDOW_MS) {
+    return { grade: "PERFECT", label: "ON BEAT · PERFECT", timing: "on-beat" };
+  }
+  if (abs <= GOOD_BEAT_WINDOW_MS) {
+    return {
+      grade: "GOOD",
+      label: off < 0 ? "EARLY · GOOD" : "LATE · GOOD",
+      timing: off < 0 ? "early" : "late"
+    };
+  }
+  return { grade: "MISS", label: "OFF BEAT", timing: "off-beat" };
+}

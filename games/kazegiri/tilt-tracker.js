@@ -29,7 +29,16 @@ export class TiltTracker {
     this.gyroNeutralBeta = null;
     this.tiltNormX = 0; // -1 (left) .. +1 (right)
     this.tiltNormY = 0; // 0 (neutral) .. +1 (duck)
+    this.sensitivity = "HIGH";
+    this.prevLuma = null;
+    this.faceX = 0.5;
+    this.faceY = 0.45;
     this._boundGyro = this._handleGyro.bind(this);
+  }
+
+  setSensitivity(level) {
+    this.sensitivity = level === "MED" ? "MED" : "HIGH";
+    return this.sensitivity;
   }
 
   recenter() {
@@ -128,41 +137,58 @@ export class TiltTracker {
     const h = this.offCanvas.height;
     try {
       this.offCtx.save();
-      this.offCtx.scale(-1, 1); // Mirror selfie view so leaning left moves centroid left
+      this.offCtx.scale(-1, 1);
       this.offCtx.drawImage(this.videoEl, -w, 0, w, h);
       this.offCtx.restore();
 
       const img = this.offCtx.getImageData(0, 0, w, h).data;
+      const luma = new Float32Array(w * h);
+      for (let i = 0, p = 0; i < luma.length; i++, p += 4) {
+        luma[i] = img[p] * 0.299 + img[p + 1] * 0.587 + img[p + 2] * 0.114;
+      }
+
+      // Center 65% face box ignores edge glare, windows, and car lights.
+      const x0 = Math.floor(w * 0.175);
+      const x1 = Math.ceil(w * 0.825);
+      const y0 = Math.floor(h * 0.12);
+      const y1 = Math.ceil(h * 0.88);
+
       let sumX = 0;
       let sumY = 0;
       let weightTotal = 0;
-
-      // Skin-tone + central-band luminance weighting for robust face/head centroid
-      for (let y = 4; y < h - 4; y++) {
-        for (let x = 4; x < w - 4; x++) {
-          const i = (y * w + x) * 4;
-          const r = img[i];
-          const g = img[i + 1];
-          const b = img[i + 2];
+      for (let y = y0; y < y1; y++) {
+        for (let x = x0; x < x1; x++) {
+          const idx = y * w + x;
+          const p = idx * 4;
+          const r = img[p];
+          const g = img[p + 1];
+          const b = img[p + 2];
           const isSkin =
-            r > 75 && g > 40 && b > 20 &&
-            r > g && r > b &&
-            Math.abs(r - g) > 12;
-          if (isSkin) {
-            sumX += x;
-            sumY += y;
-            weightTotal += 1;
-          }
+            r > 70 && g > 35 && b > 18 &&
+            r > g && r >= b &&
+            (r - g) > 8 &&
+            r < 250;
+          let motion = 0;
+          if (this.prevLuma) motion = Math.min(40, Math.abs(luma[idx] - this.prevLuma[idx]));
+          const contrast = Math.abs(luma[idx] - (this.prevLuma ? this.prevLuma[idx] : luma[idx]));
+          if (!isSkin && motion < 8) continue;
+          const weight = (isSkin ? 2.2 : 0.4) + motion * 0.04 + contrast * 0.01;
+          sumX += x * weight;
+          sumY += y * weight;
+          weightTotal += weight;
         }
       }
+      this.prevLuma = luma;
 
-      if (weightTotal > 14) {
+      if (weightTotal > 8) {
         const cx = sumX / weightTotal / w;
         const cy = sumY / weightTotal / h;
-        this.smoothX = this.smoothX * 0.65 + cx * 0.35;
-        this.smoothY = this.smoothY * 0.65 + cy * 0.35;
+        this.smoothX = this.smoothX * 0.72 + cx * 0.28;
+        this.smoothY = this.smoothY * 0.72 + cy * 0.28;
+        this.faceX = this.smoothX;
+        this.faceY = this.smoothY;
 
-        if (this.calibSamples < 14) {
+        if (this.calibSamples < 16) {
           this.calibSumX += this.smoothX;
           this.calibSumY += this.smoothY;
           this.calibSamples += 1;
@@ -171,18 +197,15 @@ export class TiltTracker {
         } else {
           const dx = this.smoothX - this.neutralX;
           const dy = this.smoothY - this.neutralY;
-          this.tiltNormX = Math.max(-1, Math.min(1, dx / 0.085));
-          this.tiltNormY = Math.max(0, Math.min(1, dy / 0.085));
+          const xThresh = this.sensitivity === "MED" ? 0.09 : 0.06;
+          const yThresh = this.sensitivity === "MED" ? 0.11 : 0.08;
+          this.tiltNormX = Math.max(-1, Math.min(1, dx / xThresh));
+          this.tiltNormY = Math.max(0, Math.min(1, dy / yThresh));
 
-          if (dy > 0.068) {
-            this.onStance("duck");
-          } else if (dx < -0.058) {
-            this.onStance("left");
-          } else if (dx > 0.058) {
-            this.onStance("right");
-          } else {
-            this.onStance("center");
-          }
+          if (dy > yThresh) this.onStance("duck");
+          else if (dx < -xThresh) this.onStance("left");
+          else if (dx > xThresh) this.onStance("right");
+          else this.onStance("center");
         }
       }
     } catch {

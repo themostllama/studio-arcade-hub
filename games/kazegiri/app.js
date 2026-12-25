@@ -7,7 +7,9 @@ import {
   setStance,
   startRun,
   stepEngine,
-  triggerSlash
+  triggerSlash,
+  setLaserAim,
+  setLaserEnabled
 } from "./shared/engine.mjs";
 import { getUtcDateKey } from "./shared/stages.mjs";
 import { KazeRenderer } from "./renderer.js";
@@ -53,6 +55,7 @@ const records = loadRecords();
 const audio = new KazeAudio();
 const canvas = document.getElementById("duel-canvas");
 const renderer = new KazeRenderer(canvas);
+window.__renderer = renderer;
 
 const els = {
   deskScore: document.getElementById("desk-score"),
@@ -504,7 +507,33 @@ function frame(ts) {
   if (prevPhase !== "GAME_OVER" && state.phase === "GAME_OVER") showGameOver();
 
   renderer.setBeatPulse(audio.getBeatPulse());
+  renderer.setFaceCenter(tiltTracker.faceX ?? 0.5, tiltTracker.faceY ?? 0.45);
+  if (audio.ctx && audio.musicOn) {
+    const beatSec = audio.beatMs() / 1000;
+    const elapsed = audio.ctx.currentTime - (audio.lastBeatAt || 0);
+    renderer.setBeatIndex(Math.floor(Math.max(0, elapsed) / Math.max(0.001, beatSec)) % 4);
+  }
+  state.bpm = audio.bpm;
   if (selfieOn && selfieVideo) renderer.setSelfieVideo(selfieVideo);
+  if (state.laserEnabled && (tiltTracker.mode === "CAM" || tiltTracker.mode === "GYRO") && state.opponents?.length) {
+    const living = state.opponents.filter((o) => o.alive);
+    if (living.length) {
+      const nx = 0.5 + (tiltTracker.tiltNormX || 0) * 0.42;
+      let best = living[0];
+      let bestD = 99;
+      const count = state.opponents.length;
+      for (const opp of living) {
+        const slotN = count <= 1 ? 0.5 : (0.5 - Math.min(0.78, 0.22 * count) / 2) + (Math.min(0.78, 0.22 * count) * opp.slot) / (count - 1);
+        const d = Math.abs(slotN - nx);
+        if (d < bestD) { bestD = d; best = opp; }
+      }
+      setLaserAim(state, best.id);
+    }
+  }
+  if ((tiltTracker.mode === "CAM" || selfieOn) && !laserUserOff && !state.laserEnabled) {
+    setLaserEnabled(state, true);
+    document.getElementById("btn-laser")?.classList.add("selfie-on");
+  }
   renderer.render(state, tiltTracker, dtMs / 1000);
   syncStanceButtons();
   requestAnimationFrame(frame);
@@ -552,4 +581,52 @@ document.getElementById("bpm-slider")?.addEventListener("input", (e) => {
   const readout = document.getElementById("bpm-readout");
   if (readout) readout.textContent = String(bpm);
   state.beatMs = audio.beatMs();
+});
+
+document.getElementById("btn-sensitivity")?.addEventListener("click", (e) => {
+  const next = tiltTracker.sensitivity === "HIGH" ? "MED" : "HIGH";
+  tiltTracker.setSensitivity(next);
+  e.currentTarget.textContent = "SENSITIVITY: " + next;
+});
+
+let laserUserOff = false;
+function syncLaserDefault() {
+  const auto = tiltTracker.mode === "CAM" || selfieOn;
+  const on = !laserUserOff && (auto || document.getElementById("btn-laser")?.classList.contains("laser-forced"));
+  setLaserEnabled(state, on || document.getElementById("btn-laser")?.dataset.on === "1");
+  const btn = document.getElementById("btn-laser");
+  if (btn) btn.classList.toggle("selfie-on", Boolean(state.laserEnabled));
+}
+
+document.getElementById("btn-laser")?.addEventListener("click", () => {
+  const next = !state.laserEnabled;
+  laserUserOff = !next;
+  const btn = document.getElementById("btn-laser");
+  if (btn) btn.dataset.on = next ? "1" : "0";
+  setLaserEnabled(state, next);
+  btn?.classList.toggle("selfie-on", next);
+  showToast(next ? "Laser Eyes on — stare at a gunman" : "Laser Eyes off");
+});
+
+function aimLaserFromPointer(clientX) {
+  if (!state.laserEnabled || !state.opponents || !state.opponents.length) return;
+  const rect = canvas.getBoundingClientRect();
+  const nx = (clientX - rect.left) / Math.max(1, rect.width);
+  let best = null;
+  let bestD = 99;
+  const count = state.opponents.length;
+  for (const opp of state.opponents) {
+    if (!opp.alive) continue;
+    const slotN = count <= 1 ? 0.5 : (0.5 - Math.min(0.78, 0.22 * count) / 2) + (Math.min(0.78, 0.22 * count) * opp.slot) / (count - 1);
+    const d = Math.abs(slotN - nx);
+    if (d < bestD) { bestD = d; best = opp; }
+  }
+  setLaserAim(state, best && bestD < 0.22 ? best.id : null);
+}
+
+els.arenaWrap?.addEventListener("pointermove", (e) => {
+  if (e.pointerType === "mouse" || e.buttons) aimLaserFromPointer(e.clientX);
+});
+els.arenaWrap?.addEventListener("pointerdown", (e) => {
+  aimLaserFromPointer(e.clientX);
 });
