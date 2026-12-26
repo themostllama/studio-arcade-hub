@@ -61,6 +61,8 @@ export function createInitialState() {
     currentSceneCardId: "fool",
     mapNodeId: "fool",
     onboardingStep: 0,
+    tutorialDone: false,
+    sanctuarySaves: 0,
     forgedCards: [],
     unlockedSpells: ["ace-of-swords", "ace-of-cups", "ace-of-wands"],
     spellHand: ["ace-of-swords", "ace-of-cups", "ace-of-wands"],
@@ -868,4 +870,29 @@ export function getActiveQuestTrail(state) {
     totalStops: sym.stops.length,
     complete: remaining.length === 0,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Sanctuary save: II The High Priestess is the ONLY place progress is written.
+// ---------------------------------------------------------------------------
+export const SANCTUARY_CARD_ID = "high-priestess";
+
+export function isSanctuaryCard(cardId) {
+  return cardId === SANCTUARY_CARD_ID;
+}
+
+// Returns the serialized save string when communing at the High Priestess, else null.
+export function sanctuarySavePayload(state, cardId) {
+  if (!isSanctuaryCard(cardId)) return null;
+  state.sanctuarySaves = (state.sanctuarySaves || 0) + 1;
+  return serializeState(state);
+}
+
+// The little white dog walks BESIDE the Fool: offset perpendicular to travel, never behind/under him.
+export function dogBesideOffset(dir, distance = 1) {
+  const len = Math.hypot(dir?.x || 0, dir?.y || 0) || 1;
+  const dx = (dir?.x ?? 0) / len;
+  const dy = (dir && typeof dir.y === "number" ? dir.y : 1) / len;
+  // perpendicular (rotate 90°), biased slightly backward so he reads as a companion at heel
+  return { x: -dy * distance - dx * distance * 0.12, y: dx * distance - dy * distance * 0.12 };
 }

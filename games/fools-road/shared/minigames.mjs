@@ -1,4 +1,6 @@
 // Card-energy mini-games for The Fool's Road.
+import { BESPOKE_TYPES, initBespoke, stepBespoke } from "./bespoke.mjs";
+export { BESPOKE_TYPES, mandalaSocket } from "./bespoke.mjs";
 // Collecting a symbol inside a card's illustrated scene launches a quick (5-10s)
 // tactile mini-game expressing THAT card's archetypal energy. The symbol being
 // collected applies its own twist: lighter symbols act as power-ups (blessings),
@@ -6,34 +8,61 @@
 // the Bindle keep helping in every later mini-game.
 
 export const CARD_MINIGAMES = {
-  // Timing Wheel / Pulse Catch
-  fool: "pulse",
-  emperor: "pulse",
-  wheel: "pulse",
-  moon: "pulse",
-  sun: "pulse",
-  judgement: "pulse",
-  // Align / Channel
+  // Center replayable tutorial stage
+  fool: "tutorial",
+  // The nine signature games that already carry their card's meaning
   magician: "align",
-  hierophant: "align",
-  world: "align",
-  // Balance the Scales / Twin Forces
-  lovers: "balance",
   chariot: "balance",
+  wheel: "pulse",
   justice: "balance",
-  temperance: "balance",
-  // Rhythmic Hold / Tame
-  "high-priestess": "hold",
-  empress: "hold",
   strength: "hold",
-  hermit: "hold",
-  "hanged-man": "hold",
-  // Dodge / Shatter / Release
-  death: "dodge",
-  devil: "dodge",
+  temperance: "balance",
   tower: "dodge",
   star: "dodge",
+  "hanged-man": "invert",
+  // Bespoke Pollack-meaning mechanics
+  "high-priestess": "silence",
+  empress: "bloom",
+  emperor: "keystone",
+  hierophant: "echo",
+  lovers: "choice",
+  hermit: "lantern",
+  death: "shed",
+  devil: "temptation",
+  moon: "mirage",
+  sun: "clouds",
+  judgement: "trumpet",
+  world: "mandala",
 };
+
+// Human-readable signature game names.
+export const MINIGAME_NAMES = {
+  tutorial: "Cliffside First Steps",
+  align: "Align & Channel",
+  balance: "Balance",
+  pulse: "Turning Pulse",
+  hold: "Gentle Hold",
+  dodge: "Shatter / Catch",
+  invert: "Let Go & Invert",
+  silence: "Silence & Stillness",
+  bloom: "Tend & Bloom",
+  keystone: "Lock Keystone",
+  echo: "Ritual Echo",
+  choice: "Harmonic Choice",
+  lantern: "Lantern Sweep",
+  shed: "Shed & Sprout",
+  temptation: "Temptation Trap",
+  mirage: "Mirage Path",
+  clouds: "Part the Clouds",
+  trumpet: "Trumpet Call",
+  mandala: "Mandala Lock",
+};
+
+// The High Priestess is the only place progress is saved.
+export const SANCTUARY_CARD_ID = "high-priestess";
+export function isSanctuaryCard(cardId) {
+  return cardId === SANCTUARY_CARD_ID;
+}
 
 
 // Masculine (active / projective) vs feminine (receptive / flowing) polarity.
@@ -69,28 +98,28 @@ export function getCardPolarity(cardId) {
 
 // How each card's energy is expressed, respecting polarity (receptive cards are never battles).
 export const CARD_ENERGY_VERB = {
-  fool: "Leap with the bold pulse",
+  fool: "Walk, leap, and gather",
   magician: "Channel the beam",
-  "high-priestess": "Hold gently and listen",
-  empress: "Hold gently while it blooms",
-  emperor: "Strike the bold pulse",
-  hierophant: "Channel the blessing",
-  lovers: "Blend the twin currents",
+  "high-priestess": "Be still — hands off",
+  empress: "Trace the sprouts to bloom",
+  emperor: "Snap the keystones into order",
+  hierophant: "Echo the ritual chime",
+  lovers: "Choose, and join the twin currents",
   chariot: "Steer the twin forces",
   strength: "Tame with a gentle hold",
-  hermit: "Hold the lantern steady",
+  hermit: "Sweep the lantern through the fog",
   wheel: "Catch the turning pulse",
   justice: "Balance the scales",
-  "hanged-man": "Hold in quiet suspension",
-  death: "Release and gather the falling light",
+  "hanged-man": "Let go — stillness inverts the world",
+  death: "Clear the husks, let it sprout",
   temperance: "Pour and blend",
-  devil: "Shatter the chains",
+  devil: "Resist the bait — slip the loose chain",
   tower: "Shatter the falling stones",
   star: "Catch the starlight",
-  moon: "Listen and catch the tide",
-  sun: "Catch the radiant pulse",
-  judgement: "Answer the call pulse",
-  world: "Attune to the circling flow",
+  moon: "Follow the true moonlit stones",
+  sun: "Swipe the clouds apart",
+  judgement: "Answer the rising horn",
+  world: "Seat the four corners",
 };
 
 export const MINIGAME_FAMILY = {
@@ -210,7 +239,7 @@ export function createMiniGame({ cardId, symbolId, bindle = [], pass = 0, seed }
     mistakes: 0,
     flash: 0,
     flashColor: "#ffe896",
-    pointer: { down: false, x: 0.5, y: 0.5, justDown: false, justUp: false },
+    pointer: { down: false, x: 0.5, y: 0.5, justDown: false, justUp: false, touched: false, moved: 0, downX: 0.5, downY: 0.5 },
     rng,
     pulseFlashT: 0,
   };
@@ -255,13 +284,21 @@ export function createMiniGame({ cardId, symbolId, bindle = [], pass = 0, seed }
     g.hitsTaken = 0;
     g.invuln = 0;
   }
+  initBespoke(g, rng, mods);
   return g;
 }
 
 export function miniGamePointer(g, kind, nx, ny) {
   if (!g) return;
   const p = g.pointer;
-  if (kind === "down") { p.down = true; p.justDown = true; }
+  if (kind === "down") {
+    p.down = true; p.justDown = true; p.touched = true;
+    if (typeof nx === "number") { p.downX = nx; p.downY = ny; }
+    p.moved = 0;
+  }
+  if (kind === "move" && p.down && typeof nx === "number") {
+    p.moved = (p.moved || 0) + Math.hypot(nx - p.x, ny - p.y);
+  }
   if (kind === "up") { p.down = false; p.justUp = true; }
   if (typeof nx === "number") p.x = nx;
   if (typeof ny === "number") p.y = ny;
@@ -308,7 +345,9 @@ export function stepMiniGame(g, dt) {
   const p = g.pointer;
   const surge = surgeFactor(g);
 
-  if (g.type === "pulse") {
+  if (BESPOKE_TYPES.has(g.type)) {
+    stepBespoke(g, dt);
+  } else if (g.type === "pulse") {
     g.angle += g.omega * surge * dt;
     if (m.bonusRing) g.bonusAngle = (g.bonusAngle ?? Math.PI / 2) + dt * 0.9;
     if (p.justDown) {

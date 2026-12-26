@@ -25,6 +25,8 @@ import {
   getMapNodeId,
   setMapNode,
   cardIndexForId,
+  sanctuarySavePayload,
+  isSanctuaryCard,
 } from "./shared/engine.mjs";
 import { createMiniGame, stepMiniGame, miniGamePointer } from "./shared/minigames.mjs";
 import { WorldRenderer } from "./renderer.js";
@@ -60,8 +62,19 @@ const canvas = document.getElementById("world-canvas");
 const renderer = new WorldRenderer(canvas);
 let calloutTimer = null;
 
+// Progress is written ONLY by the High Priestess sanctuary (see sanctuarySave).
+// Every other step keeps state in memory, so the stillness at II is the one save point.
 function save() {
-  try { localStorage.setItem(SAVE_KEY, serializeState(state)); } catch {}
+  state.unsavedChanges = true;
+}
+
+function sanctuarySave() {
+  const payload = sanctuarySavePayload(state, "high-priestess");
+  if (payload == null) return false;
+  try { localStorage.setItem(SAVE_KEY, payload); } catch {}
+  state.unsavedChanges = false;
+  renderer.sanctuaryShimmer = 3.2;
+  return true;
 }
 
 function showCallout(text, reversed = false) {
@@ -88,6 +101,8 @@ function enterScene(cardId) {
   audio.play([392, 523.25], state.muted);
   save();
   renderUI();
+  // II The High Priestess: entering the sanctuary begins the hands-off silence.
+  if (cardId === "high-priestess") startSanctuary(null);
 }
 
 function openRadialWorld() {
@@ -247,6 +262,8 @@ canvas.addEventListener("click", (ev) => {
       startMiniGame(cardId, hit.symbolId, hit);
       return;
     }
+    if (cardId === "fool") { startTutorial(null); return; }
+    if (cardId === "high-priestess") { startSanctuary(null); return; }
     const res = collectSceneSymbol(state, cardId, hit.symbolId);
     if (res.ok) {
       const bindleRect = document.getElementById("bindle-strip").getBoundingClientRect();
@@ -424,7 +441,11 @@ function loop(now) {
   last = now;
   if (renderer.miniGame) {
     stepMiniGame(renderer.miniGame, dt);
-    if (renderer.miniGame.won && renderer.miniGame.t - renderer.miniGame.wonAt > 0.45) finishMiniGame();
+    // The simulation clock freezes once a mini-game is won, so time the victory pause on real frames.
+    if (renderer.miniGame.won) {
+      renderer.miniGame.wonHold = (renderer.miniGame.wonHold || 0) + dt;
+      if (renderer.miniGame.wonHold > 0.6) finishMiniGame();
+    }
   }
   renderer.render(state, dt);
   requestAnimationFrame(loop);
@@ -439,6 +460,8 @@ function travelOnMap(cardId) {
   const standing = getMapNodeId(state);
   if (cardId === standing) {
     enterScene(cardId);
+    // The center tutorial dot is always replayable.
+    if (cardId === "fool") startTutorial(null);
     return;
   }
   const from = cardIndexForId(standing);
@@ -462,7 +485,28 @@ function passesOnCard(cardId) {
   return n;
 }
 
+function startSanctuary(symbolId, hit) {
+  const g = createMiniGame({ cardId: "high-priestess", symbolId: symbolId || "temple-veil", bindle: state.bindle, pass: passesOnCard("high-priestess") });
+  g.sanctuary = true;
+  g.collectSymbol = Boolean(symbolId);
+  if (!symbolId) g.symbolId = null;
+  g.source = hit ? { x: hit.x, y: hit.y } : null;
+  renderer.miniGame = g;
+  audio.play([220, 277.18], state.muted);
+}
+
+function startTutorial(symbolId, hit) {
+  const g = createMiniGame({ cardId: "fool", symbolId: symbolId || "red-rose-white-lily", bindle: state.bindle, pass: 0 });
+  g.tutorial = true;
+  g.collectSymbol = Boolean(symbolId);
+  g.source = hit ? { x: hit.x, y: hit.y } : null;
+  renderer.miniGame = g;
+  audio.play([392, 493.88, 587.33], state.muted);
+}
+
 function startMiniGame(cardId, symbolId, hit) {
+  if (cardId === "fool") { startTutorial(symbolId, hit); return; }
+  if (cardId === "high-priestess") { startSanctuary(symbolId, hit); return; }
   const g = createMiniGame({ cardId, symbolId, bindle: state.bindle, pass: passesOnCard(cardId) });
   g.source = { x: hit.x, y: hit.y };
   renderer.miniGame = g;
@@ -474,6 +518,19 @@ function finishMiniGame() {
   if (!g) return;
   renderer.miniGame = null;
   const cardId = g.cardId;
+  if (g.tutorial) state.tutorialDone = true;
+  if (g.sanctuary) {
+    if (g.collectSymbol && g.symbolId) collectSceneSymbol(state, cardId, g.symbolId);
+    sanctuarySave();
+    audio.play([261.63, 329.63, 392, 523.25], state.muted);
+    renderUI();
+    return;
+  }
+  if (g.tutorial && !g.collectSymbol) {
+    save();
+    renderUI();
+    return;
+  }
   const res = collectSceneSymbol(state, cardId, g.symbolId);
   const rect = canvas.getBoundingClientRect();
   const bindleRect = document.getElementById("bindle-strip").getBoundingClientRect();
@@ -525,3 +582,16 @@ canvas.addEventListener("pointerup", (ev) => {
 canvas.addEventListener("pointercancel", () => {
   if (renderer.miniGame) miniGamePointer(renderer.miniGame, "up");
 });
+
+
+// Debug/QA hook (read-only helpers for smoke tests and captures).
+window.__foolsRoad = {
+  get state() { return state; },
+  renderer,
+  enterScene,
+  openRadialWorld,
+  startMiniGame,
+  startTutorial,
+  startSanctuary,
+  sanctuarySave,
+};
